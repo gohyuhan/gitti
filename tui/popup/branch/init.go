@@ -118,7 +118,7 @@ func InitChooseNewBranchTypePopUpModel(m *types.GittiModel) {
 //	help key. The target branch name is stored in the model.
 //
 // ------------------------------------
-func InitChooseSwitchBranchTypePopUpModel(m *types.GittiModel, branchName string) {
+func InitChooseSwitchBranchTypePopUpModel(m *types.GittiModel, branchName string, isTag bool) {
 	switchBranchTypeOption := []GitSwitchBranchTypeOptionItem{
 		{
 			Name:             i18n.LANGUAGEMAPPING.SwitchBranchTitle,
@@ -153,6 +153,7 @@ func InitChooseSwitchBranchTypePopUpModel(m *types.GittiModel, branchName string
 	m.PopUpModel = &ChooseSwitchBranchTypePopUpModel{
 		SwitchTypeOptionList: sBTOL,
 		BranchName:           branchName,
+		IsTag:                isTag,
 	}
 }
 
@@ -163,7 +164,7 @@ func InitChooseSwitchBranchTypePopUpModel(m *types.GittiModel, branchName string
 //	name and switch type are stored for use in the render function.
 //
 // ------------------------------------
-func InitSwitchBranchOutputPopUpModel(m *types.GittiModel, branchName string, switchType string) {
+func InitSwitchBranchOutputPopUpModel(m *types.GittiModel, branchName string, switchType string, isTag bool) {
 	vp := viewport.New()
 	vp.SoftWrap = true
 	vp.MouseWheelEnabled = true
@@ -178,6 +179,7 @@ func InitSwitchBranchOutputPopUpModel(m *types.GittiModel, branchName string, sw
 	popUpModel := &SwitchBranchOutputPopUpModel{
 		BranchName:                 branchName,
 		SwitchType:                 switchType,
+		IsTag:                      isTag,
 		SwitchBranchOutputViewport: vp,
 		Spinner:                    s,
 	}

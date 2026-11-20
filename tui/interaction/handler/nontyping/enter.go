@@ -100,7 +100,7 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 						m.PopUpType = constant.ChooseSwitchBranchTypePopUp
 						m.IsTyping.Store(false)
 						m.ShowPopUp.Store(true)
-						branchPopUp.InitChooseSwitchBranchTypePopUpModel(m, currentSelectedLocalBranch.BranchName)
+						branchPopUp.InitChooseSwitchBranchTypePopUpModel(m, currentSelectedLocalBranch.BranchName, false)
 					}
 				}
 			case constant.SHOW_TAG:
@@ -283,7 +283,8 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				m.IsTyping.Store(false)
 				selectedOption := selectedSwitchItem.(branchPopUp.GitSwitchBranchTypeOptionItem)
 				branchName := popUp.BranchName
-				branchPopUp.InitSwitchBranchOutputPopUpModel(m, branchName, selectedOption.SwitchBranchType)
+				isTag := popUp.IsTag
+				branchPopUp.InitSwitchBranchOutputPopUpModel(m, branchName, selectedOption.SwitchBranchType, isTag)
 				popUp, ok := m.PopUpModel.(*branchPopUp.SwitchBranchOutputPopUpModel)
 				if ok {
 					popUp.IsProcessing.Store(true) // set it directly first
@@ -535,7 +536,7 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 						m.ShowPopUp.Store(true)
 						m.IsTyping.Store(false)
 						m.PopUpType = constant.ChooseSwitchBranchTypePopUp
-						branchPopUp.InitChooseSwitchBranchTypePopUpModel(m, "refs/tags/"+popUp.TagName)
+						branchPopUp.InitChooseSwitchBranchTypePopUpModel(m, popUp.TagName, true)
 						return m, nil
 					case git.TAGACTIONCREATEBRANCH:
 						m.ShowPopUp.Store(true)

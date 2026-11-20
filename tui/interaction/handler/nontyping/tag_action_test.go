@@ -24,7 +24,7 @@ func init() {
 	i18n.InitGittiLanguageMapping("EN")
 }
 
-func setupTagModel(t *testing.T, tagName string) *types.GittiModel {
+func setupTagModel(t *testing.T, tagName string) (*types.GittiModel, string) {
 	t.Helper()
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
@@ -49,7 +49,15 @@ func setupTagModel(t *testing.T, tagName string) *types.GittiModel {
 	}
 	run("add", "test.txt")
 	run("commit", "-m", "init")
-	run("tag", tagName)
+	run("tag", "-a", tagName, "-m", "tag "+tagName)
+
+	// Add a second commit so the tag is on an older commit
+	dummyFile2 := filepath.Join(tempDir, "test2.txt")
+	if err := os.WriteFile(dummyFile2, []byte("second\n"), 0644); err != nil {
+		t.Fatalf("failed to write test file 2: %v", err)
+	}
+	run("add", "test2.txt")
+	run("commit", "-m", "second")
 
 	executor.InitCmdExecutor(tempDir)
 	logChan := make(chan string, 100)
@@ -79,11 +87,11 @@ func setupTagModel(t *testing.T, tagName string) *types.GittiModel {
 	}
 	m.ShowPopUp.Store(false)
 	m.IsTyping.Store(false)
-	return m
+	return m, tempDir
 }
 
 func TestTagEnter_OpensChooseTagActionPopUp(t *testing.T) {
-	m := setupTagModel(t, "v1.0.0")
+	m, _ := setupTagModel(t, "v1.0.0")
 
 	resModel, _ := handleNonTypingEnterKeyBindingInteraction(m)
 
@@ -106,7 +114,7 @@ func TestTagEnter_OpensChooseTagActionPopUp(t *testing.T) {
 }
 
 func TestTagEnter_SelectCheckoutTagOption(t *testing.T) {
-	m := setupTagModel(t, "v2.0.0")
+	m, tempDir := setupTagModel(t, "v2.0.0")
 	// Open choose tag action popup
 	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
 
@@ -123,8 +131,11 @@ func TestTagEnter_SelectCheckoutTagOption(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected PopUpModel to be *branchPopUp.ChooseSwitchBranchTypePopUpModel")
 	}
-	if switchPopUp.BranchName != "refs/tags/v2.0.0" {
-		t.Errorf("expected BranchName 'refs/tags/v2.0.0', got '%s'", switchPopUp.BranchName)
+	if switchPopUp.BranchName != "v2.0.0" {
+		t.Errorf("expected BranchName 'v2.0.0', got '%s'", switchPopUp.BranchName)
+	}
+	if !switchPopUp.IsTag {
+		t.Errorf("expected IsTag to be true")
 	}
 
 	// Press enter on switch type option -> transitions to SwitchBranchOutputPopUp
@@ -137,8 +148,11 @@ func TestTagEnter_SelectCheckoutTagOption(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected PopUpModel to be *branchPopUp.SwitchBranchOutputPopUpModel")
 	}
-	if outputPopUp.BranchName != "refs/tags/v2.0.0" {
-		t.Errorf("expected BranchName 'refs/tags/v2.0.0', got '%s'", outputPopUp.BranchName)
+	if outputPopUp.BranchName != "v2.0.0" {
+		t.Errorf("expected BranchName 'v2.0.0', got '%s'", outputPopUp.BranchName)
+	}
+	if !outputPopUp.IsTag {
+		t.Errorf("expected IsTag to be true")
 	}
 	if !outputPopUp.IsProcessing.Load() {
 		t.Errorf("expected IsProcessing to be true")
@@ -161,13 +175,132 @@ func TestTagEnter_SelectCheckoutTagOption(t *testing.T) {
 		if !ok || !data.Success {
 			t.Errorf("expected switch branch to succeed, got %v", updateMsg.Data)
 		}
+
+		// Verify HEAD is detached: git symbolic-ref -q HEAD fails
+		symCmd := exec.Command("git", "symbolic-ref", "-q", "HEAD")
+		symCmd.Dir = tempDir
+		if err := symCmd.Run(); err == nil {
+			t.Errorf("expected symbolic-ref to fail for detached HEAD, but succeeded")
+		}
+
+		// Verify HEAD points to the tag commit
+		headCmd := exec.Command("git", "rev-parse", "HEAD")
+		headCmd.Dir = tempDir
+		headOut, err := headCmd.Output()
+		if err != nil {
+			t.Fatalf("failed to rev-parse HEAD: %v", err)
+		}
+
+		tagCmd := exec.Command("git", "rev-parse", "v2.0.0^{commit}")
+		tagCmd.Dir = tempDir
+		tagOut, err := tagCmd.Output()
+		if err != nil {
+			t.Fatalf("failed to rev-parse tag commit: %v", err)
+		}
+
+		if string(headOut) != string(tagOut) {
+			t.Errorf("expected HEAD (%s) to match tag commit (%s)", string(headOut), string(tagOut))
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for switch branch result event")
+	}
+}
+
+func TestTagEnter_SelectCheckoutTagOption_WithChanges(t *testing.T) {
+	m, tempDir := setupTagModel(t, "v2.0.0")
+	// Open choose tag action popup
+	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
+
+	popUp := m.PopUpModel.(*tagPopUp.ChooseTagActionPopUpModel)
+	popUp.TagActionList.Select(0) // Checkout option
+
+	// Press enter on the option -> transitions to choose switch type popup
+	resModel, _ := handleNonTypingEnterKeyBindingInteraction(m)
+
+	if resModel.PopUpType != constant.ChooseSwitchBranchTypePopUp {
+		t.Fatalf("expected PopUpType to be %s, got %s", constant.ChooseSwitchBranchTypePopUp, resModel.PopUpType)
+	}
+	switchPopUp, ok := resModel.PopUpModel.(*branchPopUp.ChooseSwitchBranchTypePopUpModel)
+	if !ok {
+		t.Fatalf("expected PopUpModel to be *branchPopUp.ChooseSwitchBranchTypePopUpModel")
+	}
+	if switchPopUp.BranchName != "v2.0.0" {
+		t.Errorf("expected BranchName 'v2.0.0', got '%s'", switchPopUp.BranchName)
+	}
+	if !switchPopUp.IsTag {
+		t.Errorf("expected IsTag to be true")
+	}
+
+	// Press enter on second switch type option (switch with changes) -> transitions to SwitchBranchOutputPopUp
+	switchPopUp.SwitchTypeOptionList.Select(1)
+	resModel, cmd := handleNonTypingEnterKeyBindingInteraction(resModel)
+	if resModel.PopUpType != constant.SwitchBranchOutputPopUp {
+		t.Fatalf("expected PopUpType to be %s, got %s", constant.SwitchBranchOutputPopUp, resModel.PopUpType)
+	}
+	outputPopUp, ok := resModel.PopUpModel.(*branchPopUp.SwitchBranchOutputPopUpModel)
+	if !ok {
+		t.Fatalf("expected PopUpModel to be *branchPopUp.SwitchBranchOutputPopUpModel")
+	}
+	if outputPopUp.BranchName != "v2.0.0" {
+		t.Errorf("expected BranchName 'v2.0.0', got '%s'", outputPopUp.BranchName)
+	}
+	if !outputPopUp.IsTag {
+		t.Errorf("expected IsTag to be true")
+	}
+	if !outputPopUp.IsProcessing.Load() {
+		t.Errorf("expected IsProcessing to be true")
+	}
+	if cmd == nil {
+		t.Errorf("expected spinner tick cmd to be returned")
+	}
+
+	// Wait for switch branch result event from channel
+	select {
+	case msg := <-m.TuiUpdateChannel:
+		updateMsg, ok := msg.(types.GittiTuiUpdateMsg)
+		if !ok {
+			t.Fatalf("expected GittiTuiUpdateMsg, got %T", msg)
+		}
+		if updateMsg.Event != constant.GIT_SWITCH_BRANCH_RESULT_EVENT {
+			t.Errorf("expected event %s, got %s", constant.GIT_SWITCH_BRANCH_RESULT_EVENT, updateMsg.Event)
+		}
+		data, ok := updateMsg.Data.(types.GitSwitchBranchResultEventDataStructure)
+		if !ok || !data.Success {
+			t.Errorf("expected switch branch to succeed, got %v", updateMsg.Data)
+		}
+
+		// Verify HEAD is detached: git symbolic-ref -q HEAD fails
+		symCmd := exec.Command("git", "symbolic-ref", "-q", "HEAD")
+		symCmd.Dir = tempDir
+		if err := symCmd.Run(); err == nil {
+			t.Errorf("expected symbolic-ref to fail for detached HEAD, but succeeded")
+		}
+
+		// Verify HEAD points to the tag commit
+		headCmd := exec.Command("git", "rev-parse", "HEAD")
+		headCmd.Dir = tempDir
+		headOut, err := headCmd.Output()
+		if err != nil {
+			t.Fatalf("failed to rev-parse HEAD: %v", err)
+		}
+
+		tagCmd := exec.Command("git", "rev-parse", "v2.0.0^{commit}")
+		tagCmd.Dir = tempDir
+		tagOut, err := tagCmd.Output()
+		if err != nil {
+			t.Fatalf("failed to rev-parse tag commit: %v", err)
+		}
+
+		if string(headOut) != string(tagOut) {
+			t.Errorf("expected HEAD (%s) to match tag commit (%s)", string(headOut), string(tagOut))
+		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("timed out waiting for switch branch result event")
 	}
 }
 
 func TestTagEnter_SelectCreateBranchOption(t *testing.T) {
-	m := setupTagModel(t, "v3.0.0")
+	m, _ := setupTagModel(t, "v3.0.0")
 	// Open choose tag action popup
 	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
 
@@ -196,7 +329,7 @@ func TestTagEnter_SelectCreateBranchOption(t *testing.T) {
 }
 
 func TestTagNKey_DirectlyOpensCreateBranchPopUp(t *testing.T) {
-	m := setupTagModel(t, "v4.0.0")
+	m, _ := setupTagModel(t, "v4.0.0")
 
 	resModel, _ := handleNonTypingnKeyBindingInteraction(m)
 

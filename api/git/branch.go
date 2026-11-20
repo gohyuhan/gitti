@@ -248,7 +248,7 @@ func (gb *GitBranch) GitCreateNewBranchBasedOnRemote(remoteName string, branchNa
 //	Related to Switch Branch ( Does not bring the changes over )
 //
 // ------------------------------------
-func (gb *GitBranch) GitSwitchBranch(branchName string) ([]string, bool) {
+func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, bool) {
 	if !gb.gitProcessLock.CanProceedWithGitOps() {
 		return []string{gb.gitProcessLock.OtherProcessRunningWarning()}, false
 	}
@@ -266,8 +266,12 @@ func (gb *GitBranch) GitSwitchBranch(branchName string) ([]string, bool) {
 		return gitOpsOutput, false
 	}
 
-	if strings.HasPrefix(branchName, "refs/tags/") {
-		gitArgs = []string{"checkout", "--detach", branchName}
+	if detach {
+		ref := branchName
+		if !strings.HasPrefix(ref, "refs/tags/") {
+			ref = "refs/tags/" + ref
+		}
+		gitArgs = []string{"checkout", "--detach", ref}
 	} else {
 		gitArgs = []string{"checkout", branchName}
 	}
@@ -310,7 +314,7 @@ func (gb *GitBranch) GitCreateNewBranchBasedOnCommitHash(branchName string, comm
 //	Related to Switch Branch with the changes ( bring the changes over )
 //
 // ------------------------------------
-func (gb *GitBranch) GitSwitchBranchWithChanges(branchName string) ([]string, bool) {
+func (gb *GitBranch) GitSwitchBranchWithChanges(branchName string, detach bool) ([]string, bool) {
 	if !gb.gitProcessLock.CanProceedWithGitOps() {
 		return []string{gb.gitProcessLock.OtherProcessRunningWarning()}, false
 	}
@@ -318,8 +322,12 @@ func (gb *GitBranch) GitSwitchBranchWithChanges(branchName string) ([]string, bo
 	var gitOpsOutput []string
 
 	var switchBranchGitArgs []string
-	if strings.HasPrefix(branchName, "refs/tags/") {
-		switchBranchGitArgs = []string{"checkout", "--detach", branchName}
+	if detach {
+		ref := branchName
+		if !strings.HasPrefix(ref, "refs/tags/") {
+			ref = "refs/tags/" + ref
+		}
+		switchBranchGitArgs = []string{"checkout", "--detach", ref}
 	} else {
 		switchBranchGitArgs = []string{"checkout", branchName}
 	}
