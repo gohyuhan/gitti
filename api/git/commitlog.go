@@ -5,9 +5,11 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/gohyuhan/gitti/executor"
@@ -34,11 +36,12 @@ type CommitLog struct {
 }
 
 type GitCommitLog struct {
-	gitCommitLogOutput []CommitLog
-	updateChannel      chan string
-	maxCommitLogCount  string
-	gitProcessLock     *GitProcessLock
-	logging            *logging.GittiLogging
+	gitCommitLogOutput   []CommitLog
+	gitCommitLogOutputMu sync.RWMutex
+	updateChannel        chan string
+	maxCommitLogCount    string
+	gitProcessLock       *GitProcessLock
+	logging              *logging.GittiLogging
 }
 
 type CommitHashParentInfo struct {
@@ -76,6 +79,8 @@ func InitGitCommitLog(updateChannel chan string, gitProcessLock *GitProcessLock,
 //
 // ------------------------------------
 func (gCL *GitCommitLog) GitCommitLogOutput() []CommitLog {
+	gCL.gitCommitLogOutputMu.RLock()
+	defer gCL.gitCommitLogOutputMu.RUnlock()
 	copied := make([]CommitLog, len(gCL.gitCommitLogOutput))
 	copy(copied, gCL.gitCommitLogOutput)
 	return copied
@@ -112,6 +117,7 @@ func (gCL *GitCommitLog) GetCommitLogs() {
 	}
 
 	scanner := bufio.NewScanner(stdout)
+	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 	renderer := NewGraphRenderer()
 	gitCommitLogOutput := make([]CommitLog, 0)
 	// 2. Process Commits
@@ -140,8 +146,15 @@ func (gCL *GitCommitLog) GetCommitLogs() {
 		cL.ColorID = colorID
 		gitCommitLogOutput = append(gitCommitLogOutput, cL)
 	}
+	// drain whatever the scanner left (e.g. on a scan error) so git can exit, then reap it
+	io.Copy(io.Discard, stdout)
+	if waitErr := cmd.Wait(); waitErr != nil {
+		gCL.logging.RegisterNewLog(logging.COMMIT_LOG_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.COMMIT_LOG_OPS, waitErr.Error()), false)
+	}
 
+	gCL.gitCommitLogOutputMu.Lock()
 	gCL.gitCommitLogOutput = gitCommitLogOutput
+	gCL.gitCommitLogOutputMu.Unlock()
 }
 
 // ------------------------------------

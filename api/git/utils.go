@@ -3,13 +3,16 @@ package git
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"fmt"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gohyuhan/gitti/executor"
@@ -320,4 +323,26 @@ func getSubmoduleWorktreePath(configPath string) (string, error) {
 		return "", err
 	}
 	return "", fmt.Errorf("worktree path not found in config: %s", configPath)
+}
+
+// ------------------------------------
+//
+//	Wait for a command whose stdout pipe is drained by a reader goroutine (tracked by wg).
+//	exec.Cmd.Wait closes the pipe, so the reader must reach EOF first or the tail of the
+//	output is lost. On cancel, Wait runs right away so the closed pipe unblocks the reader.
+//
+// ------------------------------------
+func waitForStreamedCmd(ctx context.Context, cmd *exec.Cmd, wg *sync.WaitGroup) error {
+	readerDone := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(readerDone)
+	}()
+	select {
+	case <-readerDone:
+	case <-ctx.Done():
+	}
+	waitErr := cmd.Wait()
+	<-readerDone
+	return waitErr
 }

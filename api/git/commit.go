@@ -159,8 +159,7 @@ func (gc *GitCommit) GitCommit(ctx context.Context, message, description string,
 		}
 	}()
 
-	waitErr := commitCmd.Wait()
-	wg.Wait()
+	waitErr := waitForStreamedCmd(ctx, commitCmd, &wg)
 
 	if ctx.Err() != nil {
 		gc.logging.RegisterNewLog(logging.COMMIT_OPS, strings.Join(gitArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]", logging.COMMIT_OPS), true)
@@ -324,8 +323,7 @@ func (gc *GitCommit) GitPush(ctx context.Context, originName string, pushType st
 		gc.updateChannel <- GIT_REMOTE_PUSH_OUTPUT_UPDATE
 	}()
 
-	waitErr := cmd.Wait()
-	wg.Wait()
+	waitErr := waitForStreamedCmd(ctx, cmd, &wg)
 
 	if ctx.Err() != nil {
 		gc.logging.RegisterNewLog(logging.GIT_PUSH_OPS, strings.Join(gitArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]", logging.GIT_PUSH_OPS), true)

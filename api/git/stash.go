@@ -308,7 +308,13 @@ func (gs *GitStash) isStashSmall(ctx context.Context, stashId string) (bool, err
 		return false, err
 	}
 
+	// on an early return git may still be blocked writing to the pipe nobody reads,
+	// so stop it before reaping or Wait would hang until the context times out
+	readToEnd := false
 	defer func() {
+		if !readToEnd && showCmdExecutor.Process != nil {
+			showCmdExecutor.Process.Kill()
+		}
 		showCmdExecutor.Wait()
 	}()
 
@@ -332,5 +338,6 @@ func (gs *GitStash) isStashSmall(ctx context.Context, stashId string) (bool, err
 		return false, err
 	}
 
+	readToEnd = true
 	return true, nil
 }

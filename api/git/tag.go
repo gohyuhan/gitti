@@ -264,8 +264,7 @@ func (gt *GitTag) GitPushTag(ctx context.Context, originName string, tagName str
 		gt.updateChannel <- GIT_TAG_PUSH_OUTPUT_UPDATE
 	}()
 
-	waitErr := cmd.Wait()
-	wg.Wait()
+	waitErr := waitForStreamedCmd(ctx, cmd, &wg)
 
 	if ctx.Err() != nil {
 		gt.logging.RegisterNewLog(logging.TAG_PUSH_OPS, "", logging.WARN, fmt.Sprintf("[%s CANCELLED]", logging.TAG_PUSH_OPS), true)
@@ -402,8 +401,7 @@ func (gt *GitTag) GitFetchTag(ctx context.Context, originName string, fetchType 
 		gt.updateChannel <- GIT_TAG_FETCH_OUTPUT_UPDATE
 	}()
 
-	waitErr := cmdExecutor.Wait()
-	wg.Wait()
+	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg)
 
 	if ctx.Err() != nil {
 		gt.logging.RegisterNewLog(logging.TAG_FETCH_OPS, "", logging.WARN, fmt.Sprintf("[%s CANCELLED]: %s", logging.TAG_FETCH_OPS, ctx.Err().Error()), true)

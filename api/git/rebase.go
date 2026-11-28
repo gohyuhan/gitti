@@ -123,8 +123,7 @@ func (gr *GitRebase) GitRebase(ctx context.Context, remote string, branchName st
 		gr.updateChannel <- GIT_REBASE_OUTPUT_UPDATE
 	}()
 
-	waitErr := cmdExecutor.Wait()
-	wg.Wait()
+	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg)
 
 	if ctx.Err() != nil {
 		gr.logging.RegisterNewLog(logging.REBASE_OPS, strings.Join(gitArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]: %s", logging.REBASE_OPS, ctx.Err().Error()), true)

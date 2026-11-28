@@ -125,8 +125,7 @@ func (gp *GitPull) GitPull(ctx context.Context, pullType string) int {
 		gp.updateChannel <- GIT_PULL_OUTPUT_UPDATE
 	}()
 
-	waitErr := cmdExecutor.Wait()
-	wg.Wait()
+	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg)
 
 	if ctx.Err() != nil {
 		gp.logging.RegisterNewLog(logging.PULL_OPS, strings.Join(gitPullArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]: %s", logging.PULL_OPS, ctx.Err().Error()), true)
