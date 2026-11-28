@@ -16,6 +16,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -208,7 +209,7 @@ func LeftPanelDynamicResize(m *types.GittiModel) {
 // ------------------------------------
 func UpdateDetailComponentViewportContentAndState(m *types.GittiModel, updateData types.DetailPanelStateAndLayoutUpdateEventDataStructure) {
 	needToScrollToBottom := m.CurrentSelectedComponent == constant.LogComponentPanel
-	m.DetailPanelViewport.SetContent(updateData.ContentLine)
+	m.DetailPanelViewport.SetContent(utils.ExpandTabs(updateData.ContentLine))
 	m.DetailPanelViewportOGStringArray = updateData.OgLineDiff1
 	m.DetailPanelTwoViewportOGStringArray = updateData.OgLineDiff2
 
@@ -217,7 +218,7 @@ func UpdateDetailComponentViewportContentAndState(m *types.GittiModel, updateDat
 	}
 
 	if updateData.SetForDetailComponentTwo {
-		m.DetailPanelTwoViewport.SetContent(updateData.ContentLine2)
+		m.DetailPanelTwoViewport.SetContent(utils.ExpandTabs(updateData.ContentLine2))
 		m.ShowDetailPanelTwo.Store(true)
 	} else {
 		// if the detail component two is selected, switch to detail component as it is not set for detail component two

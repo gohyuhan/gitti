@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -139,6 +140,7 @@ func TestTagEnter_SelectCheckoutTagOption(t *testing.T) {
 	}
 
 	// Press enter on switch type option -> transitions to SwitchBranchOutputPopUp
+	editTrackedFile(t, tempDir)
 	switchPopUp.SwitchTypeOptionList.Select(0)
 	resModel, cmd := handleNonTypingEnterKeyBindingInteraction(resModel)
 	if resModel.PopUpType != constant.SwitchBranchOutputPopUp {
@@ -201,6 +203,14 @@ func TestTagEnter_SelectCheckoutTagOption(t *testing.T) {
 		if string(headOut) != string(tagOut) {
 			t.Errorf("expected HEAD (%s) to match tag commit (%s)", string(headOut), string(tagOut))
 		}
+
+		// "without changes" stashes the local edit and leaves a clean working tree
+		if stashList := gitOutput(t, tempDir, "stash", "list"); stashList == "" {
+			t.Errorf("expected the local edit to be stashed, but the stash list is empty")
+		}
+		if status := gitOutput(t, tempDir, "status", "--porcelain"); status != "" {
+			t.Errorf("expected a clean working tree, got %q", status)
+		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("timed out waiting for switch branch result event")
 	}
@@ -232,6 +242,7 @@ func TestTagEnter_SelectCheckoutTagOption_WithChanges(t *testing.T) {
 	}
 
 	// Press enter on second switch type option (switch with changes) -> transitions to SwitchBranchOutputPopUp
+	editTrackedFile(t, tempDir)
 	switchPopUp.SwitchTypeOptionList.Select(1)
 	resModel, cmd := handleNonTypingEnterKeyBindingInteraction(resModel)
 	if resModel.PopUpType != constant.SwitchBranchOutputPopUp {
@@ -294,6 +305,14 @@ func TestTagEnter_SelectCheckoutTagOption_WithChanges(t *testing.T) {
 		if string(headOut) != string(tagOut) {
 			t.Errorf("expected HEAD (%s) to match tag commit (%s)", string(headOut), string(tagOut))
 		}
+
+		// "with changes" keeps the local edit and makes no stash
+		if stashList := gitOutput(t, tempDir, "stash", "list"); stashList != "" {
+			t.Errorf("expected no stash, got %q", stashList)
+		}
+		if status := gitOutput(t, tempDir, "status", "--porcelain"); status != "M test.txt" {
+			t.Errorf("expected test.txt to stay modified, got %q", status)
+		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("timed out waiting for switch branch result event")
 	}
@@ -352,4 +371,23 @@ func TestTagNKey_DirectlyOpensCreateBranchPopUp(t *testing.T) {
 	if branchPopUpModel.BasedOnTagName != "v4.0.0" {
 		t.Errorf("expected BasedOnTagName 'v4.0.0', got '%s'", branchPopUpModel.BasedOnTagName)
 	}
+}
+
+// editTrackedFile changes test.txt, which is the same at the tag and at HEAD
+func editTrackedFile(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, "test.txt"), []byte("local edit\n"), 0644); err != nil {
+		t.Fatalf("failed to edit test file: %v", err)
+	}
+}
+
+func gitOutput(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("git %v failed: %v", args, err)
+	}
+	return strings.TrimSpace(string(out))
 }

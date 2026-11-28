@@ -26,6 +26,7 @@ type (
 	GitBranchItem         struct {
 		BranchName   string
 		IsCheckedOut bool
+		IsDetached   bool
 	}
 )
 

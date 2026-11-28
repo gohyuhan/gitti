@@ -516,7 +516,9 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 					keys = i18n.LANGUAGEMAPPING.KeyBindingLocalBranchComponentNone
 				} else {
 					isCurrentSelectedBranchCheckedOutBranch := currentSelectedBranch.(branchComponent.GitBranchItem).IsCheckedOut
-					if isCurrentSelectedBranchCheckedOutBranch {
+					if currentSelectedBranch.(branchComponent.GitBranchItem).IsDetached {
+						keys = i18n.LANGUAGEMAPPING.KeyBindingLocalBranchComponentIsDetached
+					} else if isCurrentSelectedBranchCheckedOutBranch {
 						keys = i18n.LANGUAGEMAPPING.KeyBindingLocalBranchComponentIsCheckOut
 					} else {
 						keys = i18n.LANGUAGEMAPPING.KeyBindingLocalBranchComponentDefault

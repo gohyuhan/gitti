@@ -139,6 +139,7 @@ type LanguageMapping struct {
 	// for Key Bindings
 	KeyBindingForGitStatusComponent                            []string
 	KeyBindingLocalBranchComponentIsCheckOut                   []string
+	KeyBindingLocalBranchComponentIsDetached                   []string
 	KeyBindingLocalBranchComponentDefault                      []string
 	KeyBindingLocalBranchComponentNone                         []string
 	KeyBindingTagComponentNone                                 []string
@@ -360,6 +361,11 @@ type LanguageMapping struct {
 	SwitchBranchDescription            string
 	SwitchBranchWithChangesTitle       string
 	SwitchBranchWithChangesDescription string
+	// Checkout Tag Option
+	CheckoutTagTitle                  string
+	CheckoutTagDescription            string
+	CheckoutTagWithChangesTitle       string
+	CheckoutTagWithChangesDescription string
 	// for switch branch output
 	SwitchBranchSwitchingToPopUpTitle            string
 	SwitchBranchPopUpSwitchProcessing            string

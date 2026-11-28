@@ -14,6 +14,7 @@ import (
 type BranchInfo struct {
 	BranchName   string
 	IsCheckedOut bool
+	IsDetached   bool // HEAD is not on a branch, e.g. after a tag checkout; BranchName is then git's "(HEAD detached at ...)" text
 }
 
 type GitBranch struct {
@@ -97,7 +98,7 @@ func (gb *GitBranch) IsRepoUnborn() bool {
 //
 // ------------------------------------
 func (gb *GitBranch) GetLatestBranchesInfo() {
-	gitArgs := []string{"branch"}
+	gitArgs := []string{"branch", "--format=%(HEAD)%(refname)"}
 	allBranches := []BranchInfo{}
 	var currentCheckOut BranchInfo
 	isRepoUnborn := false
@@ -127,18 +128,21 @@ func (gb *GitBranch) GetLatestBranchesInfo() {
 		}
 		isRepoUnborn = true
 	} else {
-		for _, branch := range gitBranches {
-			branch = strings.TrimSpace(branch)
+		for _, line := range gitBranches {
+			isCurrent := strings.HasPrefix(line, "*")
+			ref := strings.TrimSpace(strings.TrimPrefix(line, "*"))
+			// a branch is always refs/heads/<name>; any other ref is a detached HEAD, e.g. "(HEAD detached at v1.0.0)"
+			branchName, isBranch := strings.CutPrefix(ref, "refs/heads/")
 
-			if strings.HasPrefix(branch, "*") {
-				branch = strings.TrimSpace(strings.TrimPrefix(branch, "*"))
+			if isCurrent {
 				currentCheckOut = BranchInfo{
-					BranchName:   branch,
+					BranchName:   branchName,
 					IsCheckedOut: true,
+					IsDetached:   !isBranch,
 				}
 			} else {
 				allBranches = append(allBranches, BranchInfo{
-					BranchName:   branch,
+					BranchName:   branchName,
 					IsCheckedOut: false,
 				})
 			}
@@ -266,15 +270,7 @@ func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, 
 		return gitOpsOutput, false
 	}
 
-	if detach {
-		ref := branchName
-		if !strings.HasPrefix(ref, "refs/tags/") {
-			ref = "refs/tags/" + ref
-		}
-		gitArgs = []string{"checkout", "--detach", ref}
-	} else {
-		gitArgs = []string{"checkout", branchName}
-	}
+	gitArgs = checkoutArgs(branchName, detach)
 	switchBranchCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	switchBranchOutput, switchBranchErr := switchBranchCmdExecutor.CombinedOutput()
 	gb.logging.RegisterNewLog(logging.SWITCH_BRANCH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
@@ -284,6 +280,19 @@ func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, 
 		return gitOpsOutput, false
 	}
 	return gitOpsOutput, true
+}
+
+// ------------------------------------
+//
+//	Build the git checkout args for a switch. When detach is true, name is a bare tag
+//	name, so it always gets the "refs/tags/" prefix (a tag can itself be named "refs/tags/x")
+//
+// ------------------------------------
+func checkoutArgs(name string, detach bool) []string {
+	if detach {
+		return []string{"checkout", "--detach", "refs/tags/" + name}
+	}
+	return []string{"checkout", name}
 }
 
 // ------------------------------------
@@ -321,16 +330,7 @@ func (gb *GitBranch) GitSwitchBranchWithChanges(branchName string, detach bool) 
 	defer gb.gitProcessLock.ReleaseGitOpsLock()
 	var gitOpsOutput []string
 
-	var switchBranchGitArgs []string
-	if detach {
-		ref := branchName
-		if !strings.HasPrefix(ref, "refs/tags/") {
-			ref = "refs/tags/" + ref
-		}
-		switchBranchGitArgs = []string{"checkout", "--detach", ref}
-	} else {
-		switchBranchGitArgs = []string{"checkout", branchName}
-	}
+	switchBranchGitArgs := checkoutArgs(branchName, detach)
 	switchBranchCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(switchBranchGitArgs, false)
 	switchBranchOutput, switchBranchErr := switchBranchCmdExecutor.CombinedOutput()
 	gb.logging.RegisterNewLog(logging.SWITCH_BRANCH_OPS, strings.Join(switchBranchGitArgs, " "), logging.INFO, "", true)

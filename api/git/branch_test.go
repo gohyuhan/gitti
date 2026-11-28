@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/gohyuhan/gitti/executor"
@@ -271,5 +272,55 @@ func TestGitSwitchBranch_BranchNamedRefsTags(t *testing.T) {
 	}
 	if string(symOut) != "refs/heads/refs/tags/custom\n" {
 		t.Errorf("expected HEAD on refs/heads/refs/tags/custom, got %s", string(symOut))
+	}
+}
+
+func gitOutput(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("git %v failed: %v", args, err)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func TestGitSwitchBranch_DetachToTagNamedLikeRef(t *testing.T) {
+	for _, withChanges := range []bool{false, true} {
+		// tag "v1" is on the first commit, tag "refs/tags/v1" (ref refs/tags/refs/tags/v1) is on HEAD
+		_, gitBranch, tempDir := setupTestGitRepoWithTag(t, "v1")
+		gitOutput(t, tempDir, "tag", "refs/tags/v1")
+		want := gitOutput(t, tempDir, "rev-parse", "refs/tags/refs/tags/v1^{commit}")
+
+		var ok bool
+		if withChanges {
+			_, ok = gitBranch.GitSwitchBranchWithChanges("refs/tags/v1", true)
+		} else {
+			_, ok = gitBranch.GitSwitchBranch("refs/tags/v1", true)
+		}
+		if !ok {
+			t.Fatalf("withChanges=%v: expected checkout to succeed", withChanges)
+		}
+		if got := gitOutput(t, tempDir, "rev-parse", "HEAD"); got != want {
+			t.Errorf("withChanges=%v: expected HEAD at tag 'refs/tags/v1' (%s), got %s", withChanges, want, got)
+		}
+	}
+}
+
+func TestGetLatestBranchesInfo_DetachedHead(t *testing.T) {
+	_, gitBranch, _ := setupTestGitRepoWithTag(t, "v1.0.0")
+	if _, ok := gitBranch.GitSwitchBranch("v1.0.0", true); !ok {
+		t.Fatalf("expected checkout of tag to succeed")
+	}
+
+	gitBranch.GetLatestBranchesInfo()
+	current := gitBranch.CurrentCheckOut()
+	if !current.IsCheckedOut || !current.IsDetached {
+		t.Errorf("expected current checkout to be checked out and detached, got %+v", current)
+	}
+	branches := gitBranch.AllBranches()
+	if len(branches) != 1 || branches[0].BranchName != "master" || branches[0].IsDetached {
+		t.Errorf("expected only branch 'master', got %+v", branches)
 	}
 }
