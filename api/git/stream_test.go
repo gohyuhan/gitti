@@ -94,3 +94,32 @@ func TestGitCommitReturnsWhenHookLeavesBackgroundProcess(t *testing.T) {
 		t.Fatalf("expected the hook and commit output, got %q", output)
 	}
 }
+
+// Cancelling a streamed command (e.g. esc on a slow commit) must return promptly even when
+// a hook started by git is still running and holding the output pipe.
+func TestGitCommitCancelReturnsPromptlyWhileHookRuns(t *testing.T) {
+	r := newTestRepo(t)
+	hook := filepath.Join(r.dir, ".git", "hooks", "pre-commit")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\necho checking\nsleep 30\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.write("a.txt", "a\n")
+	r.git("add", "a.txt")
+	gitCommit := InitGitCommit(make(chan string, 1000), r.lock, r.logger)
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	start := time.Now()
+	status := gitCommit.GitCommit(ctx, "cancelled", "", false)
+	if elapsed := time.Since(start); elapsed > 3*time.Second {
+		t.Fatalf("cancelled GitCommit took %s to return", elapsed)
+	}
+	if status != -1 {
+		t.Fatalf("expected a cancelled commit to report -1, got %d", status)
+	}
+	// the git ops lock must be free again for the next operation
+	if !r.lock.CanProceedWithGitOps() {
+		t.Fatalf("git ops lock still held after cancel")
+	}
+	r.lock.ReleaseGitOpsLock()
+}
