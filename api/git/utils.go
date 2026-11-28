@@ -117,15 +117,34 @@ func handleProgressOutputStream(cursorIndex int, scanner *bufio.Scanner, outputA
 //
 // ------------------------------------
 func isValidGitRemoteURL(remote string) bool {
-	// Check HTTPS style
-	if strings.HasPrefix(remote, "https://") || strings.HasPrefix(remote, "http://") {
-		_, err := url.ParseRequestURI(remote)
-		return err == nil
+	remote = strings.TrimSpace(remote)
+	if remote == "" {
+		return false
 	}
 
-	// Check SSH style (e.g. git@github.com:user/repo.git)
-	sshPattern := `^[\w.-]+@[\w.-]+:[\w./-]+(\.git)?$`
-	matched, _ := regexp.MatchString(sshPattern, remote)
+	// URL style: https://, http://, ssh://, git://, file://, or any <transport>://
+	if scheme, rest, found := strings.Cut(remote, "://"); found {
+		if !regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*$`).MatchString(scheme) || rest == "" {
+			return false
+		}
+		parsedURL, err := url.Parse(remote)
+		if err != nil {
+			return false
+		}
+		// file:///path has no host; every network transport needs one
+		return strings.EqualFold(scheme, "file") || parsedURL.Host != ""
+	}
+
+	// local path: /srv/repo.git, ./repo, ../repo, ~/repo, C:\repo or C:/repo
+	if strings.HasPrefix(remote, "/") || strings.HasPrefix(remote, "./") || strings.HasPrefix(remote, "../") ||
+		strings.HasPrefix(remote, "~") || strings.HasPrefix(remote, `.\`) || strings.HasPrefix(remote, `..\`) ||
+		regexp.MustCompile(`^[A-Za-z]:[\\/]`).MatchString(remote) {
+		return true
+	}
+
+	// scp-like SSH style: [user@]host:path (e.g. git@github.com:user/repo.git, host:repo, git@host:~user/repo)
+	scpPattern := `^([^@/:\s]+@)?[^@/:\s]+:[^\s].*$`
+	matched, _ := regexp.MatchString(scpPattern, remote)
 	return matched
 }
 

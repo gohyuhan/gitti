@@ -301,39 +301,48 @@ func (gr *GitRemote) CheckRemoteExist(passiveRunning bool) bool {
 	var fetchRemoteStruct []GitRemoteInfo
 	var pushRemoteStruct []GitRemoteInfo
 
-	uniqueRemoteMap := make(map[string]GitRemoteInfo)
+	// keep git's order (sorted by remote name) so the list does not jump around between refreshes
+	var uniqueRemotes []GitRemoteInfo
+	uniqueRemoteIndex := make(map[string]int)
 
 	for remote := range remotes {
-		remoteLinePart := strings.Fields(remote)
-		if len(remoteLinePart) < 3 {
+		// each line is "<name>\t<url> (fetch|push)"; the url may contain spaces
+		remoteName, urlAndType, found := strings.Cut(remote, "\t")
+		if !found {
 			continue
 		}
+		separatorIndex := strings.LastIndex(urlAndType, " ")
+		if separatorIndex < 0 {
+			continue
+		}
+		remoteUrl := urlAndType[:separatorIndex]
+		typePart := strings.TrimSpace(urlAndType[separatorIndex+1:])
 
-		// check if the remote unique combination (remote name + url) already exist in the map
+		// check if the remote unique combination (remote name + url) already exist
 		// if not create one
-		key := fmt.Sprintf("%s-%s", remoteLinePart[0], remoteLinePart[1])
-		r, ok := uniqueRemoteMap[key]
+		key := remoteName + "\x00" + remoteUrl
+		index, ok := uniqueRemoteIndex[key]
 		if !ok {
-			r = GitRemoteInfo{
-				Name:  remoteLinePart[0],
-				Url:   remoteLinePart[1],
+			index = len(uniqueRemotes)
+			uniqueRemoteIndex[key] = index
+			uniqueRemotes = append(uniqueRemotes, GitRemoteInfo{
+				Name:  remoteName,
+				Url:   remoteUrl,
 				Fetch: false,
 				Push:  false,
-			}
+			})
 		}
 
 		// check if the remote is fetch or push and update the info
-		typePart := strings.TrimSpace(remoteLinePart[2])
 		if typePart == "(fetch)" {
-			r.Fetch = true
+			uniqueRemotes[index].Fetch = true
 		}
 		if typePart == "(push)" {
-			r.Push = true
+			uniqueRemotes[index].Push = true
 		}
-		uniqueRemoteMap[key] = r
 	}
 
-	for _, r := range uniqueRemoteMap {
+	for _, r := range uniqueRemotes {
 		remoteStruct = append(remoteStruct, r)
 		if r.Fetch {
 			fetchRemoteStruct = append(fetchRemoteStruct, r)

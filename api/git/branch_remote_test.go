@@ -1,0 +1,181 @@
+package git
+
+import (
+	"context"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func remoteBranchNames(gb *GitBranch) []string {
+	var names []string
+	for _, b := range gb.RemoteBranches() {
+		names = append(names, b.BranchName)
+	}
+	return names
+}
+
+// Only the origin/HEAD alias must be skipped, not branches whose name contains "HEAD".
+func TestGetLatestRemoteBranchesInfoKeepsBranchesNamedHead(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	remoteDir := filepath.Join(t.TempDir(), "remote.git")
+	r.git("init", "-q", "--bare", remoteDir)
+	r.git("remote", "add", "origin", remoteDir)
+	r.git("branch", "HEADER-fix")
+	r.git("branch", "feature/HEAD")
+	r.git("push", "-q", "origin", "main", "HEADER-fix", "feature/HEAD")
+	r.git("remote", "set-head", "origin", "main")
+
+	gb := InitGitBranch(r.lock, true, r.logger)
+	gb.GetLatestRemoteBranchesInfo()
+	got := remoteBranchNames(gb)
+	want := []string{"origin/HEADER-fix", "origin/feature/HEAD", "origin/main"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("expected remote branches %v, got %v", want, got)
+	}
+}
+
+// A failed checkout must not leave the user's changes hidden in a stash.
+func TestGitSwitchBranchRestoresChangesWhenCheckoutFails(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	r.git("branch", "feat")
+	r.git("worktree", "add", "-q", filepath.Join(t.TempDir(), "wt"), "feat")
+	r.write("a.txt", "dirty\n")
+	r.write("new.txt", "untracked\n")
+	r.git("stash", "push", "-q", "-m", "older unrelated stash", "--", "a.txt")
+	r.write("a.txt", "dirty\n")
+
+	gb := InitGitBranch(r.lock, true, r.logger)
+	if _, ok := gb.GitSwitchBranch("feat", false); ok {
+		t.Fatalf("expected switching to a branch checked out in another worktree to fail")
+	}
+	status := r.git("status", "--porcelain")
+	if !strings.Contains(status, "M a.txt") || !strings.Contains(status, "?? new.txt") {
+		t.Fatalf("changes were not restored after failed switch, status:\n%s", status)
+	}
+	if stashes := r.git("stash", "list"); strings.Count(stashes, "\n")+1 != 1 || !strings.Contains(stashes, "older unrelated stash") {
+		t.Fatalf("unexpected stash list after failed switch:\n%s", stashes)
+	}
+}
+
+func TestGitRenameBranchUnbornRepo(t *testing.T) {
+	r := newTestRepo(t)
+	gb := InitGitBranch(r.lock, true, r.logger)
+	if !gb.GitRenameBranch("main", "renamed") {
+		t.Fatalf("expected renaming the unborn branch to report success")
+	}
+	if head := r.git("symbolic-ref", "HEAD"); head != "refs/heads/renamed" {
+		t.Fatalf("expected HEAD on refs/heads/renamed, got %s", head)
+	}
+}
+
+func TestGetLatestBranchesInfoOrphanBranch(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	r.git("checkout", "-q", "--orphan", "orphan")
+
+	gb := InitGitBranch(r.lock, true, r.logger)
+	gb.GetLatestBranchesInfo()
+	if current := gb.CurrentCheckOut(); current.BranchName != "orphan" || !current.IsCheckedOut {
+		t.Fatalf("expected current branch orphan, got %+v", current)
+	}
+	if !gb.IsRepoUnborn() {
+		t.Fatalf("expected orphan branch to be treated as unborn")
+	}
+	gb.GitCreateNewBranch("newb")
+	if head := r.git("symbolic-ref", "HEAD"); head != "refs/heads/newb" {
+		t.Fatalf("expected unborn branch renamed to newb, got %s", head)
+	}
+}
+
+// A tag that shares its name with a branch must still push and delete on the remote.
+func TestGitPushAndDeleteTagSharingBranchName(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	remoteDir := filepath.Join(t.TempDir(), "remote.git")
+	r.git("init", "-q", "--bare", remoteDir)
+	r.git("remote", "add", "origin", remoteDir)
+	r.git("branch", "release")
+	r.git("tag", "release")
+	r.git("push", "-q", "origin", "refs/heads/release")
+
+	gt := InitGitTag(make(chan string, 1000), r.lock, r.logger)
+	if status := gt.GitPushTag(context.Background(), "origin", "release", TAGPUSH); status != 0 {
+		t.Fatalf("push tag failed with %d: %v", status, gt.PushTagOutput())
+	}
+	if out := r.git("ls-remote", "--tags", "origin"); !strings.Contains(out, "refs/tags/release") {
+		t.Fatalf("tag not on remote: %s", out)
+	}
+	if out, ok := gt.GitDeleteTag(context.Background(), "origin", "release", TAGDELETEREMOTE); !ok {
+		t.Fatalf("delete remote tag failed: %v", out)
+	}
+	out := r.git("ls-remote", "origin")
+	if strings.Contains(out, "refs/tags/release") || !strings.Contains(out, "refs/heads/release") {
+		t.Fatalf("expected only the remote tag deleted, ls-remote:\n%s", out)
+	}
+}
+
+func TestCheckRemoteExistKeepsUrlWithSpaceAndOrder(t *testing.T) {
+	r := newTestRepo(t)
+	spaced := filepath.Join(t.TempDir(), "my remote.git")
+	r.git("init", "-q", "--bare", spaced)
+	r.git("remote", "add", "zeta", spaced)
+	r.git("remote", "add", "alpha", spaced)
+	r.git("remote", "add", "mid", "https://example.com/x.git")
+
+	gr := InitGitRemote(make(chan string, 1000), r.lock, r.logger)
+	for i := 0; i < 10; i++ {
+		if !gr.CheckRemoteExist(true) {
+			t.Fatalf("expected remotes")
+		}
+		var names []string
+		for _, remote := range gr.Remote() {
+			names = append(names, remote.Name)
+			if remote.Name != "mid" && remote.Url != spaced {
+				t.Fatalf("remote %s url mangled: %q", remote.Name, remote.Url)
+			}
+			if !remote.Fetch || !remote.Push {
+				t.Fatalf("remote %s lost fetch/push flags: %+v", remote.Name, remote)
+			}
+		}
+		if !slices.Equal(names, []string{"alpha", "mid", "zeta"}) {
+			t.Fatalf("unexpected remote order %v", names)
+		}
+		if len(gr.FetchRemote()) != 3 || len(gr.PushRemote()) != 3 {
+			t.Fatalf("expected 3 fetch and push remotes")
+		}
+	}
+}
+
+func TestIsValidGitRemoteURL(t *testing.T) {
+	valid := []string{
+		"https://github.com/user/repo.git",
+		"http://example.com/repo",
+		"ssh://git@host/x.git",
+		"ssh://git@host:2222/x.git",
+		"git://host/x.git",
+		"file:///srv/repo.git",
+		"/srv/repo.git",
+		"../other",
+		"./other",
+		"~/repos/x.git",
+		"host:user/repo",
+		"git@github.com:user/repo.git",
+		"git@host:~user/repo",
+		`C:\repos\x.git`,
+	}
+	invalid := []string{"", "   ", "http://", "origin", "ht tp://x/y", "git@host:", "://x"}
+	for _, remote := range valid {
+		if !isValidGitRemoteURL(remote) {
+			t.Errorf("expected %q to be valid", remote)
+		}
+	}
+	for _, remote := range invalid {
+		if isValidGitRemoteURL(remote) {
+			t.Errorf("expected %q to be invalid", remote)
+		}
+	}
+}

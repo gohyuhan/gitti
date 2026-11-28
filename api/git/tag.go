@@ -202,11 +202,11 @@ func (gt *GitTag) GitPushTag(ctx context.Context, originName string, tagName str
 	var gitArgs []string
 	switch pushType {
 	case TAGPUSH:
-		gitArgs = []string{"push", "--progress", originName, tagName}
+		gitArgs = []string{"push", "--progress", originName, "refs/tags/" + tagName}
 	case TAGPUSHALL:
 		gitArgs = []string{"push", "--progress", originName, "--tags"}
 	case TAGPUSHFORCE:
-		gitArgs = []string{"push", "--progress", originName, tagName, "--force"}
+		gitArgs = []string{"push", "--progress", originName, "refs/tags/" + tagName, "--force"}
 	case TAGPUSHALLFORCE:
 		gitArgs = []string{"push", "--progress", originName, "--tags", "--force"}
 	default:
@@ -307,11 +307,11 @@ func (gt *GitTag) GitPushTagWithSigning(originName string, tagName string, pushT
 
 	switch pushType {
 	case TAGPUSH:
-		gitArgs = []string{"push", "--progress", originName, tagName}
+		gitArgs = []string{"push", "--progress", originName, "refs/tags/" + tagName}
 	case TAGPUSHALL:
 		gitArgs = []string{"push", "--progress", originName, "--tags"}
 	case TAGPUSHFORCE:
-		gitArgs = []string{"push", "--progress", originName, tagName, "--force"}
+		gitArgs = []string{"push", "--progress", originName, "refs/tags/" + tagName, "--force"}
 	case TAGPUSHALLFORCE:
 		gitArgs = []string{"push", "--progress", originName, "--tags", "--force"}
 	default:
@@ -449,7 +449,7 @@ func (gt *GitTag) GitDeleteTag(ctx context.Context, originName string, tagName s
 	case TAGDELETELOCAL:
 		gitArgs = []string{"tag", "-d", tagName}
 	case TAGDELETEREMOTE:
-		gitArgs = []string{"push", originName, "--delete", tagName}
+		gitArgs = []string{"push", originName, "--delete", "refs/tags/" + tagName}
 	default:
 		gitArgs = []string{"tag", "-d", tagName}
 	}
@@ -480,5 +480,5 @@ func (gt *GitTag) GitDeleteTag(ctx context.Context, originName string, tagName s
 //
 // ------------------------------------
 func (gt *GitTag) GitDeleteRemoteTagWithSigning(originName string, tagName string) []string {
-	return []string{"push", originName, "--delete", tagName}
+	return []string{"push", originName, "--delete", "refs/tags/" + tagName}
 }

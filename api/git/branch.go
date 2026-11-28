@@ -112,8 +112,31 @@ func (gb *GitBranch) GetLatestBranchesInfo() {
 
 	gitBranches := processGeneralGitOpsOutputIntoStringArray(gitOutput)
 
-	// meaning this was a newly init repo with a uncommitted branch
-	if len(gitBranches) < 1 {
+	hasCurrent := false
+	for _, line := range gitBranches {
+		isCurrent := strings.HasPrefix(line, "*")
+		ref := strings.TrimSpace(strings.TrimPrefix(line, "*"))
+		// a branch is always refs/heads/<name>; any other ref is a detached HEAD, e.g. "(HEAD detached at v1.0.0)"
+		branchName, isBranch := strings.CutPrefix(ref, "refs/heads/")
+
+		if isCurrent {
+			hasCurrent = true
+			currentCheckOut = BranchInfo{
+				BranchName:   branchName,
+				IsCheckedOut: true,
+				IsDetached:   !isBranch,
+			}
+		} else {
+			allBranches = append(allBranches, BranchInfo{
+				BranchName:   branchName,
+				IsCheckedOut: false,
+			})
+		}
+	}
+
+	// no branch is marked as current: HEAD points at a branch without any commit yet,
+	// either a newly init repo or an orphan branch (git checkout --orphan)
+	if !hasCurrent {
 		gitArgs := []string{"symbolic-ref", "--short", "HEAD"}
 		branchCmdExecutor = executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 		gitOutput, err := branchCmdExecutor.Output()
@@ -121,32 +144,15 @@ func (gb *GitBranch) GetLatestBranchesInfo() {
 			gb.logging.RegisterNewLog(logging.GET_LATEST_BRANCH_INFO_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.GET_LATEST_BRANCH_INFO_OPS, err.Error()), true)
 			return
 		}
-		gitBranches = processGeneralGitOpsOutputIntoStringArray(gitOutput)
+		unbornBranch := processGeneralGitOpsOutputIntoStringArray(gitOutput)
+		if len(unbornBranch) < 1 {
+			return
+		}
 		currentCheckOut = BranchInfo{
-			BranchName:   gitBranches[0],
+			BranchName:   unbornBranch[0],
 			IsCheckedOut: true,
 		}
 		isRepoUnborn = true
-	} else {
-		for _, line := range gitBranches {
-			isCurrent := strings.HasPrefix(line, "*")
-			ref := strings.TrimSpace(strings.TrimPrefix(line, "*"))
-			// a branch is always refs/heads/<name>; any other ref is a detached HEAD, e.g. "(HEAD detached at v1.0.0)"
-			branchName, isBranch := strings.CutPrefix(ref, "refs/heads/")
-
-			if isCurrent {
-				currentCheckOut = BranchInfo{
-					BranchName:   branchName,
-					IsCheckedOut: true,
-					IsDetached:   !isBranch,
-				}
-			} else {
-				allBranches = append(allBranches, BranchInfo{
-					BranchName:   branchName,
-					IsCheckedOut: false,
-				})
-			}
-		}
 	}
 
 	gb.stateMu.Lock()
@@ -260,6 +266,7 @@ func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, 
 
 	var gitOpsOutput []string
 
+	stashBefore := latestStashHash()
 	gitArgs := []string{"stash", "push", "-u"}
 	stashChangesCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	stashChangesOutput, stashChangesErr := stashChangesCmdExecutor.CombinedOutput()
@@ -277,9 +284,32 @@ func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, 
 	gitOpsOutput = append(gitOpsOutput, processGeneralGitOpsOutputIntoStringArray(switchBranchOutput)...)
 	if switchBranchErr != nil {
 		gb.logging.RegisterNewLog(logging.SWITCH_BRANCH_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.SWITCH_BRANCH_OPS, switchBranchErr.Error()), true)
+		// the switch did not happen, so bring back the changes stashed above (if any were stashed)
+		if stashAfter := latestStashHash(); stashAfter != "" && stashAfter != stashBefore {
+			popGitArgs := []string{"stash", "pop", "--index"}
+			popOutput, popErr := executor.GittiCmdExecutor.RunGitCmd(popGitArgs, false).CombinedOutput()
+			gb.logging.RegisterNewLog(logging.STASH_POP, strings.Join(popGitArgs, " "), logging.INFO, "", true)
+			gitOpsOutput = append(gitOpsOutput, processGeneralGitOpsOutputIntoStringArray(popOutput)...)
+			if popErr != nil {
+				gb.logging.RegisterNewLog(logging.STASH_POP, strings.Join(popGitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STASH_POP, popErr.Error()), true)
+			}
+		}
 		return gitOpsOutput, false
 	}
 	return gitOpsOutput, true
+}
+
+// ------------------------------------
+//
+//	Return the hash of the latest stash entry, or "" when there is none
+//
+// ------------------------------------
+func latestStashHash() string {
+	output, err := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", "refs/stash"}, false).Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(output))
 }
 
 // ------------------------------------
@@ -407,7 +437,15 @@ func (gb *GitBranch) GitRenameBranch(oldBranchName string, newBranchName string)
 	}
 	// for-each-ref also lists refs below a pattern (refs/heads/a/b for refs/heads/a), so compare whole names
 	existingBranchRefs := strings.Split(strings.TrimSpace(string(refOutput)), "\n")
-	return !slices.Contains(existingBranchRefs, oldBranchRef) && slices.Contains(existingBranchRefs, newBranchRef)
+	if slices.Contains(existingBranchRefs, oldBranchRef) {
+		return false
+	}
+	if slices.Contains(existingBranchRefs, newBranchRef) {
+		return true
+	}
+	// an unborn branch has no ref until its first commit; it was renamed if HEAD now points at the new name
+	headOutput, headErr := executor.GittiCmdExecutor.RunGitCmd([]string{"symbolic-ref", "-q", "HEAD"}, false).Output()
+	return renameErr == nil && headErr == nil && strings.TrimSpace(string(headOutput)) == newBranchRef
 }
 
 // ------------------------------------
@@ -417,7 +455,8 @@ func (gb *GitBranch) GitRenameBranch(oldBranchName string, newBranchName string)
 //
 // ------------------------------------
 func (gb *GitBranch) GetLatestRemoteBranchesInfo() {
-	gitArgs := []string{"branch", "-r"}
+	// lstrip=2 gives "<remote>/<branch>"; symref is set only for "<remote>/HEAD" style aliases
+	gitArgs := []string{"for-each-ref", "--format=%(refname:lstrip=2)%00%(symref)", "refs/remotes"}
 	remoteBranchExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	remoteBranchOutput, remoteBranchErr := remoteBranchExecutor.CombinedOutput()
 
@@ -430,11 +469,12 @@ func (gb *GitBranch) GetLatestRemoteBranchesInfo() {
 	}
 
 	for _, parsedRemote := range parsedRemoteBranchOutput {
-		if strings.Contains(parsedRemote, "/HEAD") {
+		remoteBranchName, symRef, _ := strings.Cut(parsedRemote, "\x00")
+		if symRef != "" || remoteBranchName == "" {
 			continue
 		}
 		remoteBranch := BranchInfo{
-			BranchName:   strings.TrimSpace(parsedRemote),
+			BranchName:   remoteBranchName,
 			IsCheckedOut: false,
 		}
 
