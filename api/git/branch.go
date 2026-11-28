@@ -242,7 +242,7 @@ func (gb *GitBranch) GitCreateNewBranchBasedOnRemote(remoteName string, branchNa
 	gb.logging.RegisterNewLog(logging.CREATE_NEW_BRANCH_BASED_ON_REMOTE_BRANCH_OPS, strings.Join(createBranchBasedOnRemoteGitArgs, " "), logging.INFO, "", true)
 	createBranchBasedOnRemoteOutput, createBranchBasedOnRemoteErr := createBranchBasedOnRemoteCmdExecutor.CombinedOutput()
 
-	parsedCreateBranchBasedOnRemoteOutput := processGeneralGitOpsOutputIntoStringArray(createBranchBasedOnRemoteOutput)
+	parsedCreateBranchBasedOnRemoteOutput := processGitOpsOutputForDisplay(createBranchBasedOnRemoteOutput)
 
 	if createBranchBasedOnRemoteErr != nil {
 		gb.logging.RegisterNewLog(logging.CREATE_NEW_BRANCH_BASED_ON_REMOTE_BRANCH_OPS, strings.Join(createBranchBasedOnRemoteGitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.CREATE_NEW_BRANCH_BASED_ON_REMOTE_BRANCH_OPS, createBranchBasedOnRemoteErr.Error()), true)
@@ -271,7 +271,7 @@ func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, 
 	stashChangesCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	stashChangesOutput, stashChangesErr := stashChangesCmdExecutor.CombinedOutput()
 	gb.logging.RegisterNewLog(logging.STASH_ALL_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	gitOpsOutput = append(gitOpsOutput, processGeneralGitOpsOutputIntoStringArray(stashChangesOutput)...)
+	gitOpsOutput = append(gitOpsOutput, processGitOpsOutputForDisplay(stashChangesOutput)...)
 	if stashChangesErr != nil {
 		gb.logging.RegisterNewLog(logging.STASH_ALL_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STASH_ALL_FILE_OPS, stashChangesErr.Error()), true)
 		return gitOpsOutput, false
@@ -281,7 +281,7 @@ func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, 
 	switchBranchCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	switchBranchOutput, switchBranchErr := switchBranchCmdExecutor.CombinedOutput()
 	gb.logging.RegisterNewLog(logging.SWITCH_BRANCH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	gitOpsOutput = append(gitOpsOutput, processGeneralGitOpsOutputIntoStringArray(switchBranchOutput)...)
+	gitOpsOutput = append(gitOpsOutput, processGitOpsOutputForDisplay(switchBranchOutput)...)
 	if switchBranchErr != nil {
 		gb.logging.RegisterNewLog(logging.SWITCH_BRANCH_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.SWITCH_BRANCH_OPS, switchBranchErr.Error()), true)
 		// the switch did not happen, so bring back the changes stashed above (if any were stashed)
@@ -289,7 +289,7 @@ func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, 
 			popGitArgs := []string{"stash", "pop", "--index"}
 			popOutput, popErr := executor.GittiCmdExecutor.RunGitCmd(popGitArgs, false).CombinedOutput()
 			gb.logging.RegisterNewLog(logging.STASH_POP, strings.Join(popGitArgs, " "), logging.INFO, "", true)
-			gitOpsOutput = append(gitOpsOutput, processGeneralGitOpsOutputIntoStringArray(popOutput)...)
+			gitOpsOutput = append(gitOpsOutput, processGitOpsOutputForDisplay(popOutput)...)
 			if popErr != nil {
 				gb.logging.RegisterNewLog(logging.STASH_POP, strings.Join(popGitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STASH_POP, popErr.Error()), true)
 			}
@@ -365,7 +365,7 @@ func (gb *GitBranch) GitSwitchBranchWithChanges(branchName string, detach bool) 
 	switchBranchOutput, switchBranchErr := switchBranchCmdExecutor.CombinedOutput()
 	gb.logging.RegisterNewLog(logging.SWITCH_BRANCH_OPS, strings.Join(switchBranchGitArgs, " "), logging.INFO, "", true)
 
-	gitOpsOutput = append(gitOpsOutput, processGeneralGitOpsOutputIntoStringArray(switchBranchOutput)...)
+	gitOpsOutput = append(gitOpsOutput, processGitOpsOutputForDisplay(switchBranchOutput)...)
 
 	if switchBranchErr != nil {
 		gb.logging.RegisterNewLog(logging.SWITCH_BRANCH_OPS, strings.Join(switchBranchGitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.SWITCH_BRANCH_OPS, switchBranchErr.Error()), true)
@@ -389,7 +389,7 @@ func (gb *GitBranch) DeleteLocalBranch(branchName string) ([]string, bool) {
 	branchDeleteOutput, branchDeleteErr := branchDeleteExecutor.CombinedOutput()
 	gb.logging.RegisterNewLog(logging.DELETE_LOCAL_BRANCH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
 
-	gitOpsOutput := processGeneralGitOpsOutputIntoStringArray(branchDeleteOutput)
+	gitOpsOutput := processGitOpsOutputForDisplay(branchDeleteOutput)
 
 	if branchDeleteErr != nil {
 		gb.logging.RegisterNewLog(logging.DELETE_LOCAL_BRANCH_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.DELETE_LOCAL_BRANCH_OPS, branchDeleteErr.Error()), true)
@@ -508,7 +508,7 @@ func (gb *GitBranch) GitMerge(ctx context.Context, branchesName []string) ([]str
 	gb.logging.RegisterNewLog(logging.MERGE_BRANCH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
 	mergeOutput, mergeErr := mergeExecutor.CombinedOutput()
 
-	gitMergeOpsOutput := processGeneralGitOpsOutputIntoStringArray(mergeOutput)
+	gitMergeOpsOutput := processGitOpsOutputForDisplay(mergeOutput)
 
 	if mergeErr != nil {
 		gb.logging.RegisterNewLog(logging.MERGE_BRANCH_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.MERGE_BRANCH_OPS, mergeErr.Error()), true)

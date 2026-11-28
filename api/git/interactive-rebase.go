@@ -138,7 +138,7 @@ func (gIR *GitInteractiveRebase) GitInteractiveRebaseFixupSquash(ctx context.Con
 	}
 	gIR.logging.RegisterNewLog(logging.INTERACTIVE_REBASE_FIXUP_SQUASH, strings.Join(fixupCmd.Args, " "), logging.INFO, "", true)
 	fixupOutput, runErr := fixupCmd.CombinedOutput()
-	parsedFixupOutput := processGeneralGitOpsOutputIntoStringArray(fixupOutput)
+	parsedFixupOutput := processGitOpsOutputForDisplay(fixupOutput)
 
 	if runErr != nil {
 		if ctx.Err() != nil {
@@ -325,7 +325,7 @@ func (gIR *GitInteractiveRebase) GitInteractiveRebaseReword(ctx context.Context,
 	}
 	gIR.logging.RegisterNewLog(logging.INTERACTIVE_REBASE_REWORD, strings.Join(rewordCmd.Args, " "), logging.INFO, "", true)
 	rewordOutput, runErr := rewordCmd.CombinedOutput()
-	parsedRewordOutput := processGeneralGitOpsOutputIntoStringArray(rewordOutput)
+	parsedRewordOutput := processGitOpsOutputForDisplay(rewordOutput)
 
 	if runErr != nil {
 		if ctx.Err() != nil {
@@ -479,7 +479,7 @@ func (gIR *GitInteractiveRebase) GitInteractiveRebaseDrop(ctx context.Context, g
 	}
 	gIR.logging.RegisterNewLog(logging.INTERACTIVE_REBASE_DROP, strings.Join(dropCmd.Args, " "), logging.INFO, "", true)
 	dropOutput, runErr := dropCmd.CombinedOutput()
-	parsedDropOutput := processGeneralGitOpsOutputIntoStringArray(dropOutput)
+	parsedDropOutput := processGitOpsOutputForDisplay(dropOutput)
 
 	if runErr != nil {
 		if ctx.Err() != nil {

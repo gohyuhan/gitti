@@ -38,6 +38,27 @@ func processGeneralGitOpsOutputIntoStringArray(dirtyGitOutput []byte) []string {
 
 // ------------------------------------
 //
+//	Like processGeneralGitOpsOutputIntoStringArray, for git operation output shown in a popup:
+//	progress updates such as "Rebasing (1/3)\rRebasing (2/3)\r..." are collapsed to what a
+//	terminal would show (the text after the last carriage return), since a raw "\r" moves the
+//	cursor and breaks the popup layout. Not for diffs, whose lines must stay byte-exact.
+//
+// ------------------------------------
+func processGitOpsOutputForDisplay(dirtyGitOutput []byte) []string {
+	lines := processGeneralGitOpsOutputIntoStringArray(dirtyGitOutput)
+	displayLines := make([]string, 0, len(lines))
+	for _, line := range lines {
+		line = strings.TrimRight(line, "\r")
+		if lastCarriageReturn := strings.LastIndex(line, "\r"); lastCarriageReturn >= 0 {
+			line = line[lastCarriageReturn+1:]
+		}
+		displayLines = append(displayLines, line)
+	}
+	return displayLines
+}
+
+// ------------------------------------
+//
 //	Parse raw bytes into a clean string array, split on the given seperator, returning empty slice when there is no content
 //
 // ------------------------------------

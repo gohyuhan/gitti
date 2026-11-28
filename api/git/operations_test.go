@@ -280,3 +280,12 @@ func TestGitBlameFilesAndLines(t *testing.T) {
 		t.Fatalf("expected 2 blame lines (trailing empty line kept), got %d", len(lines))
 	}
 }
+
+func TestProcessGitOpsOutputForDisplayCollapsesProgress(t *testing.T) {
+	output := []byte("Rebasing (1/3)\rRebasing (2/3)\rExecuting: git commit\nSuccessfully rebased.\r\n")
+	got := processGitOpsOutputForDisplay(output)
+	want := []string{"Executing: git commit", "Successfully rebased."}
+	if !slices.Equal(got, want) {
+		t.Fatalf("expected %q, got %q", want, got)
+	}
+}
