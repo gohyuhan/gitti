@@ -218,15 +218,16 @@ func (gt *GitTag) GitPushTag(ctx context.Context, originName string, tagName str
 	cmd := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 
 	// Combine stderr into stdout
-	stdout, err := cmd.StdoutPipe()
+	stdout, streamWriter, err := streamedCmdPipe(cmd)
 	if err != nil {
 		gt.logging.RegisterNewLog(logging.TAG_PUSH_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
 	}
-	cmd.Stderr = cmd.Stdout
 
 	// Start the process
 	if err := cmd.Start(); err != nil {
+		stdout.Close()
+		streamWriter.Close()
 		gt.logging.RegisterNewLog(logging.TAG_PUSH_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -265,7 +266,7 @@ func (gt *GitTag) GitPushTag(ctx context.Context, originName string, tagName str
 		gt.updateChannel <- GIT_TAG_PUSH_OUTPUT_UPDATE
 	}()
 
-	waitErr := waitForStreamedCmd(ctx, cmd, &wg)
+	waitErr := waitForStreamedCmd(ctx, cmd, &wg, stdout, streamWriter)
 
 	if ctx.Err() != nil {
 		gt.logging.RegisterNewLog(logging.TAG_PUSH_OPS, "", logging.WARN, fmt.Sprintf("[%s CANCELLED]", logging.TAG_PUSH_OPS), true)
@@ -355,15 +356,16 @@ func (gt *GitTag) GitFetchTag(ctx context.Context, originName string, fetchType 
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 
 	// Combine stderr into stdout
-	stdout, err := cmdExecutor.StdoutPipe()
+	stdout, streamWriter, err := streamedCmdPipe(cmdExecutor)
 	if err != nil {
 		gt.logging.RegisterNewLog(logging.TAG_FETCH_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
 	}
-	cmdExecutor.Stderr = cmdExecutor.Stdout
 
 	// Start the process
 	if err := cmdExecutor.Start(); err != nil {
+		stdout.Close()
+		streamWriter.Close()
 		gt.logging.RegisterNewLog(logging.TAG_FETCH_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -402,7 +404,7 @@ func (gt *GitTag) GitFetchTag(ctx context.Context, originName string, fetchType 
 		gt.updateChannel <- GIT_TAG_FETCH_OUTPUT_UPDATE
 	}()
 
-	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg)
+	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg, stdout, streamWriter)
 
 	if ctx.Err() != nil {
 		gt.logging.RegisterNewLog(logging.TAG_FETCH_OPS, "", logging.WARN, fmt.Sprintf("[%s CANCELLED]: %s", logging.TAG_FETCH_OPS, ctx.Err().Error()), true)

@@ -78,15 +78,16 @@ func (gp *GitPull) GitPull(ctx context.Context, pullType string) int {
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitPullArgs, true)
 
 	// Combine stderr into stdout
-	stdout, err := cmdExecutor.StdoutPipe()
+	stdout, streamWriter, err := streamedCmdPipe(cmdExecutor)
 	if err != nil {
 		gp.logging.RegisterNewLog(logging.PULL_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
 	}
-	cmdExecutor.Stderr = cmdExecutor.Stdout
 
 	// Start the process
 	if err := cmdExecutor.Start(); err != nil {
+		stdout.Close()
+		streamWriter.Close()
 		gp.logging.RegisterNewLog(logging.PULL_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -125,7 +126,7 @@ func (gp *GitPull) GitPull(ctx context.Context, pullType string) int {
 		gp.updateChannel <- GIT_PULL_OUTPUT_UPDATE
 	}()
 
-	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg)
+	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg, stdout, streamWriter)
 
 	if ctx.Err() != nil {
 		gp.logging.RegisterNewLog(logging.PULL_OPS, strings.Join(gitPullArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]: %s", logging.PULL_OPS, ctx.Err().Error()), true)

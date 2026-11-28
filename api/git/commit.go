@@ -100,15 +100,16 @@ func (gc *GitCommit) GitCommit(ctx context.Context, message, description string,
 	commitCmd := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 
 	// Combine stderr into stdout
-	stdout, err := commitCmd.StdoutPipe()
+	stdout, streamWriter, err := streamedCmdPipe(commitCmd)
 	if err != nil {
 		gc.logging.RegisterNewLog(logging.COMMIT_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
 	}
-	commitCmd.Stderr = commitCmd.Stdout
 
 	// Start the process
 	if err := commitCmd.Start(); err != nil {
+		stdout.Close()
+		streamWriter.Close()
 		gc.logging.RegisterNewLog(logging.COMMIT_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -159,7 +160,7 @@ func (gc *GitCommit) GitCommit(ctx context.Context, message, description string,
 		}
 	}()
 
-	waitErr := waitForStreamedCmd(ctx, commitCmd, &wg)
+	waitErr := waitForStreamedCmd(ctx, commitCmd, &wg, stdout, streamWriter)
 
 	if ctx.Err() != nil {
 		gc.logging.RegisterNewLog(logging.COMMIT_OPS, strings.Join(gitArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]", logging.COMMIT_OPS), true)
@@ -279,15 +280,16 @@ func (gc *GitCommit) GitPush(ctx context.Context, originName string, pushType st
 	cmd := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 
 	// Combine stderr into stdout
-	stdout, err := cmd.StdoutPipe()
+	stdout, streamWriter, err := streamedCmdPipe(cmd)
 	if err != nil {
 		gc.logging.RegisterNewLog(logging.GIT_PUSH_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
 	}
-	cmd.Stderr = cmd.Stdout
 
 	// Start the process
 	if err := cmd.Start(); err != nil {
+		stdout.Close()
+		streamWriter.Close()
 		gc.logging.RegisterNewLog(logging.GIT_PUSH_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -326,7 +328,7 @@ func (gc *GitCommit) GitPush(ctx context.Context, originName string, pushType st
 		gc.updateChannel <- GIT_REMOTE_PUSH_OUTPUT_UPDATE
 	}()
 
-	waitErr := waitForStreamedCmd(ctx, cmd, &wg)
+	waitErr := waitForStreamedCmd(ctx, cmd, &wg, stdout, streamWriter)
 
 	if ctx.Err() != nil {
 		gc.logging.RegisterNewLog(logging.GIT_PUSH_OPS, strings.Join(gitArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]", logging.GIT_PUSH_OPS), true)

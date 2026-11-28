@@ -3,6 +3,8 @@ package git
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -64,5 +66,31 @@ func TestGitStashDetailLargeStashDoesNotHang(t *testing.T) {
 	}
 	if len(detail) == 0 {
 		t.Fatalf("expected stash detail output")
+	}
+}
+
+// A hook that leaves a background process holding git's stderr must not keep the
+// streamed command (and the git ops lock) waiting until that process exits.
+func TestGitCommitReturnsWhenHookLeavesBackgroundProcess(t *testing.T) {
+	r := newTestRepo(t)
+	hook := filepath.Join(r.dir, ".git", "hooks", "post-commit")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\necho hook-ran\nsleep 5 &\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.write("a.txt", "a\n")
+	r.git("add", "a.txt")
+	gitCommit := InitGitCommit(make(chan string, 1000), r.lock, r.logger)
+
+	start := time.Now()
+	status := gitCommit.GitCommit(context.Background(), "with hook", "", false)
+	if elapsed := time.Since(start); elapsed > 3*time.Second {
+		t.Fatalf("GitCommit waited %s for the hook's background process", elapsed)
+	}
+	if status != 0 {
+		t.Fatalf("expected the commit to succeed, got %d", status)
+	}
+	output := strings.Join(gitCommit.GitCommitOutput(), "\n")
+	if !strings.Contains(output, "hook-ran") || !strings.Contains(output, "with hook") {
+		t.Fatalf("expected the hook and commit output, got %q", output)
 	}
 }

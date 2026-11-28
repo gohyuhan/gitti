@@ -76,15 +76,16 @@ func (gr *GitRebase) GitRebase(ctx context.Context, remote string, branchName st
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 
 	// Combine stderr into stdout
-	stdout, err := cmdExecutor.StdoutPipe()
+	stdout, streamWriter, err := streamedCmdPipe(cmdExecutor)
 	if err != nil {
 		gr.logging.RegisterNewLog(logging.REBASE_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
 	}
-	cmdExecutor.Stderr = cmdExecutor.Stdout
 
 	// Start the process
 	if err := cmdExecutor.Start(); err != nil {
+		stdout.Close()
+		streamWriter.Close()
 		gr.logging.RegisterNewLog(logging.REBASE_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -123,7 +124,7 @@ func (gr *GitRebase) GitRebase(ctx context.Context, remote string, branchName st
 		gr.updateChannel <- GIT_REBASE_OUTPUT_UPDATE
 	}()
 
-	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg)
+	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg, stdout, streamWriter)
 
 	if ctx.Err() != nil {
 		gr.logging.RegisterNewLog(logging.REBASE_OPS, strings.Join(gitArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]: %s", logging.REBASE_OPS, ctx.Err().Error()), true)

@@ -138,8 +138,12 @@ func handleProgressOutputStream(cursorIndex int, scanner *bufio.Scanner, outputA
 //
 // ------------------------------------
 func isValidGitRemoteURL(remote string) bool {
-	remote = strings.TrimSpace(remote)
-	if remote == "" {
+	// callers pass the trimmed value they store; surrounding whitespace is never valid
+	if remote == "" || remote != strings.TrimSpace(remote) {
+		return false
+	}
+	// a leading "-" would be read as an option, and ext::/fd:: run commands or use raw fds
+	if strings.HasPrefix(remote, "-") || strings.HasPrefix(remote, "ext::") || strings.HasPrefix(remote, "fd::") {
 		return false
 	}
 
@@ -367,12 +371,35 @@ func getSubmoduleWorktreePath(configPath string) (string, error) {
 
 // ------------------------------------
 //
-//	Wait for a command whose stdout pipe is drained by a reader goroutine (tracked by wg).
-//	exec.Cmd.Wait closes the pipe, so the reader must reach EOF first or the tail of the
-//	output is lost. On cancel, Wait runs right away so the closed pipe unblocks the reader.
+//	Wire one pipe to cmd's stdout and stderr for a reader goroutine to stream.
+//	Unlike cmd.StdoutPipe, the pipe is owned here, so waitForStreamedCmd can reap git
+//	first and still let the reader drain what git wrote. The caller closes both ends
+//	if cmd.Start fails, otherwise waitForStreamedCmd does.
 //
 // ------------------------------------
-func waitForStreamedCmd(ctx context.Context, cmd *exec.Cmd, wg *sync.WaitGroup) error {
+func streamedCmdPipe(cmd *exec.Cmd) (*os.File, *os.File, error) {
+	reader, writer, err := os.Pipe()
+	if err != nil {
+		return nil, nil, err
+	}
+	cmd.Stdout = writer
+	cmd.Stderr = writer
+	return reader, writer, nil
+}
+
+// ------------------------------------
+//
+//	Wait for a command started with a streamedCmdPipe whose reader goroutine is tracked by wg.
+//	git is reaped first, then our copy of the write end is closed so the reader sees EOF once
+//	it drained everything git wrote. A background process started by a hook (e.g. `cmd &`) can
+//	inherit the write end and keep the pipe open, so the reader only gets a short grace period
+//	(or until cancel) before the read end is closed to stop it.
+//
+// ------------------------------------
+func waitForStreamedCmd(ctx context.Context, cmd *exec.Cmd, wg *sync.WaitGroup, reader *os.File, writer *os.File) error {
+	waitErr := cmd.Wait()
+	writer.Close()
+
 	readerDone := make(chan struct{})
 	go func() {
 		wg.Wait()
@@ -381,8 +408,9 @@ func waitForStreamedCmd(ctx context.Context, cmd *exec.Cmd, wg *sync.WaitGroup) 
 	select {
 	case <-readerDone:
 	case <-ctx.Done():
+	case <-time.After(streamedOutputDrainGracePeriod):
 	}
-	waitErr := cmd.Wait()
+	reader.Close()
 	<-readerDone
 	return waitErr
 }
