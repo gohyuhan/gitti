@@ -188,7 +188,18 @@ func TestInteractiveRebaseDropWithSpaceInTempDir(t *testing.T) {
 	if err := os.MkdirAll(spacedTemp, 0o755); err != nil {
 		t.Fatal(err)
 	}
+	// os.TempDir reads TMPDIR on Unix and TMP/TEMP on Windows
 	t.Setenv("TMPDIR", spacedTemp)
+	t.Setenv("TMP", spacedTemp)
+	t.Setenv("TEMP", spacedTemp)
+	scriptPath, cleanup, err := gIR.buildNonInteractiveTodoCmd("")
+	if err != nil {
+		t.Fatalf("build sequence editor: %v", err)
+	}
+	cleanup()
+	if !strings.HasPrefix(scriptPath, spacedTemp+string(filepath.Separator)) {
+		t.Fatalf("expected the sequence editor under %q, got %q", spacedTemp, scriptPath)
+	}
 	commitFile(t, dir, run, "a.txt", "a\n", "A")
 	commitFile(t, dir, run, "b.txt", "b\n", "B")
 	commitFile(t, dir, run, "c.txt", "c\n", "C")
