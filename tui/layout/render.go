@@ -554,7 +554,10 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 							keys = i18n.LANGUAGEMAPPING.KeyBindingWorktreeComponentMainWorktreeSwitchable
 						}
 					} else {
-						if selectedWorktree.IsInCurrentWorktree || selectedWorktree.IsPrunable {
+						if selectedWorktree.IsInCurrentWorktree {
+							// gitti runs inside the current worktree, so it cannot be removed from here
+							keys = i18n.LANGUAGEMAPPING.KeyBindingWorktreeComponentCurrentWorktree
+						} else if selectedWorktree.IsPrunable {
 							keys = i18n.LANGUAGEMAPPING.KeyBindingWorktreeComponent
 						} else {
 							keys = i18n.LANGUAGEMAPPING.KeyBindingWorktreeComponentSwitchable

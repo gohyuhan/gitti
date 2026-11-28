@@ -207,6 +207,15 @@ var jA = LanguageMapping{
 		"[F] 絞り込み",
 		"[?] キー操作と説明",
 	},
+	KeyBindingWorktreeComponentCurrentWorktree: []string{
+		"[</>] コンポーネントを切り替え",
+		"[y] コピー",
+		"[n] 新しいワークツリー",
+		"[o] ワークツリーをロック/解除",
+		"[ctrl+p] ワークツリーをプルーン",
+		"[F] 絞り込み",
+		"[?] キー操作と説明",
+	},
 	KeyBindingWorktreeComponentSwitchable: []string{
 		"[</>] コンポーネントを切り替え",
 		"[y] コピー",
@@ -1332,7 +1341,7 @@ var jaWorktreeComponentKeyBinding = []KeyBindingMappingFormat{
 	},
 	{
 		KeyBindingLine:  "backspace",
-		TitleOrInfoLine: "ワークツリーを削除",
+		TitleOrInfoLine: "ワークツリーを削除（メインまたは現在のワークツリーでは利用不可）",
 		LineType:        INFO,
 	},
 	{

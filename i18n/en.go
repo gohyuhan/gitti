@@ -206,6 +206,15 @@ var eN = LanguageMapping{
 		"[F] filter",
 		"[?] keybinding and instructions",
 	},
+	KeyBindingWorktreeComponentCurrentWorktree: []string{
+		"[</>] switch component",
+		"[y] copy",
+		"[n] new worktree",
+		"[o] lock / unlock worktree",
+		"[ctrl+p] prune worktree",
+		"[F] filter",
+		"[?] keybinding and instructions",
+	},
 	KeyBindingWorktreeComponentSwitchable: []string{
 		"[</>] switch component",
 		"[y] copy",
@@ -1329,7 +1338,7 @@ var enWorktreeComponentKeyBinding = []KeyBindingMappingFormat{
 	},
 	{
 		KeyBindingLine:  "backspace",
-		TitleOrInfoLine: "remove worktree",
+		TitleOrInfoLine: "remove worktree (not available for the main or current worktree)",
 		LineType:        INFO,
 	},
 	{

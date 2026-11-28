@@ -149,6 +149,7 @@ type LanguageMapping struct {
 	KeyBindingWorktreeComponentMainWorktree                    []string
 	KeyBindingWorktreeComponentMainWorktreeSwitchable          []string
 	KeyBindingWorktreeComponent                                []string
+	KeyBindingWorktreeComponentCurrentWorktree                 []string
 	KeyBindingWorktreeComponentSwitchable                      []string
 	KeyBindingModifiedFilesComponentConflict                   []string
 	KeyBindingModifiedFilesComponentIsStaged                   []string

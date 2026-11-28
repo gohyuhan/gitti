@@ -207,6 +207,15 @@ var zH_HANS = LanguageMapping{
 		"[F] 过滤",
 		"[?] 快捷键与说明",
 	},
+	KeyBindingWorktreeComponentCurrentWorktree: []string{
+		"[</>] 切换组件",
+		"[y] 复制",
+		"[n] 新建工作树",
+		"[o] 锁定/解锁工作树",
+		"[ctrl+p] 清理工作树",
+		"[F] 过滤",
+		"[?] 快捷键与说明",
+	},
 	KeyBindingWorktreeComponentSwitchable: []string{
 		"[</>] 切换组件",
 		"[y] 复制",
@@ -1331,7 +1340,7 @@ var zhHansWorktreeComponentKeyBinding = []KeyBindingMappingFormat{
 	},
 	{
 		KeyBindingLine:  "backspace",
-		TitleOrInfoLine: "删除工作树",
+		TitleOrInfoLine: "删除工作树（主工作树或当前工作树不可用）",
 		LineType:        INFO,
 	},
 	{
