@@ -51,6 +51,16 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	m.DetailComponentPanelInfoFetchCancelFunc = cancel
+
+	// snapshot which panel the content is for while still on the bubbletea goroutine;
+	// the UI keeps changing these fields (e.g. a click into the detail panel) while the fetch runs
+	theCurrentSelectedComponent := m.CurrentSelectedComponent
+	if theCurrentSelectedComponent == constant.DetailComponentPanel || theCurrentSelectedComponent == constant.DetailComponentPanelTwo {
+		// if the current selected one is the detail component itself, the current selected one will be its parent (the component that led into the detail component)
+		theCurrentSelectedComponent = m.DetailPanelParentComponent
+	}
+	currentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing := m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing
+
 	go func(ctx context.Context) {
 		defer cancel()
 
@@ -75,22 +85,15 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 		var ogDiffLine1 []string
 		var ogDiffLine2 []string
 		setForDetailComponentTwo := false
-		var theCurrentSelectedComponent string
 		// reinit and render detail component panel viewport
 		if reinit {
 			m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
 				Event: constant.DETAIL_COMPONENT_PANEL_LAYOUT_STATE_REINIT_EVENT,
 			}
 		}
-		if m.CurrentSelectedComponent == constant.DetailComponentPanel || m.CurrentSelectedComponent == constant.DetailComponentPanelTwo {
-			// if the current selected one is the detail component itself, the current selected one will be its parent (the component that led into the detail component)
-			theCurrentSelectedComponent = m.DetailPanelParentComponent
-		} else {
-			theCurrentSelectedComponent = m.CurrentSelectedComponent
-		}
 		switch theCurrentSelectedComponent {
 		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
+			switch currentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
 			case constant.SHOW_LOCAL_BRANCH:
 				contentLine = generateAboutGittiContent()
 			case constant.SHOW_TAG:

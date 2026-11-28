@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
@@ -56,6 +57,7 @@ func setupTestModel(t *testing.T) (*types.GittiModel, string, string) {
 	i18n.InitGittiLanguageMapping("en")
 	logger := logging.InitGittiLogging(100, make(chan string, 10), 10)
 	lock := git.InitGitProcessLock(logger)
+	testGitProcessLock = lock
 	gitCommitLog := git.InitGitCommitLog(make(chan string, 10), lock, 100, logger)
 
 	commitItems := []list.Item{
@@ -165,10 +167,33 @@ func TestCommitFilesNavigation(t *testing.T) {
 	}
 }
 
+// the lock of the model built by the latest setupTestModel call
+var testGitProcessLock *git.GitProcessLock
+
+// waitForAsyncGitOps polls until done reports true and the git ops lock is free again,
+// so a background service has finished before the next step (and before TempDir cleanup)
+func waitForAsyncGitOps(t *testing.T, what string, done func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if done() && testGitProcessLock.CanProceedWithGitOps() {
+			testGitProcessLock.ReleaseGitOpsLock()
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("timed out waiting for %s", what)
+}
+
 func TestCommitFilesCheckoutAndDiscard(t *testing.T) {
-	m, _, _ := setupTestModel(t)
+	m, dir, _ := setupTestModel(t)
 	m.CurrentSelectedComponent = constant.CommitFilesComponentPanel
 	m.CurrentRepoCommitFilesList.Select(0)
+	fileA := filepath.Join(dir, "file_a.txt")
+	// modify the file so the checkout from the commit has a visible effect
+	if err := os.WriteFile(fileA, []byte("modified"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	// Pressing 'c' should open GitCheckoutCommitFileConfirmPromptPopUp
 	m, _ = handleNonTypingcKeyBindingInteraction(m)
@@ -184,6 +209,10 @@ func TestCommitFilesCheckoutAndDiscard(t *testing.T) {
 	if m.ShowPopUp.Load() {
 		t.Errorf("expected ShowPopUp to be false after Enter")
 	}
+	waitForAsyncGitOps(t, "checkout of file_a.txt from commit", func() bool {
+		content, err := os.ReadFile(fileA)
+		return err == nil && string(content) == "content a"
+	})
 
 	// Pressing 'd' should open GitDiscardConfirmPromptPopUp
 	m, _ = handleNonTypingdKeyBindingInteraction(m)
@@ -199,6 +228,11 @@ func TestCommitFilesCheckoutAndDiscard(t *testing.T) {
 	if m.ShowPopUp.Load() {
 		t.Errorf("expected ShowPopUp to be false after Enter")
 	}
+	// file_a.txt was added by the root commit, so discarding it removes the file
+	waitForAsyncGitOps(t, "discard of file_a.txt", func() bool {
+		_, err := os.Stat(fileA)
+		return os.IsNotExist(err)
+	})
 }
 
 func TestCommitLogSpaceFocusDetail(t *testing.T) {
