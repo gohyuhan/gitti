@@ -920,6 +920,7 @@ var jA = LanguageMapping{
 	InteractiveRebaseFixupMustHaveAtLeastTwoSelectedError:        "インタラクティブリベースには少なくとも2つのコミットを選択する必要があります",
 	InteractiveRebaseFixupBaseSelectionMustNotBeMergeCommitError: "fixup/squash ターゲットはマージコミットであってはなりません",
 	InteractiveRebaseFixupBaseCommitCannotBeAMergeCommit:         "選択のベースコミットはマージコミットであってはなりません",
+	InteractiveRebaseCommitOutOfRangeError:                       "選択したコミットはリベース範囲に含まれていません。コミット一覧を更新して再試行してください",
 	InteractiveRebaseFixupPositionMismatchError:                  "インタラクティブリベースfixupの選択コミット位置が一致しません",
 	InteractiveRebaseRewordPositionMismatchError:                 "インタラクティブリベースrewordの選択コミット位置が一致しません",
 	InteractiveRebaseFixupSquashWarning:                          "警告：スカッシュターゲットより新しいマージコミットは、選択されていてもリベースからスキップ・除外されます。",

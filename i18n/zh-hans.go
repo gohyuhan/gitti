@@ -920,6 +920,7 @@ var zH_HANS = LanguageMapping{
 	InteractiveRebaseFixupMustHaveAtLeastTwoSelectedError:        "交互式变基至少需要选择 2 个提交",
 	InteractiveRebaseFixupBaseSelectionMustNotBeMergeCommitError: "fixup/squash 目标不能是合并提交",
 	InteractiveRebaseFixupBaseCommitCannotBeAMergeCommit:         "所选内容的基础提交不能是合并提交",
+	InteractiveRebaseCommitOutOfRangeError:                       "所选提交不在变基范围内，请刷新提交列表后重试",
 	InteractiveRebaseFixupPositionMismatchError:                  "交互式变基 fixup 的所选提交位置不匹配",
 	InteractiveRebaseRewordPositionMismatchError:                 "交互式变基 reword 的所选提交位置不匹配",
 	InteractiveRebaseFixupSquashWarning:                          "警告：比压缩目标更新的合并提交将被跳过并从变基中丢弃，即使已选中也不例外。",

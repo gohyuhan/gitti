@@ -1,12 +1,10 @@
 package git
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"os"
 	"os/exec"
-	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -113,13 +111,14 @@ func (gIR *GitInteractiveRebase) GetCommitInfos() []CommitInfo {
 //	* sortedSelectedCommitInfos must be sorted oldest → latest (largest CommitOrder first)
 //	* at least 2 commits must be selected
 //	* the oldest (base) selected commit must not be a merge commit
-//	* merge commits inside the selected range are silently skipped and dropped
+//	* merge commits in the range are not replayed (git's default linearization), but the
+//	  commits they brought in are, so no non-selected commit is lost
 //
 //	Flow:
-//	* builds affected range: HEAD down to oldest selected commit
+//	* affected range: what `git rebase -i <oldest-selected>^` replays (rev-list, merges excluded)
 //	* todo: pick oldest-selected → fixup rest-of-selected → exec amend with new message → pick non-selected
 //	* GIT_SEQUENCE_EDITOR is a temp shell script that replaces the todo file non-interactively
-//	* message applied via `git commit --amend -F <tempfile>` — no editor flag
+//	* message applied via `printf ... | git commit --amend -F -` — no editor flag
 //
 // ------------------------------------
 func (gIR *GitInteractiveRebase) GitInteractiveRebaseFixupSquash(ctx context.Context, gitCommitInfo []CommitInfo, sortedSelectedCommitInfos []CommitInfo, newCommitMessage string, newCommitDescription string) ([]string, error) {
@@ -188,66 +187,47 @@ func (gIR *GitInteractiveRebase) interactiveRebaseFixupSquash(ctx context.Contex
 		return nil, nil, fmt.Errorf("%s", i18n.LANGUAGEMAPPING.InteractiveRebaseFixupBaseSelectionMustNotBeMergeCommitError)
 	}
 
-	// oldest selected commit's CommitOrder equals its index in gitCommitInfo (which is latest-first)
-	// so gitCommitInfo[:targetCommitPosition+1] gives us HEAD..oldest-selected
+	// sanity check: the selection must still match the loaded commit list (latest-first)
 	targetCommitPosition := sortedSelectedCommitInfos[0].CommitOrder
 	if targetCommitPosition < 0 || targetCommitPosition >= len(gitCommitInfo) {
 		return nil, nil, fmt.Errorf("%s", i18n.LANGUAGEMAPPING.InteractiveRebaseFixupPositionMismatchError)
 	}
 
-	// copy so we don't mutate gitCommitInfo, then sort oldest → latest for todo construction
-	sortedAffectedCommitInfos := make([]CommitInfo, targetCommitPosition+1)
-	copy(sortedAffectedCommitInfos, gitCommitInfo[:targetCommitPosition+1])
-	slices.SortFunc(sortedAffectedCommitInfos, func(a, b CommitInfo) int {
-		return cmp.Compare(b.CommitOrder, a.CommitOrder) // largest CommitOrder first = oldest to latest
-	})
+	// rebase from just before the oldest selected commit; use --root only if it has no parent
+	rebaseBase := ""
+	if len(sortedSelectedCommitInfos[0].Parent) > 0 {
+		rebaseBase = sortedSelectedCommitInfos[0].Parent[0]
+	}
+	rangeHashes, rangeErr := rebaseRangeHashes(ctx, rebaseBase)
+	if rangeErr != nil {
+		return nil, nil, rangeErr
+	}
 
-	// build the `exec git commit --amend -F <tempfile>` line that applies the new message
-	execAmendCommitCommandString, commitMsgTempPath, execErr := gIR.buildRebaseAmendExec(newCommitMessage, newCommitDescription)
+	// build the `exec ... | git commit --amend -F -` line that applies the new message
+	execAmendCommitCommandString, execErr := gIR.buildRebaseAmendExec(newCommitMessage, newCommitDescription)
 	if execErr != nil {
 		return nil, nil, execErr
 	}
-	fixupTodoString := gIR.constructFixupTodo(sortedAffectedCommitInfos, sortedSelectedCommitInfos, execAmendCommitCommandString)
+	fixupTodoString, todoErr := gIR.constructFixupTodo(rangeHashes, sortedSelectedCommitInfos, execAmendCommitCommandString)
+	if todoErr != nil {
+		return nil, nil, todoErr
+	}
 
 	// write todo to a temp file; the sequence editor script will cp it into git's todo path
 	sequenceEditorScriptPath, cleanupFn, buildCmdErr := gIR.buildNonInteractiveTodoCmd(fixupTodoString)
 	if buildCmdErr != nil {
-		os.Remove(commitMsgTempPath)
 		return nil, cleanupFn, buildCmdErr
 	}
-	// chain commitMsgTempPath removal into the existing cleanup so all temp files are swept together
-	if cleanupFn != nil {
-		oldCleanup := cleanupFn
-		cleanupFn = func() {
-			oldCleanup()
-			os.Remove(commitMsgTempPath)
-		}
-	} else {
-		cleanupFn = func() {
-			os.Remove(commitMsgTempPath)
-		}
-	}
 
-	// rebase from just before the oldest affected commit; use --root only if it has no parent
-	gitArgs := []string{
-		"rebase",
-		"-i",
-		"--root",
-	}
-	if len(sortedAffectedCommitInfos[0].Parent) > 0 {
-		gitArgs = []string{
-			"rebase",
-			"-i",
-			sortedAffectedCommitInfos[0].Parent[0],
-		}
-	}
+	gitArgs := rebaseInteractiveArgs(rebaseBase)
 	// signing path uses no context — bubbletea owns execution, gitti must not cancel it
 	rebaseCmd := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
 	if signing {
 		rebaseCmd = executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	}
 	// override git's sequence editor with our script so no interactive editor is ever opened
-	rebaseCmd.Env = append(rebaseCmd.Env, fmt.Sprintf("GIT_SEQUENCE_EDITOR=%s", sequenceEditorScriptPath))
+	// git runs the editor through sh, so the path must be quoted (temp dirs may contain spaces)
+	rebaseCmd.Env = append(rebaseCmd.Env, "GIT_SEQUENCE_EDITOR="+shellSingleQuote(sequenceEditorScriptPath))
 
 	return rebaseCmd, cleanupFn, nil
 }
@@ -257,66 +237,56 @@ func (gIR *GitInteractiveRebase) interactiveRebaseFixupSquash(ctx context.Contex
 //	Construct Fixup Todo
 //	Builds the rebase todo file content for the fixup operation.
 //
-//	Todo structure (oldest → latest order):
+//	Todo structure (oldest → latest order, following rangeHashes):
+//	  pick  <non-selected older>       ← only when a merge brought in commits older in topo order
 //	  pick  <oldest-selected>          ← anchor: becomes the squashed commit
 //	  fixup <each-newer-selected>      ← absorbed into pick; message discarded (no editor)
-//	  exec git commit --amend -F <f>   ← replace squashed message with user's new message
-//	  pick  <non-selected-1>           ← replayed on top unchanged
-//	  pick  <non-selected-N>
+//	  exec ... git commit --amend -F - ← replace squashed message with user's new message
+//	  pick  <non-selected-N>           ← replayed on top unchanged
 //
-//	* merge commits in selected range are skipped (dropped from rebase)
-//	* merge commits in non-selected range are also skipped (cannot be replayed by pick)
+//	* rangeHashes is the list git itself would rebase (see rebaseRangeHashes), so every
+//	  commit replayed by git appears in the todo and nothing is silently lost
+//	* merge commits are never part of rangeHashes; selected merge commits are skipped
 //
 // ------------------------------------
-func (gIR *GitInteractiveRebase) constructFixupTodo(sortedAffectedCommitInfos []CommitInfo, sortedSelectedCommitInfos []CommitInfo, execAmendCommitCommandString string) string {
+func (gIR *GitInteractiveRebase) constructFixupTodo(rangeHashes []string, sortedSelectedCommitInfos []CommitInfo, execAmendCommitCommandString string) (string, error) {
 	var fixupTodoString strings.Builder
 
-	// oldest selected commit is the rebase anchor — `pick` preserves it as the surviving commit
-	fixupTodoString.WriteString("pick ")
-	fixupTodoString.WriteString(sortedSelectedCommitInfos[0].Hash)
-	fixupTodoString.WriteRune('\n')
-
-	// remaining selected commits are absorbed via `fixup` — their messages are silently discarded
-	for _, commitInfo := range sortedSelectedCommitInfos[1:] {
-		// skip any merge commit
-		if len(commitInfo.Parent) > 1 {
-			continue
-		}
-		fixupTodoString.WriteString("fixup ")
-		fixupTodoString.WriteString(commitInfo.Hash)
-		fixupTodoString.WriteRune('\n')
-	}
-
-	// after fixup the surviving commit has the oldest selected commit's message;
-	// `exec` replaces it with the user-supplied message via --amend -F (no editor opened)
-	fixupTodoString.WriteString(execAmendCommitCommandString)
-	fixupTodoString.WriteRune('\n')
-
-	// build set of selected hashes for O(1) exclusion below
 	selectedSet := make(map[string]struct{}, len(sortedSelectedCommitInfos))
 	for _, c := range sortedSelectedCommitInfos {
-		selectedSet[c.Hash] = struct{}{}
-	}
-
-	// non-selected commits in the affected range are replayed unchanged on top of the squashed commit
-	filtered := make([]CommitInfo, 0, len(sortedAffectedCommitInfos))
-	for _, c := range sortedAffectedCommitInfos {
-		if _, found := selectedSet[c.Hash]; !found {
-			filtered = append(filtered, c)
-		}
-	}
-
-	for _, commitInfo := range filtered {
-		// skip any merge commit
-		if len(commitInfo.Parent) > 1 {
+		if len(c.Parent) > 1 {
 			continue
 		}
-		fixupTodoString.WriteString("pick ")
-		fixupTodoString.WriteString(commitInfo.Hash)
-		fixupTodoString.WriteRune('\n')
+		selectedSet[c.Hash] = struct{}{}
+	}
+	if err := ensureHashesInRange(rangeHashes, selectedSet); err != nil {
+		return "", err
 	}
 
-	return fixupTodoString.String()
+	anchorHash := sortedSelectedCommitInfos[0].Hash
+	for _, hash := range rangeHashes {
+		if hash == anchorHash {
+			// oldest selected commit is the rebase anchor — `pick` preserves it as the surviving commit
+			fixupTodoString.WriteString("pick " + hash + "\n")
+			// remaining selected commits are absorbed via `fixup` — their messages are silently discarded
+			for _, commitInfo := range sortedSelectedCommitInfos[1:] {
+				if _, ok := selectedSet[commitInfo.Hash]; !ok {
+					continue
+				}
+				fixupTodoString.WriteString("fixup " + commitInfo.Hash + "\n")
+			}
+			// `exec` replaces the surviving commit's message with the user-supplied one
+			fixupTodoString.WriteString(execAmendCommitCommandString + "\n")
+			continue
+		}
+		if _, found := selectedSet[hash]; found {
+			continue
+		}
+		// non-selected commits in the range are replayed unchanged
+		fixupTodoString.WriteString("pick " + hash + "\n")
+	}
+
+	return fixupTodoString.String(), nil
 }
 
 // *************************************************************************************
@@ -329,14 +299,13 @@ func (gIR *GitInteractiveRebase) constructFixupTodo(sortedAffectedCommitInfos []
 //	Renames a single commit's message in-place. No editor is opened.
 //
 //	* the selected commit must not be a merge commit
-//	* all commits from HEAD down to the selected commit are replayed
-//	* merge commits in the affected range are silently skipped and dropped
+//	* every commit `git rebase -i <selected>^` replays is kept; merge commits are linearized
 //
 //	Flow:
-//	* builds affected range: HEAD down to selected commit
-//	* todo: pick selected → exec amend with new message → pick newer commits
+//	* affected range: what `git rebase -i <selected>^` replays (rev-list, merges excluded)
+//	* todo: pick selected → exec amend with new message → pick the other commits
 //	* GIT_SEQUENCE_EDITOR is a temp shell script that replaces the todo file non-interactively
-//	* message applied via `git commit --amend -F <tempfile>` — no editor flag
+//	* message applied via `printf ... | git commit --amend -F -` — no editor flag
 //
 // ------------------------------------
 func (gIR *GitInteractiveRebase) GitInteractiveRebaseReword(ctx context.Context, gitCommitInfo []CommitInfo, selectedCommitInfo CommitInfo, newCommitMessage string, newCommitDescription string) ([]string, error) {
@@ -401,66 +370,47 @@ func (gIR *GitInteractiveRebase) interactiveRebaseReword(ctx context.Context, gi
 		return nil, nil, fmt.Errorf("%s", i18n.LANGUAGEMAPPING.InteractiveRebaseRewordCommitCannotBeAMergeCommit)
 	}
 
-	// oldest selected commit's CommitOrder equals its index in gitCommitInfo (which is latest-first)
-	// so gitCommitInfo[:targetCommitPosition+1] gives us HEAD..oldest-selected
+	// sanity check: the selection must still match the loaded commit list (latest-first)
 	targetCommitPosition := selectedCommitInfo.CommitOrder
 	if targetCommitPosition < 0 || targetCommitPosition >= len(gitCommitInfo) {
 		return nil, nil, fmt.Errorf("%s", i18n.LANGUAGEMAPPING.InteractiveRebaseRewordPositionMismatchError)
 	}
 
-	// copy so we don't mutate gitCommitInfo, then sort oldest → latest for todo construction
-	sortedAffectedCommitInfos := make([]CommitInfo, targetCommitPosition+1)
-	copy(sortedAffectedCommitInfos, gitCommitInfo[:targetCommitPosition+1])
-	slices.SortFunc(sortedAffectedCommitInfos, func(a, b CommitInfo) int {
-		return cmp.Compare(b.CommitOrder, a.CommitOrder) // largest CommitOrder first = oldest to latest
-	})
+	// rebase from just before the selected commit; use --root only if it has no parent
+	rebaseBase := ""
+	if len(selectedCommitInfo.Parent) > 0 {
+		rebaseBase = selectedCommitInfo.Parent[0]
+	}
+	rangeHashes, rangeErr := rebaseRangeHashes(ctx, rebaseBase)
+	if rangeErr != nil {
+		return nil, nil, rangeErr
+	}
 
-	// build the `exec git commit --amend -F <tempfile>` line that applies the new message
-	execAmendCommitCommandString, commitMsgTempPath, execErr := gIR.buildRebaseAmendExec(newCommitMessage, newCommitDescription)
+	// build the `exec ... | git commit --amend -F -` line that applies the new message
+	execAmendCommitCommandString, execErr := gIR.buildRebaseAmendExec(newCommitMessage, newCommitDescription)
 	if execErr != nil {
 		return nil, nil, execErr
 	}
-	rewordTodoString := gIR.constructRewordTodo(sortedAffectedCommitInfos, selectedCommitInfo, execAmendCommitCommandString)
+	rewordTodoString, todoErr := gIR.constructRewordTodo(rangeHashes, selectedCommitInfo, execAmendCommitCommandString)
+	if todoErr != nil {
+		return nil, nil, todoErr
+	}
 
 	// write todo to a temp file; the sequence editor script will cp it into git's todo path
 	sequenceEditorScriptPath, cleanupFn, buildCmdErr := gIR.buildNonInteractiveTodoCmd(rewordTodoString)
 	if buildCmdErr != nil {
-		os.Remove(commitMsgTempPath)
 		return nil, cleanupFn, buildCmdErr
 	}
-	// chain commitMsgTempPath removal into the existing cleanup so all temp files are swept together
-	if cleanupFn != nil {
-		oldCleanup := cleanupFn
-		cleanupFn = func() {
-			oldCleanup()
-			os.Remove(commitMsgTempPath)
-		}
-	} else {
-		cleanupFn = func() {
-			os.Remove(commitMsgTempPath)
-		}
-	}
 
-	// rebase from just before the oldest affected commit; use --root only if it has no parent
-	gitArgs := []string{
-		"rebase",
-		"-i",
-		"--root",
-	}
-	if len(sortedAffectedCommitInfos[0].Parent) > 0 {
-		gitArgs = []string{
-			"rebase",
-			"-i",
-			sortedAffectedCommitInfos[0].Parent[0],
-		}
-	}
+	gitArgs := rebaseInteractiveArgs(rebaseBase)
 	// signing path uses no context — bubbletea owns execution, gitti must not cancel it
 	rebaseCmd := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
 	if signing {
 		rebaseCmd = executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	}
 	// override git's sequence editor with our script so no interactive editor is ever opened
-	rebaseCmd.Env = append(rebaseCmd.Env, fmt.Sprintf("GIT_SEQUENCE_EDITOR=%s", sequenceEditorScriptPath))
+	// git runs the editor through sh, so the path must be quoted (temp dirs may contain spaces)
+	rebaseCmd.Env = append(rebaseCmd.Env, "GIT_SEQUENCE_EDITOR="+shellSingleQuote(sequenceEditorScriptPath))
 
 	return rebaseCmd, cleanupFn, nil
 }
@@ -470,41 +420,27 @@ func (gIR *GitInteractiveRebase) interactiveRebaseReword(ctx context.Context, gi
 //	Construct Reword Todo
 //	Builds the rebase todo file content for the reword operation.
 //
-//	Todo structure (oldest → latest order):
-//	  pick <selected>                  ← anchor: the commit whose message is being reworded
-//	  exec git commit --amend -F <f>   ← replace message with user's new message (no editor)
-//	  pick <newer-1>                   ← replayed on top unchanged
-//	  pick <newer-N>
-//
-//	* merge commits in the affected range are skipped (dropped from rebase)
+//	Todo structure (oldest → latest order, following rangeHashes):
+//	  pick <selected>                  ← the commit whose message is being reworded
+//	  exec ... git commit --amend -F - ← replace message with user's new message (no editor)
+//	  pick <others>                    ← replayed unchanged, in git's own order
 //
 // ------------------------------------
-func (gIR *GitInteractiveRebase) constructRewordTodo(sortedAffectedCommitInfos []CommitInfo, selectedCommitInfo CommitInfo, execAmendCommitCommandString string) string {
+func (gIR *GitInteractiveRebase) constructRewordTodo(rangeHashes []string, selectedCommitInfo CommitInfo, execAmendCommitCommandString string) (string, error) {
 	var rewordTodoString strings.Builder
 
-	// oldest selected commit is the rebase anchor — `pick` preserves it as the surviving commit
-	rewordTodoString.WriteString("pick ")
-	rewordTodoString.WriteString(selectedCommitInfo.Hash)
-	rewordTodoString.WriteRune('\n')
+	if err := ensureHashesInRange(rangeHashes, map[string]struct{}{selectedCommitInfo.Hash: {}}); err != nil {
+		return "", err
+	}
 
-	// after reword the surviving commit has the oldest selected commit's message;
-	// `exec` replaces it with the user-supplied message via --amend -F (no editor opened)
-	rewordTodoString.WriteString(execAmendCommitCommandString)
-	rewordTodoString.WriteRune('\n')
-
-	if len(sortedAffectedCommitInfos) > 1 {
-		for _, commitInfo := range sortedAffectedCommitInfos[1:] {
-			// skip any merge commit
-			if len(commitInfo.Parent) > 1 {
-				continue
-			}
-			rewordTodoString.WriteString("pick ")
-			rewordTodoString.WriteString(commitInfo.Hash)
-			rewordTodoString.WriteRune('\n')
+	for _, hash := range rangeHashes {
+		rewordTodoString.WriteString("pick " + hash + "\n")
+		if hash == selectedCommitInfo.Hash {
+			rewordTodoString.WriteString(execAmendCommitCommandString + "\n")
 		}
 	}
 
-	return rewordTodoString.String()
+	return rewordTodoString.String(), nil
 }
 
 // *************************************************************************************
@@ -518,10 +454,10 @@ func (gIR *GitInteractiveRebase) constructRewordTodo(sortedAffectedCommitInfos [
 //
 //	* the oldest selected commit must not be a merge commit
 //	* the oldest selected commit must not be the repository's first commit
-//	* all commits from HEAD down to the oldest selected commit are replayed
+//	* every commit `git rebase -i <oldest-selected>^` replays is kept; merge commits are linearized
 //
 //	Flow:
-//	* builds affected range: HEAD down to oldest selected commit
+//	* affected range: what `git rebase -i <oldest-selected>^` replays (rev-list, merges excluded)
 //	* todo: drop selected commits, pick the rest
 //	* GIT_SEQUENCE_EDITOR is a temp shell script that replaces the todo file non-interactively
 //
@@ -597,21 +533,24 @@ func (gIR *GitInteractiveRebase) interactiveRebaseDrop(ctx context.Context, gitC
 		return nil, nil, fmt.Errorf("%s", i18n.LANGUAGEMAPPING.InteractiveRebaseDropCommitCannotBeTheOldestCommit)
 	}
 
-	// oldest selected commit's CommitOrder equals its index in gitCommitInfo (which is latest-first)
-	// so gitCommitInfo[:targetCommitPosition+1] gives us HEAD..oldest-selected
+	// sanity check: the selection must still match the loaded commit list (latest-first)
 	targetCommitPosition := sortedSelectedCommitInfos[0].CommitOrder
 	if targetCommitPosition < 0 || targetCommitPosition >= len(gitCommitInfo) {
 		return nil, nil, fmt.Errorf("%s", i18n.LANGUAGEMAPPING.InteractiveRebaseDropPositionMismatchError)
 	}
 
-	// copy so we don't mutate gitCommitInfo, then sort oldest → latest for todo construction
-	sortedAffectedCommitInfos := make([]CommitInfo, targetCommitPosition+1)
-	copy(sortedAffectedCommitInfos, gitCommitInfo[:targetCommitPosition+1])
-	slices.SortFunc(sortedAffectedCommitInfos, func(a, b CommitInfo) int {
-		return cmp.Compare(b.CommitOrder, a.CommitOrder) // largest CommitOrder first = oldest to latest
-	})
+	// rebase from just before the oldest selected commit;
+	// disallowed to drop the oldest commit. so, we will always expect to have a parent
+	rebaseBase := sortedSelectedCommitInfos[0].Parent[0]
+	rangeHashes, rangeErr := rebaseRangeHashes(ctx, rebaseBase)
+	if rangeErr != nil {
+		return nil, nil, rangeErr
+	}
 
-	dropTodoString := gIR.constructDropTodo(sortedAffectedCommitInfos, sortedSelectedCommitInfos)
+	dropTodoString, todoErr := gIR.constructDropTodo(rangeHashes, sortedSelectedCommitInfos)
+	if todoErr != nil {
+		return nil, nil, todoErr
+	}
 
 	// write todo to a temp file; the sequence editor script will cp it into git's todo path
 	sequenceEditorScriptPath, cleanupFn, buildCmdErr := gIR.buildNonInteractiveTodoCmd(dropTodoString)
@@ -619,20 +558,15 @@ func (gIR *GitInteractiveRebase) interactiveRebaseDrop(ctx context.Context, gitC
 		return nil, cleanupFn, buildCmdErr
 	}
 
-	// rebase from just before the oldest affected commit;
-	// disallowed to drop the oldest commit. so, we will always expect to have a parent
-	gitArgs := []string{
-		"rebase",
-		"-i",
-		sortedAffectedCommitInfos[0].Parent[0],
-	}
+	gitArgs := rebaseInteractiveArgs(rebaseBase)
 	// signing path uses no context — bubbletea owns execution, gitti must not cancel it
 	rebaseCmd := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
 	if signing {
 		rebaseCmd = executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	}
 	// override git's sequence editor with our script so no interactive editor is ever opened
-	rebaseCmd.Env = append(rebaseCmd.Env, fmt.Sprintf("GIT_SEQUENCE_EDITOR=%s", sequenceEditorScriptPath))
+	// git runs the editor through sh, so the path must be quoted (temp dirs may contain spaces)
+	rebaseCmd.Env = append(rebaseCmd.Env, "GIT_SEQUENCE_EDITOR="+shellSingleQuote(sequenceEditorScriptPath))
 
 	return rebaseCmd, cleanupFn, nil
 }
@@ -642,36 +576,34 @@ func (gIR *GitInteractiveRebase) interactiveRebaseDrop(ctx context.Context, gitC
 //	Construct Drop Todo
 //	Builds the rebase todo file content for the drop operation.
 //
-//	Todo structure (oldest → latest order):
+//	Todo structure (oldest → latest order, following rangeHashes):
 //	  drop <selected>   ← commits to be removed from history
 //	  pick <others>     ← replayed on top unchanged
 //
 // ------------------------------------
-func (gIR *GitInteractiveRebase) constructDropTodo(sortedAffectedCommitInfos []CommitInfo, sortedSelectedCommitInfos []CommitInfo) string {
+func (gIR *GitInteractiveRebase) constructDropTodo(rangeHashes []string, sortedSelectedCommitInfos []CommitInfo) (string, error) {
 	var dropTodoString strings.Builder
 
 	selectedDropSet := make(map[string]struct{}, len(sortedSelectedCommitInfos))
 	for _, c := range sortedSelectedCommitInfos {
-		selectedDropSet[c.Hash] = struct{}{}
-	}
-
-	for _, commitInfo := range sortedAffectedCommitInfos {
-		_, found := selectedDropSet[commitInfo.Hash]
-		if len(commitInfo.Parent) > 1 {
+		if len(c.Parent) > 1 {
 			continue
 		}
-		if found {
-			dropTodoString.WriteString("drop ")
-			dropTodoString.WriteString(commitInfo.Hash)
-			dropTodoString.WriteRune('\n')
+		selectedDropSet[c.Hash] = struct{}{}
+	}
+	if err := ensureHashesInRange(rangeHashes, selectedDropSet); err != nil {
+		return "", err
+	}
+
+	for _, hash := range rangeHashes {
+		if _, found := selectedDropSet[hash]; found {
+			dropTodoString.WriteString("drop " + hash + "\n")
 		} else {
-			dropTodoString.WriteString("pick ")
-			dropTodoString.WriteString(commitInfo.Hash)
-			dropTodoString.WriteRune('\n')
+			dropTodoString.WriteString("pick " + hash + "\n")
 		}
 	}
 
-	return dropTodoString.String()
+	return dropTodoString.String(), nil
 }
 
 // *************************************************************************************
@@ -754,49 +686,91 @@ func (gIR *GitInteractiveRebase) createSequenceEditorScript(todoFilePath string)
 // ------------------------------------
 //
 //	Build Rebase Amend Exec Line
-//	Writes the new commit message to a temp file and returns the `exec` line for the todo.
+//	Returns the `exec` line for the todo that replaces the current commit's message.
 //
 //	* description appended after a blank line (git paragraph format) if non-empty
-//	* path is single-quote-escaped so spaces/special chars survive the shell exec line
-//	* caller owns the temp file lifetime — returned path must be removed after rebase finishes
+//	* the message is embedded in the line itself (printf | git commit --amend -F -), so the
+//	  line still works when the rebase stops on a conflict and is continued later
+//	* every message line is single-quote-escaped so it survives the shell exec line
 //
 // ------------------------------------
-func (gIR *GitInteractiveRebase) buildRebaseAmendExec(message, description string) (string, string, error) {
+func (gIR *GitInteractiveRebase) buildRebaseAmendExec(message, description string) (string, error) {
 	// combine message + description
 	fullMsg := strings.TrimSpace(message)
 	if utf8.RuneCountInString(fullMsg) < 1 {
-		return "", "", fmt.Errorf("%s", i18n.LANGUAGEMAPPING.CommitMessageMustBeProvided)
+		return "", fmt.Errorf("%s", i18n.LANGUAGEMAPPING.CommitMessageMustBeProvided)
 	}
 	if strings.TrimSpace(description) != "" {
 		fullMsg += "\n\n" + strings.TrimSpace(description)
 	}
-	fullMsg += "\n"
+	fullMsg = strings.ReplaceAll(fullMsg, "\r\n", "\n")
+	fullMsg = strings.ReplaceAll(fullMsg, "\r", "\n")
 
-	// create temp file
-	f, err := os.CreateTemp("", "gitti-commit-msg-*")
+	var execStr strings.Builder
+	execStr.WriteString("exec printf '%s\\n'")
+	for _, line := range strings.Split(fullMsg, "\n") {
+		execStr.WriteString(" " + shellSingleQuote(line))
+	}
+	execStr.WriteString(" | git commit --amend -F -")
+
+	return execStr.String(), nil
+}
+
+// ------------------------------------
+//
+//	Wrap a string in single quotes for POSIX sh, escaping embedded single quotes
+//
+// ------------------------------------
+func shellSingleQuote(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
+}
+
+// ------------------------------------
+//
+//	Build the `git rebase -i` args; an empty base means rebase from the root commit
+//
+// ------------------------------------
+func rebaseInteractiveArgs(base string) []string {
+	if base == "" {
+		return []string{"rebase", "-i", "--root"}
+	}
+	return []string{"rebase", "-i", base}
+}
+
+// ------------------------------------
+//
+//	List the commits `git rebase -i <base>` (or `--root` when base is empty) replays,
+//	oldest first. This matches git's own default todo: merges are excluded and commits
+//	brought in by merges are linearized, so a todo built from this list loses nothing.
+//
+// ------------------------------------
+func rebaseRangeHashes(ctx context.Context, base string) ([]string, error) {
+	revisionRange := "HEAD"
+	if base != "" {
+		revisionRange = base + "..HEAD"
+	}
+	gitArgs := []string{"rev-list", "--reverse", "--topo-order", "--no-merges", revisionRange, "--"}
+	output, err := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false).Output()
 	if err != nil {
-		return "", "", err
+		return nil, err
 	}
+	return strings.Fields(string(output)), nil
+}
 
-	// write content
-	if _, err := f.WriteString(fullMsg); err != nil {
-		f.Close()
-		return "", "", err
+// ------------------------------------
+//
+//	Ensure every wanted hash is part of the rebase range
+//
+// ------------------------------------
+func ensureHashesInRange(rangeHashes []string, wanted map[string]struct{}) error {
+	inRange := make(map[string]struct{}, len(rangeHashes))
+	for _, hash := range rangeHashes {
+		inRange[hash] = struct{}{}
 	}
-
-	if err := f.Close(); err != nil {
-		os.Remove(f.Name())
-		return "", "", err
+	for hash := range wanted {
+		if _, ok := inRange[hash]; !ok {
+			return fmt.Errorf("%s", i18n.LANGUAGEMAPPING.InteractiveRebaseCommitOutOfRangeError)
+		}
 	}
-
-	// shell escape path (safe for rebase exec)
-	escapedPath := "'" + strings.ReplaceAll(f.Name(), "'", `'\''`) + "'"
-
-	// construct exec string
-	execStr := fmt.Sprintf(
-		"exec git commit --amend -F %s",
-		escapedPath,
-	)
-
-	return execStr, f.Name(), nil
+	return nil
 }

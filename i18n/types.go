@@ -530,6 +530,7 @@ type LanguageMapping struct {
 	InteractiveRebaseFixupMustHaveAtLeastTwoSelectedError                    string
 	InteractiveRebaseFixupBaseSelectionMustNotBeMergeCommitError             string
 	InteractiveRebaseFixupBaseCommitCannotBeAMergeCommit                     string
+	InteractiveRebaseCommitOutOfRangeError                                   string
 	InteractiveRebaseFixupPositionMismatchError                              string
 	InteractiveRebaseRewordPositionMismatchError                             string
 	InteractiveRebaseFixupSquashWarning                                      string

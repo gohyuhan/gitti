@@ -919,6 +919,7 @@ var eN = LanguageMapping{
 	InteractiveRebaseFixupMustHaveAtLeastTwoSelectedError:        "Interactive rebase requires at least 2 commits to be selected",
 	InteractiveRebaseFixupBaseSelectionMustNotBeMergeCommitError: "The fixup/squash target must not be a merge commit",
 	InteractiveRebaseFixupBaseCommitCannotBeAMergeCommit:         "The base commit of the selection cannot be a merge commit",
+	InteractiveRebaseCommitOutOfRangeError:                       "Selected commit is not part of the rebase range, refresh the commit list and try again",
 	InteractiveRebaseFixupPositionMismatchError:                  "Selected commit position mismatch for interactive rebase fixup",
 	InteractiveRebaseRewordPositionMismatchError:                 "Selected commit position mismatch for interactive rebase reword",
 	InteractiveRebaseFixupSquashWarning:                          "Warning: Any merge commits newer than the squash target will be skipped and dropped from the rebase, even if selected.",
