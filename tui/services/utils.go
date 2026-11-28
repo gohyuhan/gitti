@@ -1,6 +1,7 @@
 package services
 
 import (
+	"charm.land/bubbles/v2/list"
 	"context"
 	"fmt"
 	"strings"
@@ -60,6 +61,9 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 		theCurrentSelectedComponent = m.DetailPanelParentComponent
 	}
 	currentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing := m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing
+	currentCommitLogOrRefLogComponentShowing := m.CurrentCommitLogOrRefLogComponentShowing
+	// the selected item too: file and log refreshes rebuild these lists while the fetch runs
+	selectedItem := detailPanelSelectedItem(m, theCurrentSelectedComponent, currentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing, currentCommitLogOrRefLogComponentShowing)
 
 	go func(ctx context.Context) {
 		defer cancel()
@@ -97,20 +101,20 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 			case constant.SHOW_LOCAL_BRANCH:
 				contentLine = generateAboutGittiContent()
 			case constant.SHOW_TAG:
-				contentLine = generateTagDetailPanelContent(ctx, m)
+				contentLine = generateTagDetailPanelContent(ctx, m, selectedItem)
 			case constant.SHOW_REMOTE:
-				contentLine = generateRemoteDetailPanelContent(m)
+				contentLine = generateRemoteDetailPanelContent(m, selectedItem)
 			case constant.SHOW_WORKTREE:
-				contentLine = generateWorktreeDetailPanelContent(m)
+				contentLine = generateWorktreeDetailPanelContent(m, selectedItem)
 			}
 		case constant.ModifiedFilesComponentPanel:
-			contentLine, contentLine2, ogDiffLine1, ogDiffLine2, setForDetailComponentTwo = generateBothModifiedFileDetailPanelContent(ctx, m)
+			contentLine, contentLine2, ogDiffLine1, ogDiffLine2, setForDetailComponentTwo = generateBothModifiedFileDetailPanelContent(ctx, m, selectedItem)
 		case constant.CommitLogOrRefLogComponentPanel:
-			contentLine = generateCommitLogOrRefLogDetailPanelContent(ctx, m)
+			contentLine = generateCommitLogOrRefLogDetailPanelContent(ctx, m, currentCommitLogOrRefLogComponentShowing, selectedItem)
 		case constant.CommitFilesComponentPanel:
-			contentLine, ogDiffLine1 = generateCommitFilesDetailPanelContent(ctx, m)
+			contentLine, ogDiffLine1 = generateCommitFilesDetailPanelContent(ctx, m, selectedItem)
 		case constant.StashComponentPanel:
-			contentLine = generateStashDetailPanelContent(ctx, m)
+			contentLine = generateStashDetailPanelContent(ctx, m, selectedItem)
 		case constant.LogComponentPanel:
 			contentLine = generateLogDetailPanelContent(ctx, m)
 		default:
@@ -145,8 +149,8 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 //	for tag detail panel view
 //
 // ------------------------------------
-func generateTagDetailPanelContent(ctx context.Context, m *types.GittiModel) string {
-	currentSelectedTag := m.CurrentRepoTagInfoList.SelectedItem()
+func generateTagDetailPanelContent(ctx context.Context, m *types.GittiModel, selectedItem list.Item) string {
+	currentSelectedTag := selectedItem
 	var tagItem tag.GitTagItem
 	if currentSelectedTag != nil {
 		tagItem = currentSelectedTag.(tag.GitTagItem)
@@ -175,8 +179,8 @@ func generateTagDetailPanelContent(ctx context.Context, m *types.GittiModel) str
 //	Generate remote detail panel content
 //
 // ------------------------------------
-func generateRemoteDetailPanelContent(m *types.GittiModel) string {
-	currentSelectedRemote := m.CurrentRepoRemoteInfoList.SelectedItem()
+func generateRemoteDetailPanelContent(m *types.GittiModel, selectedItem list.Item) string {
+	currentSelectedRemote := selectedItem
 	var remoteItem remote.GitRemoteItem
 	if currentSelectedRemote != nil {
 		remoteItem = currentSelectedRemote.(remote.GitRemoteItem)
@@ -229,8 +233,8 @@ func generateRemoteDetailPanelContent(m *types.GittiModel) string {
 //	Generate worktree detail panel content
 //
 // ------------------------------------
-func generateWorktreeDetailPanelContent(m *types.GittiModel) string {
-	currentSelectedWorktree := m.CurrentRepoWorktreeInfoList.SelectedItem()
+func generateWorktreeDetailPanelContent(m *types.GittiModel, selectedItem list.Item) string {
+	currentSelectedWorktree := selectedItem
 	var worktreeItem worktree.GitWorktreeItem
 	if currentSelectedWorktree != nil {
 		worktreeItem = currentSelectedWorktree.(worktree.GitWorktreeItem)
@@ -314,11 +318,11 @@ func generateWorktreeDetailPanelContent(m *types.GittiModel) string {
 //	for modified file detail panel view
 //
 // ------------------------------------
-func generateBothModifiedFileDetailPanelContent(ctx context.Context, m *types.GittiModel) (string, string, []string, []string, bool) {
+func generateBothModifiedFileDetailPanelContent(ctx context.Context, m *types.GittiModel, selectedItem list.Item) (string, string, []string, []string, bool) {
 	shouldRenderDetailComponentPanelTwo := false
 	var fileDiffLines1 []string
 	var fileDiffLines2 []string
-	currentSelectedModifiedFile := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
+	currentSelectedModifiedFile := selectedItem
 	var fileStatus git.FileStatus
 	if currentSelectedModifiedFile != nil {
 		fileStatus = git.FileStatus(currentSelectedModifiedFile.(files.GitModifiedFilesItem))
@@ -376,19 +380,19 @@ func generateBothModifiedFileDetailPanelContent(ctx context.Context, m *types.Gi
 //	for commit log detail panel view
 //
 // ------------------------------------
-func generateCommitLogOrRefLogDetailPanelContent(ctx context.Context, m *types.GittiModel) string {
+func generateCommitLogOrRefLogDetailPanelContent(ctx context.Context, m *types.GittiModel, commitLogOrRefLogShowing string, selectedItem list.Item) string {
 	var hash string
 
-	switch m.CurrentCommitLogOrRefLogComponentShowing {
+	switch commitLogOrRefLogShowing {
 	case constant.SHOW_COMMITLOG:
-		currentSelectedCommitLog := m.CurrentRepoCommitLogInfoList.SelectedItem()
+		currentSelectedCommitLog := selectedItem
 		if currentSelectedCommitLog != nil {
 			hash = currentSelectedCommitLog.(commitlog.GitCommitLogItem).Hash
 		} else {
 			return ""
 		}
 	case constant.SHOW_REFLOG:
-		currentSelectedRefLog := m.CurrentRepoRefLogInfoList.SelectedItem()
+		currentSelectedRefLog := selectedItem
 		if currentSelectedRefLog != nil {
 			item := currentSelectedRefLog.(reflog.GitRefLogItem)
 			hash = item.Hash
@@ -416,8 +420,8 @@ func generateCommitLogOrRefLogDetailPanelContent(ctx context.Context, m *types.G
 //	for commit files detail panel view (file-by-file diff)
 //
 // ------------------------------------
-func generateCommitFilesDetailPanelContent(ctx context.Context, m *types.GittiModel) (string, []string) {
-	currentSelectedFile := m.CurrentRepoCommitFilesList.SelectedItem()
+func generateCommitFilesDetailPanelContent(ctx context.Context, m *types.GittiModel, selectedItem list.Item) (string, []string) {
+	currentSelectedFile := selectedItem
 	if currentSelectedFile == nil {
 		return "", nil
 	}
@@ -445,8 +449,8 @@ func generateCommitFilesDetailPanelContent(ctx context.Context, m *types.GittiMo
 //	for stash detail panel view
 //
 // ------------------------------------
-func generateStashDetailPanelContent(ctx context.Context, m *types.GittiModel) string {
-	currentSelectedStash := m.CurrentRepoStashInfoList.SelectedItem()
+func generateStashDetailPanelContent(ctx context.Context, m *types.GittiModel, selectedItem list.Item) string {
+	currentSelectedStash := selectedItem
 	var stashItem stash.GitStashItem
 	if currentSelectedStash != nil {
 		stashItem = currentSelectedStash.(stash.GitStashItem)
@@ -483,6 +487,37 @@ func generateStashDetailPanelContent(ctx context.Context, m *types.GittiModel) s
 func generateLogDetailPanelContent(ctx context.Context, m *types.GittiModel) string {
 	vpLine := log.InitGittiLogViewport(m, false, ctx)
 	return vpLine
+}
+
+// ------------------------------------
+//
+//	Return the item the detail panel shows for the given panel, read on the bubbletea goroutine
+//
+// ------------------------------------
+func detailPanelSelectedItem(m *types.GittiModel, component string, localBranchOrTagOrRemoteOrWorktreeShowing string, commitLogOrRefLogShowing string) list.Item {
+	switch component {
+	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
+		switch localBranchOrTagOrRemoteOrWorktreeShowing {
+		case constant.SHOW_TAG:
+			return m.CurrentRepoTagInfoList.SelectedItem()
+		case constant.SHOW_REMOTE:
+			return m.CurrentRepoRemoteInfoList.SelectedItem()
+		case constant.SHOW_WORKTREE:
+			return m.CurrentRepoWorktreeInfoList.SelectedItem()
+		}
+	case constant.ModifiedFilesComponentPanel:
+		return m.CurrentRepoModifiedFilesInfoList.SelectedItem()
+	case constant.CommitLogOrRefLogComponentPanel:
+		if commitLogOrRefLogShowing == constant.SHOW_REFLOG {
+			return m.CurrentRepoRefLogInfoList.SelectedItem()
+		}
+		return m.CurrentRepoCommitLogInfoList.SelectedItem()
+	case constant.CommitFilesComponentPanel:
+		return m.CurrentRepoCommitFilesList.SelectedItem()
+	case constant.StashComponentPanel:
+		return m.CurrentRepoStashInfoList.SelectedItem()
+	}
+	return nil
 }
 
 // ------------------------------------

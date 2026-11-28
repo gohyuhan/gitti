@@ -20,6 +20,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	commitLogPopUp "github.com/gohyuhan/gitti/tui/popup/commitlog"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
+	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -297,4 +298,32 @@ func TestRevertConfirmClosesPopUp(t *testing.T) {
 		_, err := os.Stat(filepath.Join(dir, "file_a.txt"))
 		return os.IsNotExist(err)
 	})
+}
+
+// The detail fetch runs in the background while the UI keeps rebuilding and moving lists;
+// it must work from a snapshot of the selection (run with -race).
+func TestDetailFetchDoesNotReadLiveLists(t *testing.T) {
+	m, _, hash := setupTestModel(t)
+	m.TuiUpdateChannel = make(chan interface{}, 100)
+	m.CurrentSelectedComponent = constant.CommitFilesComponentPanel
+
+	for i := 0; i < 20; i++ {
+		services.FetchDetailComponentPanelInfoService(m, true)
+		// what a file/log refresh or navigation does on the bubbletea goroutine meanwhile
+		m.CurrentRepoCommitFilesList.SetItems([]list.Item{
+			commitfiles.GitCommitFileItem{CommitHash: hash, Status: "A", FilePathname: "file_b.txt"},
+			commitfiles.GitCommitFileItem{CommitHash: hash, Status: "A", FilePathname: "file_a.txt"},
+		})
+		m.CurrentRepoCommitFilesList.Select(i % 2)
+	}
+	deadline := time.After(10 * time.Second)
+	for !m.IsDetailComponentPanelInfoFetchProcessing.CompareAndSwap(false, true) {
+		select {
+		case <-deadline:
+			t.Fatalf("detail fetch did not finish")
+		case <-m.TuiUpdateChannel:
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	m.IsDetailComponentPanelInfoFetchProcessing.Store(false)
 }
