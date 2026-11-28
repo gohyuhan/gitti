@@ -490,33 +490,48 @@ func isCurrentBranchUnborn() bool {
 //	Wrap a split function so one over-long line cannot end the stream: a line longer than
 //	maxLength bytes is shown cut at maxLength (on a UTF-8 boundary) followed by "…", the rest
 //	of that line is skipped up to its delimiter, and the lines after it come through as usual.
+//	A trailing "\r" is kept, so a long progress line still replaces its row instead of adding one.
 //
 // ------------------------------------
 func limitTokenLength(split bufio.SplitFunc, maxLength int) bufio.SplitFunc {
-	skippingLongLine := false
+	// the shortened start of a line longer than the buffer, held until its end (and so its
+	// line ending) is known
+	var pendingLongLine []byte
 	return func(data []byte, atEOF bool) (int, []byte, error) {
 		advance, token, err := split(data, atEOF)
 		if err != nil {
 			return advance, token, err
 		}
 		if advance > 0 || token != nil {
-			if skippingLongLine {
-				// the tail of a line already shown truncated
-				skippingLongLine = false
-				return advance, nil, nil
+			if pendingLongLine != nil {
+				// the tail of the long line: emit its shortened start with the tail's line ending
+				shortened := pendingLongLine
+				pendingLongLine = nil
+				if bytes.HasSuffix(token, []byte("\r")) {
+					shortened = append(shortened, '\r')
+				}
+				return advance, shortened, nil
 			}
 			if len(token) > maxLength {
-				token = truncateLongLine(token, maxLength)
+				lineEnding := []byte{}
+				if bytes.HasSuffix(token, []byte("\r")) {
+					lineEnding = []byte("\r")
+				}
+				token = append(truncateLongLine(token, maxLength), lineEnding...)
 			}
 			return advance, token, nil
 		}
+		if atEOF && pendingLongLine != nil && len(data) == 0 {
+			shortened := pendingLongLine
+			pendingLongLine = nil
+			return 0, shortened, bufio.ErrFinalToken
+		}
 		if len(data) >= maxLength {
-			// no delimiter within maxLength bytes: show the start once, then drop the rest of the line
-			if skippingLongLine {
-				return len(data), nil, nil
+			// no delimiter within maxLength bytes: keep the start, drop the rest until the delimiter
+			if pendingLongLine == nil {
+				pendingLongLine = truncateLongLine(data, maxLength)
 			}
-			skippingLongLine = true
-			return len(data), truncateLongLine(data, maxLength), nil
+			return len(data), nil, nil
 		}
 		return 0, nil, nil
 	}
@@ -528,11 +543,11 @@ func limitTokenLength(split bufio.SplitFunc, maxLength int) bufio.SplitFunc {
 //
 // ------------------------------------
 func truncateLongLine(line []byte, maxLength int) []byte {
-	cut := maxLength
+	cut := min(maxLength, len(line))
 	for cut > 0 && cut < len(line) && !utf8.RuneStart(line[cut]) {
 		cut--
 	}
-	truncated := make([]byte, 0, cut+len("…"))
+	truncated := make([]byte, 0, cut+len("…")+1)
 	truncated = append(truncated, line[:cut]...)
 	return append(truncated, "…"...)
 }

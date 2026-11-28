@@ -228,8 +228,45 @@ func TestLimitTokenLength(t *testing.T) {
 	for scanner.Scan() {
 		tokens = append(tokens, scanner.Text())
 	}
-	want := []string{"short", strings.Repeat("y", 16) + "…", "next\r", "last"}
+	want := []string{"short", strings.Repeat("y", 16) + "…\r", "next\r", "last"}
 	if scanner.Err() != nil || !slices.Equal(tokens, want) {
 		t.Fatalf("expected %q, got %q (err %v)", want, tokens, scanner.Err())
+	}
+}
+
+// A line longer than the scanner buffer keeps its trailing "\r", so a long progress update
+// still replaces its row; one that ends at EOF is still shown.
+func TestLimitTokenLengthBeyondBuffer(t *testing.T) {
+	scan := func(input string) []string {
+		scanner := bufio.NewScanner(strings.NewReader(input))
+		scanner.Buffer(make([]byte, 0, 8), 64)
+		scanner.Split(limitTokenLength(splitOnCarriageReturnOrNewline, 16))
+		var tokens []string
+		for scanner.Scan() {
+			tokens = append(tokens, scanner.Text())
+		}
+		if scanner.Err() != nil {
+			t.Fatalf("scan error: %v", scanner.Err())
+		}
+		return tokens
+	}
+	if got, want := scan(strings.Repeat("y", 200)+"\rdone\n"), []string{strings.Repeat("y", 16) + "…\r", "done"}; !slices.Equal(got, want) {
+		t.Fatalf("expected %q, got %q", want, got)
+	}
+	if got, want := scan("first\n"+strings.Repeat("z", 200)), []string{"first", strings.Repeat("z", 16) + "…"}; !slices.Equal(got, want) {
+		t.Fatalf("expected %q, got %q", want, got)
+	}
+
+	// end to end with the progress handler: the shortened update is replaced by "done"
+	scanner := bufio.NewScanner(strings.NewReader(strings.Repeat("x", 200) + "\rdone\n"))
+	scanner.Buffer(make([]byte, 0, 8), 64)
+	scanner.Split(limitTokenLength(splitOnCarriageReturnOrNewline, 16))
+	var output []string
+	cursor := 0
+	for scanner.Scan() {
+		cursor, output = handleProgressOutputStream(cursor, scanner, output)
+	}
+	if !slices.Equal(output, []string{"done"}) {
+		t.Fatalf("expected the long progress row replaced by done, got %q", output)
 	}
 }
