@@ -498,9 +498,10 @@ func (gCL *GitCommitLog) GitCommitLogDetail(ctx context.Context, commitHash stri
 // # Commit cherry pick
 //
 // ------------------------------------
-func (gCL *GitCommitLog) GitCherryPick(cherryPickedCommitHashes []string) {
+// GitCherryPick reports false when it did not run because another git operation holds the lock
+func (gCL *GitCommitLog) GitCherryPick(cherryPickedCommitHashes []string) bool {
 	if !gCL.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return false
 	}
 	defer gCL.gitProcessLock.ReleaseGitOpsLock()
 
@@ -509,11 +510,12 @@ func (gCL *GitCommitLog) GitCherryPick(cherryPickedCommitHashes []string) {
 	gitArgs = append(gitArgs, topoOrderedCherryPickedCommitHashes...)
 
 	cherryPickCmdExec := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	err := cherryPickCmdExec.Run()
+	output, err := cherryPickCmdExec.CombinedOutput()
 	gCL.logging.RegisterNewLog(logging.CHERRY_PICK_COMMIT_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
 	if err != nil {
-		gCL.logging.RegisterNewLog(logging.CHERRY_PICK_COMMIT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.CHERRY_PICK_COMMIT_OPS, err.Error()), true)
+		gCL.logging.RegisterNewLog(logging.CHERRY_PICK_COMMIT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s %s", logging.CHERRY_PICK_COMMIT_OPS, err.Error(), strings.TrimSpace(string(output))), true)
 	}
+	return true
 }
 
 // ------------------------------------

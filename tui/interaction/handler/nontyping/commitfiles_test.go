@@ -327,3 +327,19 @@ func TestDetailFetchDoesNotReadLiveLists(t *testing.T) {
 	}
 	m.IsDetailComponentPanelInfoFetchProcessing.Store(false)
 }
+
+// A cherry-pick rejected because another git operation runs must keep the user's selection.
+func TestCherryPickServiceKeepsSelectionWhenLockBusy(t *testing.T) {
+	m, _, hash := setupTestModel(t)
+	m.TuiUpdateChannel = make(chan interface{}, 10)
+	if !testGitProcessLock.CanProceedWithGitOps() {
+		t.Fatal("lock unexpectedly busy")
+	}
+	services.GitCherryPickService(m, map[string]git.CherryPickedCommitLog{hash: {Hash: hash}})
+	select {
+	case event := <-m.TuiUpdateChannel:
+		t.Fatalf("expected no selection reset while the lock is busy, got %+v", event)
+	case <-time.After(500 * time.Millisecond):
+	}
+	testGitProcessLock.ReleaseGitOpsLock()
+}

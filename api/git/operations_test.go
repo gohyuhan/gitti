@@ -383,3 +383,27 @@ func TestTopoOrderCherryPickedCommitChainAndBranches(t *testing.T) {
 		t.Fatalf("expected user order for unrelated siblings, got %v", got)
 	}
 }
+
+func TestGitCherryPickReportsWhenLockIsBusy(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	r.git("checkout", "-q", "-b", "side")
+	r.commit("b.txt", "b\n", "B")
+	pick := r.git("rev-parse", "HEAD")
+	r.git("checkout", "-q", "main")
+
+	gCL := InitGitCommitLog(make(chan string, 1000), r.lock, 100, r.logger)
+	if !r.lock.CanProceedWithGitOps() {
+		t.Fatal("lock unexpectedly busy")
+	}
+	if gCL.GitCherryPick([]string{pick}) {
+		t.Fatalf("expected the cherry-pick not to run while the lock is held")
+	}
+	r.lock.ReleaseGitOpsLock()
+	if !gCL.GitCherryPick([]string{pick}) {
+		t.Fatalf("expected the cherry-pick to run")
+	}
+	if subject := r.git("log", "-1", "--format=%s"); subject != "B" {
+		t.Fatalf("expected B picked onto main, got %q", subject)
+	}
+}
