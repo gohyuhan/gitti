@@ -316,16 +316,21 @@ func TestDetailFetchDoesNotReadLiveLists(t *testing.T) {
 		})
 		m.CurrentRepoCommitFilesList.Select(i % 2)
 	}
+	// only the last fetch is not superseded; wait for its result so no fetch outlives the test
 	deadline := time.After(10 * time.Second)
-	for !m.IsDetailComponentPanelInfoFetchProcessing.CompareAndSwap(false, true) {
+	for {
 		select {
 		case <-deadline:
 			t.Fatalf("detail fetch did not finish")
-		case <-m.TuiUpdateChannel:
-		case <-time.After(10 * time.Millisecond):
+		case event := <-m.TuiUpdateChannel:
+			if msg, ok := event.(types.GittiTuiUpdateMsg); ok && msg.Event == constant.DETAIL_COMPONENT_PANEL_LAYOUT_STATE_UPDATED_EVENT {
+				for m.IsDetailComponentPanelInfoFetchProcessing.Load() {
+					time.Sleep(5 * time.Millisecond)
+				}
+				return
+			}
 		}
 	}
-	m.IsDetailComponentPanelInfoFetchProcessing.Store(false)
 }
 
 // A cherry-pick rejected because another git operation runs must keep the user's selection.

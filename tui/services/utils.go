@@ -83,6 +83,10 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 			}
 		}
 		defer m.IsDetailComponentPanelInfoFetchProcessing.Store(false)
+		// superseded before it got its turn: skip the work instead of fetching for a stale selection
+		if ctx.Err() != nil {
+			return
+		}
 
 		var contentLine string
 		var contentLine2 string // fro detail panel 2nd (only used for files changes to show staged and unstaged diff in seperated panel)
