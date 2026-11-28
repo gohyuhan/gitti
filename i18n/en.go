@@ -441,6 +441,11 @@ var eN = LanguageMapping{
 		"[enter] select discard option",
 		"[esc] cancel / close",
 	},
+	KeyBindingForGitResolveConflictOptionPopUp: []string{
+		"[↑/↓] move up and down",
+		"[enter] select resolve option",
+		"[esc] cancel / close",
+	},
 	KeyBindingForGitDiscardConfirmPromptPopUp: []string{
 		"[enter] proceed with discard",
 		"[esc] cancel / close",

@@ -377,6 +377,8 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForKeybindingAndFeatureInstructionsPopUp
 		case constant.GitDiscardTypeOptionPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardTypeOptionPopUp
+		case constant.GitResolveConflictOptionPopUp:
+			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitResolveConflictOptionPopUp
 		case constant.GitDiscardConfirmPromptPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardConfirmPromptPopUp
 		case constant.GitCheckoutCommitFileConfirmPromptPopUp:

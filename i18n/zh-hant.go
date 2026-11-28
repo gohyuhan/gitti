@@ -442,6 +442,11 @@ var zH_HANT = LanguageMapping{
 		"[enter] 選擇捨棄選項",
 		"[esc] 取消 / 關閉",
 	},
+	KeyBindingForGitResolveConflictOptionPopUp: []string{
+		"[↑/↓] 上下移動",
+		"[enter] 選擇解決選項",
+		"[esc] 取消 / 關閉",
+	},
 	KeyBindingForGitDiscardConfirmPromptPopUp: []string{
 		"[enter] 繼續捨棄",
 		"[esc] 取消 / 關閉",

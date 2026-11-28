@@ -442,6 +442,11 @@ var jA = LanguageMapping{
 		"[enter] 破棄オプションを選択",
 		"[esc] キャンセル / 閉じる",
 	},
+	KeyBindingForGitResolveConflictOptionPopUp: []string{
+		"[↑/↓] 上下移動",
+		"[enter] 解決オプションを選択",
+		"[esc] キャンセル / 閉じる",
+	},
 	KeyBindingForGitDiscardConfirmPromptPopUp: []string{
 		"[enter] 破棄を実行",
 		"[esc] キャンセル / 閉じる",

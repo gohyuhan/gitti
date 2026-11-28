@@ -186,6 +186,7 @@ type LanguageMapping struct {
 	KeyBindingForGitPullOutputPopUp                            []string
 	KeyBindingForGitStashMessagePopUp                          []string
 	KeyBindingForGitDiscardTypeOptionPopUp                     []string
+	KeyBindingForGitResolveConflictOptionPopUp                 []string
 	KeyBindingForGitDiscardConfirmPromptPopUp                  []string
 	KeyBindingForGitCheckoutCommitFileConfirmPromptPopUp       []string
 	KeyBindingForGitStashOperationOutputPopUp                  []string
