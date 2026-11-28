@@ -350,3 +350,36 @@ func TestGetCommitLogsLogsRealFailures(t *testing.T) {
 	}
 	t.Fatalf("expected the commit log failure to be logged")
 }
+
+func TestTopoOrderCherryPickedCommitChainAndBranches(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("base.txt", "base\n", "base")
+	r.commit("a.txt", "a\n", "A")
+	a := r.git("rev-parse", "HEAD")
+	r.commit("d.txt", "d\n", "D (not selected)")
+	r.commit("b.txt", "b\n", "B")
+	b := r.git("rev-parse", "HEAD")
+	r.git("checkout", "-q", "-b", "side", a)
+	r.commit("s.txt", "s\n", "S")
+	s := r.git("rev-parse", "HEAD")
+	r.git("checkout", "-q", "main")
+	r.git("merge", "-q", "--no-ff", "-m", "merge side", "side")
+	r.commit("c.txt", "c\n", "C")
+	c := r.git("rev-parse", "HEAD")
+	r.git("checkout", "-q", "--orphan", "unrelated")
+	r.git("rm", "-q", "-r", "--cached", ".")
+	r.commit("u.txt", "u\n", "U")
+	u := r.git("rev-parse", "HEAD")
+
+	gCL := InitGitCommitLog(make(chan string, 1000), r.lock, 100, r.logger)
+	got := gCL.topoOrderCherryPickedCommit([]string{c, u, s, b, a})
+	// U has no relation and comes first in user order after nothing blocks it; A precedes S and B, both precede C
+	want := []string{u, a, s, b, c}
+	if !slices.Equal(got, want) {
+		t.Fatalf("expected %v, got %v", want, got)
+	}
+	// already-independent commits keep the user's order
+	if got := gCL.topoOrderCherryPickedCommit([]string{b, s}); !slices.Equal(got, []string{b, s}) {
+		t.Fatalf("expected user order for unrelated siblings, got %v", got)
+	}
+}

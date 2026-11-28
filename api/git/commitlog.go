@@ -534,49 +534,74 @@ func (gCL *GitCommitLog) GitCherryPickWithSigning(cherryPickedCommitHashes []str
 //	Topologically order selected cherry-pick commits to reduce conflict risk for related commits;
 //	unrelated commits remain in user-selected sequence
 //
-//	* an ancestor is always picked before its descendants (checked with merge-base --is-ancestor);
-//	  `rev-list --no-walk` cannot do this, it sorts by commit date and ignores --topo-order
+//	* an ancestor is always picked before its descendants; `rev-list --no-walk` cannot do this,
+//	  it sorts by commit date and ignores --topo-order
+//	* ancestry comes from a single `rev-list --parents` walk down to the selection's merge base,
+//	  tracked as a bitmask of selected ancestors per commit, so ordering costs two git processes
 //	* among commits that do not depend on each other the user's order is kept
 //
 // ------------------------------------
 func (gCL *GitCommitLog) topoOrderCherryPickedCommit(cherryPickedCommitHashes []string) []string {
-	// if the cherry picked commit hash is less than 1, we don't have to even order it
-	// past a few dozen commits the pairwise checks get slow, so keep the user's sequence
-	if len(cherryPickedCommitHashes) <= 1 || len(cherryPickedCommitHashes) > maxTopoOrderCherryPickCommits {
+	// if the cherry picked commit hash is less than 1, we don't have to even order it;
+	// the ancestry bitmask holds one bit per selected commit
+	if len(cherryPickedCommitHashes) <= 1 || len(cherryPickedCommitHashes) > MAX_TOPO_ORDER_CHERRY_PICK_COMMITS {
 		return cherryPickedCommitHashes
 	}
 
-	ancestorCache := make(map[[2]string]bool)
-	isAncestor := func(ancestor, descendant string) bool {
-		key := [2]string{ancestor, descendant}
-		if result, ok := ancestorCache[key]; ok {
-			return result
-		}
-		gitArgs := []string{"merge-base", "--is-ancestor", ancestor, descendant}
-		result := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false).Run() == nil
-		ancestorCache[key] = result
-		return result
+	selectedBit := make(map[string]uint64, len(cherryPickedCommitHashes))
+	for index, hash := range cherryPickedCommitHashes {
+		selectedBit[hash] = 1 << uint(index)
 	}
 
+	// bound the walk by the merge base; unrelated histories have none and are walked fully
+	mergeBaseArgs := append([]string{"merge-base", "--octopus"}, cherryPickedCommitHashes...)
+	mergeBaseOutput, _ := executor.GittiCmdExecutor.RunGitCmd(mergeBaseArgs, false).Output()
+	mergeBase := strings.TrimSpace(string(mergeBaseOutput))
+
+	revListArgs := append([]string{"rev-list", "--topo-order", "--reverse", "--parents"}, cherryPickedCommitHashes...)
+	if mergeBase != "" {
+		revListArgs = append(revListArgs, "--not", mergeBase)
+	}
+	revListArgs = append(revListArgs, "--")
+	revListOutput, revListErr := executor.GittiCmdExecutor.RunGitCmd(revListArgs, false).Output()
+	if revListErr != nil {
+		// will default to current cherry picked commit hashes sequencees by user
+		return cherryPickedCommitHashes
+	}
+
+	// parents come before children, so each commit's mask is complete when its children read it;
+	// a parent outside the walk (the merge base) only counts when it is itself selected
+	selectedAncestors := make(map[string]uint64)
+	for _, line := range strings.Split(strings.TrimSpace(string(revListOutput)), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 {
+			continue
+		}
+		var mask uint64
+		for _, parent := range fields[1:] {
+			mask |= selectedAncestors[parent] | selectedBit[parent]
+		}
+		selectedAncestors[fields[0]] = mask
+	}
+
+	remainingBits := uint64(0)
+	for _, bit := range selectedBit {
+		remainingBits |= bit
+	}
 	remaining := slices.Clone(cherryPickedCommitHashes)
 	topoOrderedCherryPickedCommitHashes := make([]string, 0, len(remaining))
 	for len(remaining) > 0 {
 		// pick the first commit (in user order) that has no other remaining commit as its ancestor
 		pickIndex := 0
 		for candidateIndex, candidate := range remaining {
-			hasRemainingAncestor := false
-			for otherIndex, other := range remaining {
-				if otherIndex != candidateIndex && other != candidate && isAncestor(other, candidate) {
-					hasRemainingAncestor = true
-					break
-				}
-			}
-			if !hasRemainingAncestor {
+			if selectedAncestors[candidate]&remainingBits&^selectedBit[candidate] == 0 {
 				pickIndex = candidateIndex
 				break
 			}
 		}
-		topoOrderedCherryPickedCommitHashes = append(topoOrderedCherryPickedCommitHashes, remaining[pickIndex])
+		picked := remaining[pickIndex]
+		topoOrderedCherryPickedCommitHashes = append(topoOrderedCherryPickedCommitHashes, picked)
+		remainingBits &^= selectedBit[picked]
 		remaining = slices.Delete(remaining, pickIndex, pickIndex+1)
 	}
 
