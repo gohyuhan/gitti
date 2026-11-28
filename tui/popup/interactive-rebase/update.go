@@ -7,6 +7,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // *************************************************************************************
@@ -81,6 +82,9 @@ func UpdateInteractiveRebaseFixupSquashFetchedCommitInfoList(m *types.GittiModel
 		if ok {
 			popUp.OriginalRetrievedCommitList = updateData.CommitInfos
 			popUp.CommitList.SetItems(updateData.ListItems)
+			// the counter set at init points at the list before it was copied into the popup model,
+			// rebind it to the stored list so it shows x/N right away instead of 0/0
+			popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList, m.Width)
 		}
 	}
 }
@@ -127,6 +131,9 @@ func UpdateInteractiveRebaseRewordFetchedCommitInfoList(m *types.GittiModel, upd
 		if ok {
 			popUp.OriginalRetrievedCommitList = updateData.CommitInfos
 			popUp.CommitList.SetItems(updateData.ListItems)
+			// the counter set at init points at the list before it was copied into the popup model,
+			// rebind it to the stored list so it shows x/N right away instead of 0/0
+			popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList, m.Width)
 		}
 	}
 }
@@ -171,6 +178,9 @@ func UpdateInteractiveRebaseDropFetchedCommitInfoList(m *types.GittiModel, updat
 		if ok {
 			popUp.OriginalRetrievedCommitList = updateData.CommitInfos
 			popUp.CommitList.SetItems(updateData.ListItems)
+			// the counter set at init points at the list before it was copied into the popup model,
+			// rebind it to the stored list so it shows x/N right away instead of 0/0
+			popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList, m.Width)
 		}
 	}
 }
