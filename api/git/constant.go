@@ -13,7 +13,7 @@ const (
 
 	// how long a streamed command's output may keep draining after git exited, in case a
 	// background process started by a hook still holds the pipe open
-	streamedOutputDrainGracePeriod = 500 * time.Millisecond
+	STREAMED_OUTPUT_DRAIN_GRACE_PERIOD = 500 * time.Millisecond
 
 	// worktree list --porcelain -z: attrs NUL-terminated, records separated by an
 	// extra NUL (so a record boundary is two consecutive NULs). NUL is the only

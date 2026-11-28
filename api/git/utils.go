@@ -466,7 +466,7 @@ func waitForStreamedCmd(ctx context.Context, cmd *exec.Cmd, wg *sync.WaitGroup, 
 	select {
 	case <-readerDone:
 	case <-ctx.Done():
-	case <-time.After(streamedOutputDrainGracePeriod):
+	case <-time.After(STREAMED_OUTPUT_DRAIN_GRACE_PERIOD):
 	}
 	stream.detach()
 	<-readerDone

@@ -721,8 +721,8 @@ func (gIR *GitInteractiveRebase) buildRebaseAmendExec(message, description strin
 //	Wrap a string in single quotes for POSIX sh, escaping embedded single quotes
 //
 // ------------------------------------
-func shellSingleQuote(value string) string {
-	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
+func shellSingleQuote(shellArgument string) string {
+	return "'" + strings.ReplaceAll(shellArgument, "'", `'\''`) + "'"
 }
 
 // ------------------------------------
