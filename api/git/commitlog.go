@@ -471,7 +471,8 @@ func (g *GraphRenderer) RenderCommit(cL CommitLog) ([]Cell, int) {
 //
 // ------------------------------------
 func (gCL *GitCommitLog) GitCommitLogDetail(ctx context.Context, commitHash string) []string {
-	gitArgs := []string{"show", commitHash, "--stat", "-p"}
+	// core.quotePath=false: show non-ASCII paths as-is, like the files panel (display only)
+	gitArgs := []string{"-c", "core.quotePath=false", "show", commitHash, "--stat", "-p"}
 
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 	gitOutput, err := cmdExecutor.Output()
@@ -732,7 +733,7 @@ func (gCL *GitCommitLog) GetCommitTouchedFiles(ctx context.Context, commitHash s
 func (gCL *GitCommitLog) GetCommitFileDiff(ctx context.Context, commitHash, filePath, oldFilePath string) []string {
 	// -m --first-parent: a merge commit is shown against its first parent, matching GetCommitTouchedFiles;
 	// for a rename both paths are given so -M can pair them instead of showing a whole new file
-	gitArgs := []string{"show", commitHash, "-m", "--first-parent", "-M", "--stat", "-p", "--", literalPathspec(filePath)}
+	gitArgs := []string{"-c", "core.quotePath=false", "show", commitHash, "-m", "--first-parent", "-M", "--stat", "-p", "--", literalPathspec(filePath)}
 	if oldFilePath != "" {
 		gitArgs = append(gitArgs, literalPathspec(oldFilePath))
 	}

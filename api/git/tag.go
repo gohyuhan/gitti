@@ -162,7 +162,8 @@ func (gt *GitTag) CreateNewTagWithSigning(commitHash string, newTagName string, 
 //
 // ------------------------------------
 func (gt *GitTag) ShowGitTagDetail(ctx context.Context, tagName string) []string {
-	gitArgs := []string{"show", tagName}
+	// full ref so a branch with the same name is never shown instead of the tag
+	gitArgs := []string{"-c", "core.quotePath=false", "show", "refs/tags/" + tagName, "--"}
 
 	tagDetailCmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 	tagDetailCmdOutput, tagDetailCmdErr := tagDetailCmdExecutor.Output()

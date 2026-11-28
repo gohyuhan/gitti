@@ -264,9 +264,9 @@ func (gs *GitStash) GitStashDetail(ctx context.Context, stashId string) []string
 		return parsedDetail
 	}
 	if isSmall {
-		gitArgs = []string{"stash", "show", "-p", "-u", stashId}
+		gitArgs = []string{"-c", "core.quotePath=false", "stash", "show", "-p", "-u", stashId}
 	} else {
-		gitArgs = []string{"stash", "show", "-u", stashId}
+		gitArgs = []string{"-c", "core.quotePath=false", "stash", "show", "-u", stashId}
 	}
 
 	detailCmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
