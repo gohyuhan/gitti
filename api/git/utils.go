@@ -16,6 +16,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/i18n"
@@ -482,4 +483,56 @@ func isCurrentBranchUnborn() bool {
 		return false
 	}
 	return executor.GittiCmdExecutor.RunGitCmd([]string{"symbolic-ref", "-q", "HEAD"}, false).Run() == nil
+}
+
+// ------------------------------------
+//
+//	Wrap a split function so one over-long line cannot end the stream: a line longer than
+//	maxLength bytes is shown cut at maxLength (on a UTF-8 boundary) followed by "…", the rest
+//	of that line is skipped up to its delimiter, and the lines after it come through as usual.
+//
+// ------------------------------------
+func limitTokenLength(split bufio.SplitFunc, maxLength int) bufio.SplitFunc {
+	skippingLongLine := false
+	return func(data []byte, atEOF bool) (int, []byte, error) {
+		advance, token, err := split(data, atEOF)
+		if err != nil {
+			return advance, token, err
+		}
+		if advance > 0 || token != nil {
+			if skippingLongLine {
+				// the tail of a line already shown truncated
+				skippingLongLine = false
+				return advance, nil, nil
+			}
+			if len(token) > maxLength {
+				token = truncateLongLine(token, maxLength)
+			}
+			return advance, token, nil
+		}
+		if len(data) >= maxLength {
+			// no delimiter within maxLength bytes: show the start once, then drop the rest of the line
+			if skippingLongLine {
+				return len(data), nil, nil
+			}
+			skippingLongLine = true
+			return len(data), truncateLongLine(data, maxLength), nil
+		}
+		return 0, nil, nil
+	}
+}
+
+// ------------------------------------
+//
+//	Copy the first maxLength bytes of line (backing off to a UTF-8 rune start) and append "…"
+//
+// ------------------------------------
+func truncateLongLine(line []byte, maxLength int) []byte {
+	cut := maxLength
+	for cut > 0 && cut < len(line) && !utf8.RuneStart(line[cut]) {
+		cut--
+	}
+	truncated := make([]byte, 0, cut+len("…"))
+	truncated = append(truncated, line[:cut]...)
+	return append(truncated, "…"...)
 }

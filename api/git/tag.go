@@ -240,8 +240,8 @@ func (gt *GitTag) GitPushTag(ctx context.Context, originName string, tagName str
 	go func() {
 		defer wg.Done()
 		scanner := bufio.NewScanner(stdout)
-		scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
-		scanner.Split(splitOnCarriageReturnOrNewline)
+		scanner.Buffer(make([]byte, 0, 64*1024), 2*MAX_STREAMED_LINE_LENGTH)
+		scanner.Split(limitTokenLength(splitOnCarriageReturnOrNewline, MAX_STREAMED_LINE_LENGTH))
 		cursorIndex := 0
 		lastSent := time.Time{}
 		for scanner.Scan() {
@@ -263,7 +263,7 @@ func (gt *GitTag) GitPushTag(ctx context.Context, originName string, tagName str
 				}
 			}
 		}
-		// keep reading if the scanner stopped early (e.g. a line over its size limit) so git never blocks
+		// keep reading if the scanner stopped early (e.g. a read error) so git never blocks
 		io.Copy(io.Discard, stdout)
 		// trigger an update once it ends
 		gt.updateChannel <- GIT_TAG_PUSH_OUTPUT_UPDATE
@@ -380,8 +380,8 @@ func (gt *GitTag) GitFetchTag(ctx context.Context, originName string, fetchType 
 	go func() {
 		defer wg.Done()
 		scanner := bufio.NewScanner(stdout)
-		scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
-		scanner.Split(splitOnCarriageReturnOrNewline)
+		scanner.Buffer(make([]byte, 0, 64*1024), 2*MAX_STREAMED_LINE_LENGTH)
+		scanner.Split(limitTokenLength(splitOnCarriageReturnOrNewline, MAX_STREAMED_LINE_LENGTH))
 		cursorIndex := 0
 		lastSent := time.Time{}
 		for scanner.Scan() {
@@ -403,7 +403,7 @@ func (gt *GitTag) GitFetchTag(ctx context.Context, originName string, fetchType 
 				}
 			}
 		}
-		// keep reading if the scanner stopped early (e.g. a line over its size limit) so git never blocks
+		// keep reading if the scanner stopped early (e.g. a read error) so git never blocks
 		io.Copy(io.Discard, stdout)
 		// trigger an update once it ends
 		gt.updateChannel <- GIT_TAG_FETCH_OUTPUT_UPDATE

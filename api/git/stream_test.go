@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -193,5 +194,42 @@ func TestHandleProgressOutputStreamStripsEraseLine(t *testing.T) {
 	}
 	if len(output) != 1 || output[0] != "Successfully rebased." {
 		t.Fatalf("unexpected streamed output %q", output)
+	}
+}
+
+// Output after an over-long line must still be shown (here: the hook's failure reason).
+func TestGitCommitKeepsOutputAfterOverlongLine(t *testing.T) {
+	r := newTestRepo(t)
+	hook := "#!/bin/sh\nhead -c 3000000 /dev/zero | tr '\\0' x\necho\necho 'reason: lint failed'\nexit 1\n"
+	if err := os.WriteFile(filepath.Join(r.dir, ".git", "hooks", "pre-commit"), []byte(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.write("a.txt", "a\n")
+	r.git("add", "a.txt")
+	gitCommit := InitGitCommit(make(chan string, 1000), r.lock, r.logger)
+
+	if status := gitCommit.GitCommit(context.Background(), "blocked", "", false); status == 0 {
+		t.Fatalf("expected the pre-commit hook to block the commit")
+	}
+	output := gitCommit.GitCommitOutput()
+	if len(output) < 2 || output[len(output)-1] != "reason: lint failed" {
+		t.Fatalf("expected the failure reason after the long line, got %d lines ending %q", len(output), output[len(output)-1:])
+	}
+	if long := output[0]; len(long) > MAX_STREAMED_LINE_LENGTH+len("…") || !strings.HasSuffix(long, "…") {
+		t.Fatalf("expected the long line shown truncated, got %d bytes", len(long))
+	}
+}
+
+func TestLimitTokenLength(t *testing.T) {
+	scanner := bufio.NewScanner(strings.NewReader("short\n" + strings.Repeat("y", 50) + "\rnext\rlast"))
+	scanner.Buffer(make([]byte, 0, 8), 64)
+	scanner.Split(limitTokenLength(splitOnCarriageReturnOrNewline, 16))
+	var tokens []string
+	for scanner.Scan() {
+		tokens = append(tokens, scanner.Text())
+	}
+	want := []string{"short", strings.Repeat("y", 16) + "…", "next\r", "last"}
+	if scanner.Err() != nil || !slices.Equal(tokens, want) {
+		t.Fatalf("expected %q, got %q (err %v)", want, tokens, scanner.Err())
 	}
 }
