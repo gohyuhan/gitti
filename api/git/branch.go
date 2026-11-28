@@ -272,7 +272,7 @@ func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, 
 	// a unique message marks the stash made for this switch: after a failed checkout only that
 	// entry is restored, never an older unrelated one (stash push can succeed without saving
 	// anything, e.g. when only a submodule has untracked files), and it never hashes like an older one
-	switchStashMessage := fmt.Sprintf("WIP before switching to %s [gitti %d]", branchName, time.Now().UnixNano())
+	switchStashMessage := fmt.Sprintf("WIP before switching to %s (%s)", branchName, time.Now().Format("2006-01-02 15:04:05.000"))
 	headBefore := currentHeadPosition()
 	gitArgs := []string{"stash", "push", "-u", "-m", switchStashMessage}
 	stashChangesCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
