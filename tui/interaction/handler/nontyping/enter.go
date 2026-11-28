@@ -713,6 +713,12 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 					return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.REVERT_COMMIT_WITH_SIGNING_OPS)
 				} else {
 					services.GitRevertCommitService(m, popUp.CommitHash, popUp.ParentOrder)
+					// the operation runs in the background; close the confirmation so another
+					// enter does not run it a second time
+					m.ShowPopUp.Store(false)
+					m.IsTyping.Store(false)
+					m.PopUpModel = nil
+					m.PopUpType = constant.NoPopUp
 					return m, nil
 				}
 			}
@@ -724,6 +730,12 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 					return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.CHERRY_PICK_WITH_SIGNING_OPS)
 				} else {
 					services.GitCherryPickReflogHashService(m, popUp.Hash)
+					// the operation runs in the background; close the confirmation so another
+					// enter does not run it a second time
+					m.ShowPopUp.Store(false)
+					m.IsTyping.Store(false)
+					m.PopUpModel = nil
+					m.PopUpType = constant.NoPopUp
 					return m, nil
 				}
 			}

@@ -18,6 +18,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/commitfiles"
 	"github.com/gohyuhan/gitti/tui/component/commitlog"
 	"github.com/gohyuhan/gitti/tui/constant"
+	commitLogPopUp "github.com/gohyuhan/gitti/tui/popup/commitlog"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -278,4 +279,22 @@ func TestCommitFilesFilterMode(t *testing.T) {
 	if !m.IsPanelFiltering.Load() {
 		t.Errorf("expected IsPanelFiltering to be true after pressing 'F'")
 	}
+}
+
+// Confirming a revert must close the confirmation, or another enter reverts again.
+func TestRevertConfirmClosesPopUp(t *testing.T) {
+	m, dir, hash := setupTestModel(t)
+	commitLogPopUp.InitGitRevertConfirmationPopUpModel(m, hash, 0)
+	m.PopUpType = constant.GitRevertConfirmationPopUp
+	m.ShowPopUp.Store(true)
+
+	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
+	if m.ShowPopUp.Load() || m.PopUpType != constant.NoPopUp {
+		t.Fatalf("expected the revert confirmation to close, got %s", m.PopUpType)
+	}
+	// reverting the root commit removes its files
+	waitForAsyncGitOps(t, "revert of the root commit", func() bool {
+		_, err := os.Stat(filepath.Join(dir, "file_a.txt"))
+		return os.IsNotExist(err)
+	})
 }
