@@ -48,7 +48,8 @@ func processGitOpsOutputForDisplay(dirtyGitOutput []byte) []string {
 	lines := processGeneralGitOpsOutputIntoStringArray(dirtyGitOutput)
 	displayLines := make([]string, 0, len(lines))
 	for _, line := range lines {
-		line = strings.TrimRight(line, "\r")
+		// git pairs "\r" progress with "\x1b[K" (erase to end of line); neither belongs in a popup
+		line = strings.ReplaceAll(strings.TrimRight(line, "\r"), "\x1b[K", "")
 		if lastCarriageReturn := strings.LastIndex(line, "\r"); lastCarriageReturn >= 0 {
 			line = line[lastCarriageReturn+1:]
 		}

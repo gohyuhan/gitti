@@ -284,7 +284,7 @@ func TestGitBlameFilesAndLines(t *testing.T) {
 }
 
 func TestProcessGitOpsOutputForDisplayCollapsesProgress(t *testing.T) {
-	output := []byte("Rebasing (1/3)\rRebasing (2/3)\rExecuting: git commit\nSuccessfully rebased.\r\n")
+	output := []byte("Rebasing (1/3)\rRebasing (2/3)\rExecuting: git commit\n\x1b[KSuccessfully rebased.\r\n")
 	got := processGitOpsOutputForDisplay(output)
 	want := []string{"Executing: git commit", "Successfully rebased."}
 	if !slices.Equal(got, want) {
