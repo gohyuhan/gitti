@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"os/exec"
 	"strings"
 	"sync"
@@ -162,7 +163,8 @@ func (gt *GitTag) CreateNewTagWithSigning(commitHash string, newTagName string, 
 //
 // ------------------------------------
 func (gt *GitTag) ShowGitTagDetail(ctx context.Context, tagName string) []string {
-	gitArgs := []string{"show", tagName}
+	// full ref so a branch with the same name is never shown instead of the tag
+	gitArgs := []string{"-c", "core.quotePath=false", "show", "refs/tags/" + tagName, "--"}
 
 	tagDetailCmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 	tagDetailCmdOutput, tagDetailCmdErr := tagDetailCmdExecutor.Output()
@@ -202,11 +204,11 @@ func (gt *GitTag) GitPushTag(ctx context.Context, originName string, tagName str
 	var gitArgs []string
 	switch pushType {
 	case TAGPUSH:
-		gitArgs = []string{"push", "--progress", originName, tagName}
+		gitArgs = []string{"push", "--progress", originName, "refs/tags/" + tagName}
 	case TAGPUSHALL:
 		gitArgs = []string{"push", "--progress", originName, "--tags"}
 	case TAGPUSHFORCE:
-		gitArgs = []string{"push", "--progress", originName, tagName, "--force"}
+		gitArgs = []string{"push", "--progress", originName, "refs/tags/" + tagName, "--force"}
 	case TAGPUSHALLFORCE:
 		gitArgs = []string{"push", "--progress", originName, "--tags", "--force"}
 	default:
@@ -217,15 +219,15 @@ func (gt *GitTag) GitPushTag(ctx context.Context, originName string, tagName str
 	cmd := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 
 	// Combine stderr into stdout
-	stdout, err := cmd.StdoutPipe()
+	stdout, err := streamedCmdPipe(cmd)
 	if err != nil {
 		gt.logging.RegisterNewLog(logging.TAG_PUSH_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
 	}
-	cmd.Stderr = cmd.Stdout
 
 	// Start the process
 	if err := cmd.Start(); err != nil {
+		stdout.Close()
 		gt.logging.RegisterNewLog(logging.TAG_PUSH_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -238,7 +240,8 @@ func (gt *GitTag) GitPushTag(ctx context.Context, originName string, tagName str
 	go func() {
 		defer wg.Done()
 		scanner := bufio.NewScanner(stdout)
-		scanner.Split(splitOnCarriageReturnOrNewline)
+		scanner.Buffer(make([]byte, 0, 64*1024), 2*MAX_STREAMED_LINE_LENGTH)
+		scanner.Split(limitTokenLength(splitOnCarriageReturnOrNewline, MAX_STREAMED_LINE_LENGTH))
 		cursorIndex := 0
 		lastSent := time.Time{}
 		for scanner.Scan() {
@@ -260,12 +263,13 @@ func (gt *GitTag) GitPushTag(ctx context.Context, originName string, tagName str
 				}
 			}
 		}
+		// keep reading if the scanner stopped early (e.g. a read error) so git never blocks
+		io.Copy(io.Discard, stdout)
 		// trigger an update once it ends
 		gt.updateChannel <- GIT_TAG_PUSH_OUTPUT_UPDATE
 	}()
 
-	waitErr := cmd.Wait()
-	wg.Wait()
+	waitErr := waitForStreamedCmd(ctx, cmd, &wg, stdout)
 
 	if ctx.Err() != nil {
 		gt.logging.RegisterNewLog(logging.TAG_PUSH_OPS, "", logging.WARN, fmt.Sprintf("[%s CANCELLED]", logging.TAG_PUSH_OPS), true)
@@ -308,11 +312,11 @@ func (gt *GitTag) GitPushTagWithSigning(originName string, tagName string, pushT
 
 	switch pushType {
 	case TAGPUSH:
-		gitArgs = []string{"push", "--progress", originName, tagName}
+		gitArgs = []string{"push", "--progress", originName, "refs/tags/" + tagName}
 	case TAGPUSHALL:
 		gitArgs = []string{"push", "--progress", originName, "--tags"}
 	case TAGPUSHFORCE:
-		gitArgs = []string{"push", "--progress", originName, tagName, "--force"}
+		gitArgs = []string{"push", "--progress", originName, "refs/tags/" + tagName, "--force"}
 	case TAGPUSHALLFORCE:
 		gitArgs = []string{"push", "--progress", originName, "--tags", "--force"}
 	default:
@@ -355,15 +359,15 @@ func (gt *GitTag) GitFetchTag(ctx context.Context, originName string, fetchType 
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 
 	// Combine stderr into stdout
-	stdout, err := cmdExecutor.StdoutPipe()
+	stdout, err := streamedCmdPipe(cmdExecutor)
 	if err != nil {
 		gt.logging.RegisterNewLog(logging.TAG_FETCH_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
 	}
-	cmdExecutor.Stderr = cmdExecutor.Stdout
 
 	// Start the process
 	if err := cmdExecutor.Start(); err != nil {
+		stdout.Close()
 		gt.logging.RegisterNewLog(logging.TAG_FETCH_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -376,7 +380,8 @@ func (gt *GitTag) GitFetchTag(ctx context.Context, originName string, fetchType 
 	go func() {
 		defer wg.Done()
 		scanner := bufio.NewScanner(stdout)
-		scanner.Split(splitOnCarriageReturnOrNewline)
+		scanner.Buffer(make([]byte, 0, 64*1024), 2*MAX_STREAMED_LINE_LENGTH)
+		scanner.Split(limitTokenLength(splitOnCarriageReturnOrNewline, MAX_STREAMED_LINE_LENGTH))
 		cursorIndex := 0
 		lastSent := time.Time{}
 		for scanner.Scan() {
@@ -398,12 +403,13 @@ func (gt *GitTag) GitFetchTag(ctx context.Context, originName string, fetchType 
 				}
 			}
 		}
+		// keep reading if the scanner stopped early (e.g. a read error) so git never blocks
+		io.Copy(io.Discard, stdout)
 		// trigger an update once it ends
 		gt.updateChannel <- GIT_TAG_FETCH_OUTPUT_UPDATE
 	}()
 
-	waitErr := cmdExecutor.Wait()
-	wg.Wait()
+	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg, stdout)
 
 	if ctx.Err() != nil {
 		gt.logging.RegisterNewLog(logging.TAG_FETCH_OPS, "", logging.WARN, fmt.Sprintf("[%s CANCELLED]: %s", logging.TAG_FETCH_OPS, ctx.Err().Error()), true)
@@ -451,7 +457,7 @@ func (gt *GitTag) GitDeleteTag(ctx context.Context, originName string, tagName s
 	case TAGDELETELOCAL:
 		gitArgs = []string{"tag", "-d", tagName}
 	case TAGDELETEREMOTE:
-		gitArgs = []string{"push", originName, "--delete", tagName}
+		gitArgs = []string{"push", originName, "--delete", "refs/tags/" + tagName}
 	default:
 		gitArgs = []string{"tag", "-d", tagName}
 	}
@@ -482,5 +488,5 @@ func (gt *GitTag) GitDeleteTag(ctx context.Context, originName string, tagName s
 //
 // ------------------------------------
 func (gt *GitTag) GitDeleteRemoteTagWithSigning(originName string, tagName string) []string {
-	return []string{"push", originName, "--delete", tagName}
+	return []string{"push", originName, "--delete", "refs/tags/" + tagName}
 }

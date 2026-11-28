@@ -274,6 +274,10 @@ func (gf *GitFiles) StageOrUnstageFile(filePathName string) {
 		} else if file.IndexState != " " && file.WorkTree == " " {
 			// staged and no latest modification, so we need to unstage it or revert back
 			gitArgs = []string{"reset", "--", literalPathspec(filePathName)}
+			if file.IndexState == "R" && file.OldFilePathname != "" {
+				// a staged rename is a deletion of the old path plus an addition, unstage both halves
+				gitArgs = append(gitArgs, literalPathspec(file.OldFilePathname))
+			}
 			if file.IndexState == "A" {
 				gitArgs = []string{"rm", "--cached", "--force", "--", literalPathspec(filePathName)}
 			}
@@ -352,8 +356,9 @@ func (gf *GitFiles) StageLine(filePathName string, diffContentStringArray []stri
 		return
 	}
 	selectedLine := diffContentStringArray[actualStageLineIndex]
-	isAddition := strings.HasPrefix(selectedLine, "+") && !strings.HasPrefix(selectedLine, "+++")
-	isDeletion := strings.HasPrefix(selectedLine, "-") && !strings.HasPrefix(selectedLine, "---")
+	isHunkLine := actualStageLineIndex > diffHunkStartIndex(diffContentStringArray)
+	isAddition := isHunkLine && strings.HasPrefix(selectedLine, "+")
+	isDeletion := isHunkLine && strings.HasPrefix(selectedLine, "-")
 	if !isAddition && !isDeletion {
 		gf.logging.RegisterNewLog(logging.STAGE_LINE_OPS, "", logging.WARN, "Selected line is not a changes", false)
 		return
@@ -417,7 +422,11 @@ func generateStageLinePatchString(diffContentStringArray []string, actualStageLi
 	// We need to track if the previous line was skipped to handle "\ No newline" markers correctly.
 	lastLineWasSkipped := false
 
+	// header lines (diff, index, ---, +++) only appear before the first hunk; inside a hunk
+	// a "--- x" line is the deletion of "-- x", so classify lines by position, not by prefix
+	hunkStartIndex := diffHunkStartIndex(diffContentStringArray)
 	for index, diffLine := range diffContentStringArray {
+		isHunkLine := index > hunkStartIndex
 		if utf8.RuneCountInString(diffLine) > 0 {
 			// ---------------------------------------------------------
 			// HANDLE SPECIAL MARKERS (\ No newline)
@@ -433,10 +442,10 @@ func generateStageLinePatchString(diffContentStringArray []string, actualStageLi
 				stageLinePatchString.WriteString("\n")
 				continue
 			}
-			if strings.HasPrefix(diffLine, "deleted file mode") {
+			if !isHunkLine && strings.HasPrefix(diffLine, "deleted file mode") {
 				continue
 			}
-			if strings.HasPrefix(diffLine, "+++ /dev/null") {
+			if !isHunkLine && strings.HasPrefix(diffLine, "+++ /dev/null") {
 				stageLinePatchString.WriteString("+++ ")
 				stageLinePatchString.WriteString(patchHeaderFilePathName("b/", filePathName))
 				stageLinePatchString.WriteString("\n")
@@ -451,7 +460,7 @@ func generateStageLinePatchString(diffContentStringArray []string, actualStageLi
 				continue
 			}
 			// For other lines in the diff hunk:
-			if strings.HasPrefix(diffLine, "-") && !strings.HasPrefix(diffLine, "---") {
+			if isHunkLine && strings.HasPrefix(diffLine, "-") {
 				// If it's a deletion line ("- content"), convert it to a context line ("  content").
 				// This means "treat this as existing unchanged content" in the patch context.
 				if utf8.RuneCountInString(diffLine) > 1 {
@@ -462,7 +471,7 @@ func generateStageLinePatchString(diffContentStringArray []string, actualStageLi
 					stageLinePatchString.WriteString(" \n")
 				}
 				lastLineWasSkipped = false
-			} else if strings.HasPrefix(diffLine, "+") && !strings.HasPrefix(diffLine, "+++") {
+			} else if isHunkLine && strings.HasPrefix(diffLine, "+") {
 				// If it's an addition line ("+ content"), skip it.
 				// We don't want to include other additions in this specific single-line patch.
 				lastLineWasSkipped = true
@@ -502,8 +511,9 @@ func (gf *GitFiles) UnstageLine(filePathName string, diffContentStringArray []st
 		return
 	}
 	selectedLine := diffContentStringArray[actualUnStageLineIndex]
-	isAddition := strings.HasPrefix(selectedLine, "+") && !strings.HasPrefix(selectedLine, "+++")
-	isDeletion := strings.HasPrefix(selectedLine, "-") && !strings.HasPrefix(selectedLine, "---")
+	isHunkLine := actualUnStageLineIndex > diffHunkStartIndex(diffContentStringArray)
+	isAddition := isHunkLine && strings.HasPrefix(selectedLine, "+")
+	isDeletion := isHunkLine && strings.HasPrefix(selectedLine, "-")
 	if !isAddition && !isDeletion {
 		gf.logging.RegisterNewLog(logging.UNSTAGE_LINE_OPS, "", logging.WARN, "Selected line is not a changes", false)
 		return
@@ -570,7 +580,11 @@ func generateUnstageLinePatchString(diffContentStringArray []string, actualUnSta
 	var unStageLinePatchString strings.Builder
 	lastLineWasSkipped := false
 
+	// header lines (diff, index, ---, +++) only appear before the first hunk; inside a hunk
+	// a "--- x" line is the deletion of "-- x", so classify lines by position, not by prefix
+	hunkStartIndex := diffHunkStartIndex(diffContentStringArray)
 	for index, diffLine := range diffContentStringArray {
+		isHunkLine := index > hunkStartIndex
 		if utf8.RuneCountInString(diffLine) > 0 {
 			// ---------------------------------------------------------
 			// HANDLE SPECIAL MARKERS (\ No newline)
@@ -592,10 +606,10 @@ func generateUnstageLinePatchString(diffContentStringArray []string, actualUnSta
 				continue
 			}
 
-			if strings.HasPrefix(diffLine, "new file mode") {
+			if !isHunkLine && strings.HasPrefix(diffLine, "new file mode") {
 				continue
 			}
-			if strings.HasPrefix(diffLine, "--- /dev/null") {
+			if !isHunkLine && strings.HasPrefix(diffLine, "--- /dev/null") {
 				unStageLinePatchString.WriteString("--- ")
 				unStageLinePatchString.WriteString(patchHeaderFilePathName("a/", filePathName))
 				unStageLinePatchString.WriteString("\n")
@@ -604,7 +618,7 @@ func generateUnstageLinePatchString(diffContentStringArray []string, actualUnSta
 			}
 
 			// Handle unselected lines
-			if strings.HasPrefix(diffLine, "+") && !strings.HasPrefix(diffLine, "+++") {
+			if isHunkLine && strings.HasPrefix(diffLine, "+") {
 				// This is a staged addition. It IS currently in the Index.
 				// We convert it to a context line (starts with space) so Git can anchor the patch.
 				if utf8.RuneCountInString(diffLine) > 1 {
@@ -615,7 +629,7 @@ func generateUnstageLinePatchString(diffContentStringArray []string, actualUnSta
 					unStageLinePatchString.WriteString(" \n")
 				}
 				lastLineWasSkipped = false
-			} else if strings.HasPrefix(diffLine, "-") && !strings.HasPrefix(diffLine, "---") {
+			} else if isHunkLine && strings.HasPrefix(diffLine, "-") {
 				// This is a staged deletion. It IS NOT in the Index anymore.
 				// We must discard it entirely or the patch will fail to find the anchor.
 				lastLineWasSkipped = true
@@ -762,8 +776,18 @@ func (gf *GitFiles) GitResolveConflict(filePathName string, resolveType string) 
 			gitArgs = []string{"checkout", "-m", "--", literalPathspec(filePathName)}
 		case CONFLICTACCEPTOURSCHANGES:
 			gitArgs = []string{"checkout", "--ours", "--", literalPathspec(filePathName)}
+			// "D" in the index column means our side deleted the file (DU, DD): accepting ours is removing it
+			if file.IndexState == "D" {
+				gitArgs = []string{"rm", "--quiet", "--", literalPathspec(filePathName)}
+			}
 		case CONFLICTACCEPTTHEIRSCHANGES:
 			gitArgs = []string{"checkout", "--theirs", "--", literalPathspec(filePathName)}
+			// "D" in the worktree column means their side deleted the file (UD, DD): accepting theirs is removing it
+			if file.WorkTree == "D" {
+				gitArgs = []string{"rm", "--quiet", "--", literalPathspec(filePathName)}
+			}
+		default:
+			return
 		}
 		changesDiscardCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 		err := changesDiscardCmdExecutor.Run()
@@ -797,8 +821,9 @@ func (gf *GitFiles) GitDiscardFileLineChange(filePathName string, diffContentStr
 		return
 	}
 	selectedLine := diffContentStringArray[actualDiscardLineIndex]
-	isAddition := strings.HasPrefix(selectedLine, "+") && !strings.HasPrefix(selectedLine, "+++")
-	isDeletion := strings.HasPrefix(selectedLine, "-") && !strings.HasPrefix(selectedLine, "---")
+	isHunkLine := actualDiscardLineIndex > diffHunkStartIndex(diffContentStringArray)
+	isAddition := isHunkLine && strings.HasPrefix(selectedLine, "+")
+	isDeletion := isHunkLine && strings.HasPrefix(selectedLine, "-")
 	if !isAddition && !isDeletion {
 		gf.logging.RegisterNewLog(logging.DISCARD_LINE_CHANGES_OPS, "", logging.WARN, "Selected line is not a modified line", false)
 		return
@@ -868,7 +893,11 @@ func generateDiscardLinePatchString(diffContentStringArray []string, actualDisca
 	var discardLinePatchString strings.Builder
 
 	lastLineWasSkipped := false
+	// header lines (diff, index, ---, +++) only appear before the first hunk; inside a hunk
+	// a "--- x" line is the deletion of "-- x", so classify lines by position, not by prefix
+	hunkStartIndex := diffHunkStartIndex(diffContentStringArray)
 	for index, diffLine := range diffContentStringArray {
+		isHunkLine := index > hunkStartIndex
 		if utf8.RuneCountInString(diffLine) > 0 {
 			// ---------------------------------------------------------
 			// HANDLE SPECIAL MARKERS AND HEADERS
@@ -882,12 +911,12 @@ func generateDiscardLinePatchString(diffContentStringArray []string, actualDisca
 				continue
 			}
 			// Skip "new file mode" and "deleted file mode" headers
-			if strings.HasPrefix(diffLine, "new file mode") || strings.HasPrefix(diffLine, "deleted file mode") {
+			if !isHunkLine && (strings.HasPrefix(diffLine, "new file mode") || strings.HasPrefix(diffLine, "deleted file mode")) {
 				continue
 			}
 			// Transform /dev/null paths for newly added files
 			// For discarding from the worktree, we need --- a/file, not --- /dev/null
-			if strings.HasPrefix(diffLine, "--- /dev/null") {
+			if !isHunkLine && strings.HasPrefix(diffLine, "--- /dev/null") {
 				discardLinePatchString.WriteString("--- ")
 				discardLinePatchString.WriteString(patchHeaderFilePathName("a/", filePathName))
 				discardLinePatchString.WriteString("\n")
@@ -896,7 +925,7 @@ func generateDiscardLinePatchString(diffContentStringArray []string, actualDisca
 			}
 			// Transform /dev/null paths for deleted files
 			// For discarding deletions, we might need +++ b/file instead of +++ /dev/null
-			if strings.HasPrefix(diffLine, "+++ /dev/null") {
+			if !isHunkLine && strings.HasPrefix(diffLine, "+++ /dev/null") {
 				discardLinePatchString.WriteString("+++ ")
 				discardLinePatchString.WriteString(patchHeaderFilePathName("b/", filePathName))
 				discardLinePatchString.WriteString("\n")
@@ -907,12 +936,12 @@ func generateDiscardLinePatchString(diffContentStringArray []string, actualDisca
 			// TARGET LINE: Swap the operator to reverse the change
 			if index == actualDiscardLineIndex {
 				if utf8.RuneCountInString(diffLine) > 1 {
-					if strings.HasPrefix(diffLine, "-") && !strings.HasPrefix(diffLine, "---") {
+					if isHunkLine && strings.HasPrefix(diffLine, "-") {
 						// Undoing a deletion means adding it back
 						discardLinePatchString.WriteString("+")
 						discardLinePatchString.WriteString(diffLine[1:])
 						discardLinePatchString.WriteString("\n")
-					} else if strings.HasPrefix(diffLine, "+") && !strings.HasPrefix(diffLine, "+++") {
+					} else if isHunkLine && strings.HasPrefix(diffLine, "+") {
 						// Undoing an addition means removing it
 						discardLinePatchString.WriteString("-")
 						discardLinePatchString.WriteString(diffLine[1:])
@@ -923,9 +952,9 @@ func generateDiscardLinePatchString(diffContentStringArray []string, actualDisca
 					}
 				} else {
 					// Handle empty lines with just the +/- operator
-					if strings.HasPrefix(diffLine, "-") && !strings.HasPrefix(diffLine, "---") {
+					if isHunkLine && strings.HasPrefix(diffLine, "-") {
 						discardLinePatchString.WriteString("+\n")
-					} else if strings.HasPrefix(diffLine, "+") && !strings.HasPrefix(diffLine, "+++") {
+					} else if isHunkLine && strings.HasPrefix(diffLine, "+") {
 						discardLinePatchString.WriteString("-\n")
 					} else {
 						discardLinePatchString.WriteString(" \n")
@@ -934,7 +963,7 @@ func generateDiscardLinePatchString(diffContentStringArray []string, actualDisca
 				lastLineWasSkipped = false
 			} else {
 				// OTHER LINES in the chunk: We "normalize" them so the patch only targets our line.
-				if strings.HasPrefix(diffLine, "+") && !strings.HasPrefix(diffLine, "+++") {
+				if isHunkLine && strings.HasPrefix(diffLine, "+") {
 					// Convert addition to context: this line is already in the file/index, so
 					// for the patch to apply, it should be treated as existing context.
 					if utf8.RuneCountInString(diffLine) > 1 {
@@ -945,7 +974,7 @@ func generateDiscardLinePatchString(diffContentStringArray []string, actualDisca
 						discardLinePatchString.WriteString(" \n")
 					}
 					lastLineWasSkipped = false
-				} else if strings.HasPrefix(diffLine, "-") && !strings.HasPrefix(diffLine, "---") {
+				} else if isHunkLine && strings.HasPrefix(diffLine, "-") {
 					// Skip deletion: this line is already gone in the file/index, so it
 					// doesn't exist to be used as context or modified.
 					lastLineWasSkipped = true
@@ -964,4 +993,19 @@ func generateDiscardLinePatchString(diffContentStringArray []string, actualDisca
 	}
 
 	return discardLinePatchString.String()
+}
+
+// ------------------------------------
+//
+//	Return the index of the first hunk header ("@@ ...") in a diff, or len(lines) if there is none.
+//	Lines after it are hunk lines (context, additions, deletions, "\ No newline" markers).
+//
+// ------------------------------------
+func diffHunkStartIndex(lines []string) int {
+	for index, line := range lines {
+		if strings.HasPrefix(line, "@@") {
+			return index
+		}
+	}
+	return len(lines)
 }

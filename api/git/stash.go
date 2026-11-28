@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+	"sync"
 
 	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/logging"
@@ -18,6 +19,7 @@ type StashInfo struct {
 
 type GitStash struct {
 	allStash       []StashInfo
+	allStashMu     sync.RWMutex
 	gitProcessLock *GitProcessLock
 	logging        *logging.GittiLogging
 }
@@ -43,6 +45,8 @@ func InitGitStash(gitProcessLock *GitProcessLock, logging *logging.GittiLogging)
 //
 // ------------------------------------
 func (gs *GitStash) AllStash() []StashInfo {
+	gs.allStashMu.RLock()
+	defer gs.allStashMu.RUnlock()
 	copied := make([]StashInfo, len(gs.allStash))
 	copy(copied, gs.allStash)
 	return copied
@@ -79,7 +83,9 @@ func (gs *GitStash) GetLatestStashInfo() {
 		})
 	}
 
+	gs.allStashMu.Lock()
 	gs.allStash = stashInfoArray
+	gs.allStashMu.Unlock()
 }
 
 // ------------------------------------
@@ -99,7 +105,8 @@ func (gs *GitStash) GitStashAll(message string) ([]string, int) {
 	stashAllOutput, stashAllErr := stashAllCmdExecutor.CombinedOutput()
 	gs.logging.RegisterNewLog(logging.STASH_ALL, strings.Join(gitArgs, " "), logging.INFO, "", true)
 
-	var stashAllOutputStringArray []string
+	// parse before the error check so git's reason (e.g. CONFLICT ... stash entry is kept) reaches the result popup
+	stashAllOutputStringArray := processGeneralGitOpsOutputIntoStringArray(stashAllOutput)
 	if stashAllErr != nil {
 		gs.logging.RegisterNewLog(logging.STASH_ALL, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STASH_ALL, stashAllErr.Error()), true)
 		if exitErr, ok := stashAllErr.(*exec.ExitError); ok {
@@ -108,8 +115,6 @@ func (gs *GitStash) GitStashAll(message string) ([]string, int) {
 		}
 		return stashAllOutputStringArray, -1
 	}
-
-	stashAllOutputStringArray = processGeneralGitOpsOutputIntoStringArray(stashAllOutput)
 
 	return stashAllOutputStringArray, 0
 }
@@ -137,7 +142,8 @@ func (gs *GitStash) GitStashFile(filePathName string, message string) ([]string,
 	stashOutput, stashErr := stashCmdExecutor.CombinedOutput()
 	gs.logging.RegisterNewLog(logging.STASH_FILE, strings.Join(gitArgs, " "), logging.INFO, "", true)
 
-	var stashOutputStringArray []string
+	// parse before the error check so git's reason (e.g. CONFLICT ... stash entry is kept) reaches the result popup
+	stashOutputStringArray := processGeneralGitOpsOutputIntoStringArray(stashOutput)
 	if stashErr != nil {
 		gs.logging.RegisterNewLog(logging.STASH_FILE, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STASH_FILE, stashErr.Error()), true)
 		if exitErr, ok := stashErr.(*exec.ExitError); ok {
@@ -146,8 +152,6 @@ func (gs *GitStash) GitStashFile(filePathName string, message string) ([]string,
 		}
 		return stashOutputStringArray, -1
 	}
-
-	stashOutputStringArray = processGeneralGitOpsOutputIntoStringArray(stashOutput)
 
 	return stashOutputStringArray, 0
 }
@@ -169,7 +173,8 @@ func (gs *GitStash) GitStashApply(stashId string) ([]string, int) {
 	stashApplyOutput, stashApplyErr := stashApplyCmdExecutor.CombinedOutput()
 	gs.logging.RegisterNewLog(logging.STASH_APPLY, strings.Join(gitArgs, " "), logging.INFO, "", true)
 
-	var stashApplyOutputStringArray []string
+	// parse before the error check so git's reason (e.g. CONFLICT ... stash entry is kept) reaches the result popup
+	stashApplyOutputStringArray := processGeneralGitOpsOutputIntoStringArray(stashApplyOutput)
 	if stashApplyErr != nil {
 		gs.logging.RegisterNewLog(logging.STASH_APPLY, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STASH_APPLY, stashApplyErr.Error()), true)
 		if exitErr, ok := stashApplyErr.(*exec.ExitError); ok {
@@ -178,7 +183,6 @@ func (gs *GitStash) GitStashApply(stashId string) ([]string, int) {
 		}
 		return stashApplyOutputStringArray, -1
 	}
-	stashApplyOutputStringArray = processGeneralGitOpsOutputIntoStringArray(stashApplyOutput)
 
 	return stashApplyOutputStringArray, 0
 }
@@ -200,7 +204,8 @@ func (gs *GitStash) GitStashPop(stashId string) ([]string, int) {
 	stashPopOutput, stashPopErr := stashPopCmdExecutor.CombinedOutput()
 	gs.logging.RegisterNewLog(logging.STASH_POP, strings.Join(gitArgs, " "), logging.INFO, "", true)
 
-	var stashPopOutputStringArray []string
+	// parse before the error check so git's reason (e.g. CONFLICT ... stash entry is kept) reaches the result popup
+	stashPopOutputStringArray := processGeneralGitOpsOutputIntoStringArray(stashPopOutput)
 	if stashPopErr != nil {
 		gs.logging.RegisterNewLog(logging.STASH_POP, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STASH_POP, stashPopErr.Error()), true)
 		if exitErr, ok := stashPopErr.(*exec.ExitError); ok {
@@ -209,7 +214,6 @@ func (gs *GitStash) GitStashPop(stashId string) ([]string, int) {
 		}
 		return stashPopOutputStringArray, -1
 	}
-	stashPopOutputStringArray = processGeneralGitOpsOutputIntoStringArray(stashPopOutput)
 
 	return stashPopOutputStringArray, 0
 }
@@ -231,7 +235,8 @@ func (gs *GitStash) GitStashDrop(stashId string) ([]string, int) {
 	stashDropOutput, stashDropErr := stashDropCmdExecutor.CombinedOutput()
 	gs.logging.RegisterNewLog(logging.STASH_DROP, strings.Join(gitArgs, " "), logging.INFO, "", true)
 
-	var stashDropOutputStringArray []string
+	// parse before the error check so git's reason (e.g. CONFLICT ... stash entry is kept) reaches the result popup
+	stashDropOutputStringArray := processGeneralGitOpsOutputIntoStringArray(stashDropOutput)
 	if stashDropErr != nil {
 		gs.logging.RegisterNewLog(logging.STASH_DROP, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STASH_DROP, stashDropErr.Error()), true)
 		if exitErr, ok := stashDropErr.(*exec.ExitError); ok {
@@ -240,7 +245,6 @@ func (gs *GitStash) GitStashDrop(stashId string) ([]string, int) {
 		}
 		return stashDropOutputStringArray, -1
 	}
-	stashDropOutputStringArray = processGeneralGitOpsOutputIntoStringArray(stashDropOutput)
 
 	return stashDropOutputStringArray, 0
 }
@@ -260,9 +264,9 @@ func (gs *GitStash) GitStashDetail(ctx context.Context, stashId string) []string
 		return parsedDetail
 	}
 	if isSmall {
-		gitArgs = []string{"stash", "show", "-p", "-u", stashId}
+		gitArgs = []string{"-c", "core.quotePath=false", "stash", "show", "-p", "-u", stashId}
 	} else {
-		gitArgs = []string{"stash", "show", "-u", stashId}
+		gitArgs = []string{"-c", "core.quotePath=false", "stash", "show", "-u", stashId}
 	}
 
 	detailCmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
@@ -308,7 +312,13 @@ func (gs *GitStash) isStashSmall(ctx context.Context, stashId string) (bool, err
 		return false, err
 	}
 
+	// on an early return git may still be blocked writing to the pipe nobody reads,
+	// so stop it before reaping or Wait would hang until the context times out
+	readToEnd := false
 	defer func() {
+		if !readToEnd && showCmdExecutor.Process != nil {
+			showCmdExecutor.Process.Kill()
+		}
 		showCmdExecutor.Wait()
 	}()
 
@@ -332,5 +342,6 @@ func (gs *GitStash) isStashSmall(ctx context.Context, stashId string) (bool, err
 		return false, err
 	}
 
+	readToEnd = true
 	return true, nil
 }

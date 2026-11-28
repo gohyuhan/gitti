@@ -33,9 +33,11 @@ func GitCherryPickService(m *types.GittiModel, cherryPickedCommitLogs map[string
 			cherryPickedCommitHashes = append(cherryPickedCommitHashes, commitLog.Hash)
 		}
 
-		m.GitOperations.GitCommitLog.GitCherryPick(cherryPickedCommitHashes)
-		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
-			Event: constant.REINIT_CHERRY_PICKED_COMMIT_INFO_EVENT,
+		// keep the selection when the cherry-pick could not start (another git operation was running)
+		if m.GitOperations.GitCommitLog.GitCherryPick(cherryPickedCommitHashes) {
+			m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
+				Event: constant.REINIT_CHERRY_PICKED_COMMIT_INFO_EVENT,
+			}
 		}
 	}()
 

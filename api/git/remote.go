@@ -137,6 +137,8 @@ func (gr *GitRemote) GitAddRemote(ctx context.Context, originName string, url st
 		gr.gitProcessLock.ReleaseGitOpsLock()
 	}()
 
+	// the value comes from a text input; validate and store the same trimmed url
+	url = strings.TrimSpace(url)
 	if !isValidGitRemoteURL(url) {
 		errMsg := "Invalid remote URL format"
 		if i18n.LANGUAGEMAPPING != nil {
@@ -195,6 +197,7 @@ func (gr *GitRemote) GitRemoveRemote(remoteName string) {
 //		Related to set remote as tracking upStream for current branch
 //	   * currently we always assume the local branch and remote branch will be the same identical name
 //	     so it will be something like git branch --set-upstream-to=origin/<main> <main>
+//	   * when <remote>/<branch> does not exist yet, branch.<branch>.remote/merge are set directly
 //
 // ------------------------------------
 func (gr *GitRemote) GitSetRemoteAsTrackingUpstream(remoteName string, branchName string) {
@@ -206,14 +209,42 @@ func (gr *GitRemote) GitSetRemoteAsTrackingUpstream(remoteName string, branchNam
 		gr.gitProcessLock.ReleaseGitOpsLock()
 	}()
 
-	upstream := fmt.Sprintf("--set-upstream-to=%s/%s", remoteName, branchName)
-	gitArgs := []string{"branch", upstream, branchName}
-	cmd := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
+	// --set-upstream-to needs the remote branch to exist; for a branch not pushed yet, write the
+	// same tracking config `git push -u` would, so the next push goes to <remote>/<branch>
+	// only a real local branch can track an upstream: with a detached HEAD the caller passes
+	// git's "(HEAD detached at ...)" text, which must not end up as a [branch] section in the config
+	localBranchRef := "refs/heads/" + branchName
+	localBranchExists := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", localBranchRef}, false).Run() == nil
+	if !localBranchExists {
+		headOutput, headErr := executor.GittiCmdExecutor.RunGitCmd([]string{"symbolic-ref", "-q", "HEAD"}, false).Output()
+		localBranchExists = headErr == nil && strings.TrimSpace(string(headOutput)) == localBranchRef // unborn branch
+	}
+	if !localBranchExists {
+		gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, "", logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, i18n.LANGUAGEMAPPING.SetUpstreamRequiresLocalBranch), true)
+		return
+	}
 
-	err := cmd.Run()
-	if err != nil {
-		gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, err.Error()), true)
+	remoteBranchRef := fmt.Sprintf("refs/remotes/%s/%s", remoteName, branchName)
+	remoteBranchExists := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", remoteBranchRef}, false).Run() == nil
+
+	var gitArgsList [][]string
+	if remoteBranchExists {
+		gitArgsList = [][]string{{"branch", fmt.Sprintf("--set-upstream-to=%s/%s", remoteName, branchName), branchName}}
+	} else {
+		// merge first: if it fails (e.g. several merge values) no half-written remote is left behind
+		gitArgsList = [][]string{
+			{"config", fmt.Sprintf("branch.%s.merge", branchName), "refs/heads/" + branchName},
+			{"config", fmt.Sprintf("branch.%s.remote", branchName), remoteName},
+		}
+	}
+
+	for _, gitArgs := range gitArgsList {
+		gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
+		output, err := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false).CombinedOutput()
+		if err != nil {
+			gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s %s", logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, err.Error(), strings.TrimSpace(string(output))), true)
+			return
+		}
 	}
 }
 
@@ -255,6 +286,8 @@ func (gr *GitRemote) GitChangeRemoteUrl(remoteName string, newRemoteUrl string) 
 		gr.gitProcessLock.ReleaseGitOpsLock()
 	}()
 
+	// the value comes from a text input; validate and store the same trimmed url
+	newRemoteUrl = strings.TrimSpace(newRemoteUrl)
 	if !isValidGitRemoteURL(newRemoteUrl) {
 		errMsg := "Invalid remote URL format"
 		if i18n.LANGUAGEMAPPING != nil {
@@ -301,39 +334,48 @@ func (gr *GitRemote) CheckRemoteExist(passiveRunning bool) bool {
 	var fetchRemoteStruct []GitRemoteInfo
 	var pushRemoteStruct []GitRemoteInfo
 
-	uniqueRemoteMap := make(map[string]GitRemoteInfo)
+	// keep git's order (sorted by remote name) so the list does not jump around between refreshes
+	var uniqueRemotes []GitRemoteInfo
+	uniqueRemoteIndex := make(map[string]int)
 
 	for remote := range remotes {
-		remoteLinePart := strings.Fields(remote)
-		if len(remoteLinePart) < 3 {
+		// each line is "<name>\t<url> (fetch|push)"; the url may contain spaces
+		remoteName, urlAndType, found := strings.Cut(remote, "\t")
+		if !found {
 			continue
 		}
+		separatorIndex := strings.LastIndex(urlAndType, " ")
+		if separatorIndex < 0 {
+			continue
+		}
+		remoteUrl := urlAndType[:separatorIndex]
+		typePart := strings.TrimSpace(urlAndType[separatorIndex+1:])
 
-		// check if the remote unique combination (remote name + url) already exist in the map
+		// check if the remote unique combination (remote name + url) already exist
 		// if not create one
-		key := fmt.Sprintf("%s-%s", remoteLinePart[0], remoteLinePart[1])
-		r, ok := uniqueRemoteMap[key]
+		key := remoteName + "\x00" + remoteUrl
+		index, ok := uniqueRemoteIndex[key]
 		if !ok {
-			r = GitRemoteInfo{
-				Name:  remoteLinePart[0],
-				Url:   remoteLinePart[1],
+			index = len(uniqueRemotes)
+			uniqueRemoteIndex[key] = index
+			uniqueRemotes = append(uniqueRemotes, GitRemoteInfo{
+				Name:  remoteName,
+				Url:   remoteUrl,
 				Fetch: false,
 				Push:  false,
-			}
+			})
 		}
 
 		// check if the remote is fetch or push and update the info
-		typePart := strings.TrimSpace(remoteLinePart[2])
 		if typePart == "(fetch)" {
-			r.Fetch = true
+			uniqueRemotes[index].Fetch = true
 		}
 		if typePart == "(push)" {
-			r.Push = true
+			uniqueRemotes[index].Push = true
 		}
-		uniqueRemoteMap[key] = r
 	}
 
-	for _, r := range uniqueRemoteMap {
+	for _, r := range uniqueRemotes {
 		remoteStruct = append(remoteStruct, r)
 		if r.Fetch {
 			fetchRemoteStruct = append(fetchRemoteStruct, r)

@@ -49,6 +49,10 @@ func handleNonTypingeKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 						return m, nil
 					}
 					branchItem := selectedBranch.(branch.GitBranchItem)
+					// a detached HEAD is not a branch, so there is nothing to rename
+					if branchItem.IsDetached {
+						return m, nil
+					}
 					branchPopUp.InitRenameBranchPopUpModel(m, branchItem.BranchName)
 					m.PopUpType = constant.CreateNewBranchPopUp
 					m.ShowPopUp.Store(true)

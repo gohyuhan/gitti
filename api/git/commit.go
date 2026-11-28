@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"os/exec"
 	"strings"
 	"sync"
@@ -100,15 +101,15 @@ func (gc *GitCommit) GitCommit(ctx context.Context, message, description string,
 	commitCmd := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 
 	// Combine stderr into stdout
-	stdout, err := commitCmd.StdoutPipe()
+	stdout, err := streamedCmdPipe(commitCmd)
 	if err != nil {
 		gc.logging.RegisterNewLog(logging.COMMIT_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
 	}
-	commitCmd.Stderr = commitCmd.Stdout
 
 	// Start the process
 	if err := commitCmd.Start(); err != nil {
+		stdout.Close()
 		gc.logging.RegisterNewLog(logging.COMMIT_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -121,7 +122,8 @@ func (gc *GitCommit) GitCommit(ctx context.Context, message, description string,
 	go func() {
 		defer wg.Done()
 		scanner := bufio.NewScanner(stdout)
-		scanner.Split(splitOnCarriageReturnOrNewline)
+		scanner.Buffer(make([]byte, 0, 64*1024), 2*MAX_STREAMED_LINE_LENGTH)
+		scanner.Split(limitTokenLength(splitOnCarriageReturnOrNewline, MAX_STREAMED_LINE_LENGTH))
 		cursorIndex := 0
 		lastSent := time.Time{}
 		for scanner.Scan() {
@@ -151,6 +153,8 @@ func (gc *GitCommit) GitCommit(ctx context.Context, message, description string,
 				}
 			}
 		}
+		// keep reading if the scanner stopped early (e.g. a read error) so git never blocks
+		io.Copy(io.Discard, stdout)
 		// trigger an update once it ends
 		if isAmendCommit {
 			gc.updateChannel <- GIT_AMEND_COMMIT_OUTPUT_UPDATE
@@ -159,8 +163,7 @@ func (gc *GitCommit) GitCommit(ctx context.Context, message, description string,
 		}
 	}()
 
-	waitErr := commitCmd.Wait()
-	wg.Wait()
+	waitErr := waitForStreamedCmd(ctx, commitCmd, &wg, stdout)
 
 	if ctx.Err() != nil {
 		gc.logging.RegisterNewLog(logging.COMMIT_OPS, strings.Join(gitArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]", logging.COMMIT_OPS), true)
@@ -215,7 +218,8 @@ func (gc *GitCommit) GitCommitWithSigning(message, description string, isAmendCo
 //
 // ------------------------------------
 func (gc *GitCommit) GetLatestCommitMsgAndDesc() LatestCommitMsgAndDesc {
-	gitArgs := []string{"log", "-1", "--pretty=format:%s%n%b", "HEAD"}
+	// %B is the raw message; %s would fold a multi-line first paragraph into one line
+	gitArgs := []string{"log", "-1", "--pretty=format:%B", "HEAD"}
 	latestCommitCmd := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	commitMsgAndDesc, cmdErr := latestCommitCmd.Output()
 	gc.logging.RegisterNewLog(logging.GET_LATEST_COMMIT_MSG_AND_DESC_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
@@ -224,11 +228,13 @@ func (gc *GitCommit) GetLatestCommitMsgAndDesc() LatestCommitMsgAndDesc {
 		return LatestCommitMsgAndDesc{}
 	}
 
-	parsed := strings.SplitN(string(commitMsgAndDesc), "\n", 2)
+	// the message input is a single line, so the first line is the title and everything
+	// after it (minus the blank separator line) is the description
+	parsed := strings.SplitN(strings.TrimRight(string(commitMsgAndDesc), "\n"), "\n", 2)
 	title := parsed[0]
 	description := ""
 	if len(parsed) > 1 {
-		description = parsed[1]
+		description = strings.TrimLeft(parsed[1], "\n")
 	}
 
 	return LatestCommitMsgAndDesc{
@@ -277,15 +283,15 @@ func (gc *GitCommit) GitPush(ctx context.Context, originName string, pushType st
 	cmd := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 
 	// Combine stderr into stdout
-	stdout, err := cmd.StdoutPipe()
+	stdout, err := streamedCmdPipe(cmd)
 	if err != nil {
 		gc.logging.RegisterNewLog(logging.GIT_PUSH_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
 	}
-	cmd.Stderr = cmd.Stdout
 
 	// Start the process
 	if err := cmd.Start(); err != nil {
+		stdout.Close()
 		gc.logging.RegisterNewLog(logging.GIT_PUSH_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -298,7 +304,8 @@ func (gc *GitCommit) GitPush(ctx context.Context, originName string, pushType st
 	go func() {
 		defer wg.Done()
 		scanner := bufio.NewScanner(stdout)
-		scanner.Split(splitOnCarriageReturnOrNewline)
+		scanner.Buffer(make([]byte, 0, 64*1024), 2*MAX_STREAMED_LINE_LENGTH)
+		scanner.Split(limitTokenLength(splitOnCarriageReturnOrNewline, MAX_STREAMED_LINE_LENGTH))
 		cursorIndex := 0
 		lastSent := time.Time{}
 		for scanner.Scan() {
@@ -320,12 +327,13 @@ func (gc *GitCommit) GitPush(ctx context.Context, originName string, pushType st
 				}
 			}
 		}
+		// keep reading if the scanner stopped early (e.g. a read error) so git never blocks
+		io.Copy(io.Discard, stdout)
 		// trigger an update once it ends
 		gc.updateChannel <- GIT_REMOTE_PUSH_OUTPUT_UPDATE
 	}()
 
-	waitErr := cmd.Wait()
-	wg.Wait()
+	waitErr := waitForStreamedCmd(ctx, cmd, &wg, stdout)
 
 	if ctx.Err() != nil {
 		gc.logging.RegisterNewLog(logging.GIT_PUSH_OPS, strings.Join(gitArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]", logging.GIT_PUSH_OPS), true)

@@ -5,9 +5,11 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/gohyuhan/gitti/executor"
@@ -34,11 +36,12 @@ type CommitLog struct {
 }
 
 type GitCommitLog struct {
-	gitCommitLogOutput []CommitLog
-	updateChannel      chan string
-	maxCommitLogCount  string
-	gitProcessLock     *GitProcessLock
-	logging            *logging.GittiLogging
+	gitCommitLogOutput   []CommitLog
+	gitCommitLogOutputMu sync.RWMutex
+	updateChannel        chan string
+	maxCommitLogCount    string
+	gitProcessLock       *GitProcessLock
+	logging              *logging.GittiLogging
 }
 
 type CommitHashParentInfo struct {
@@ -76,6 +79,8 @@ func InitGitCommitLog(updateChannel chan string, gitProcessLock *GitProcessLock,
 //
 // ------------------------------------
 func (gCL *GitCommitLog) GitCommitLogOutput() []CommitLog {
+	gCL.gitCommitLogOutputMu.RLock()
+	defer gCL.gitCommitLogOutputMu.RUnlock()
 	copied := make([]CommitLog, len(gCL.gitCommitLogOutput))
 	copy(copied, gCL.gitCommitLogOutput)
 	return copied
@@ -112,6 +117,7 @@ func (gCL *GitCommitLog) GetCommitLogs() {
 	}
 
 	scanner := bufio.NewScanner(stdout)
+	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 	renderer := NewGraphRenderer()
 	gitCommitLogOutput := make([]CommitLog, 0)
 	// 2. Process Commits
@@ -140,8 +146,17 @@ func (gCL *GitCommitLog) GetCommitLogs() {
 		cL.ColorID = colorID
 		gitCommitLogOutput = append(gitCommitLogOutput, cL)
 	}
+	// drain whatever the scanner left (e.g. on a scan error) so git can exit, then reap it
+	io.Copy(io.Discard, stdout)
+	// an unborn branch (new repo or orphan) has no log, git exits 128 there on every refresh;
+	// any other failure (e.g. a corrupt HEAD) is still logged
+	if waitErr := cmd.Wait(); waitErr != nil && !isCurrentBranchUnborn() {
+		gCL.logging.RegisterNewLog(logging.COMMIT_LOG_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.COMMIT_LOG_OPS, waitErr.Error()), false)
+	}
 
+	gCL.gitCommitLogOutputMu.Lock()
 	gCL.gitCommitLogOutput = gitCommitLogOutput
+	gCL.gitCommitLogOutputMu.Unlock()
 }
 
 // ------------------------------------
@@ -458,7 +473,8 @@ func (g *GraphRenderer) RenderCommit(cL CommitLog) ([]Cell, int) {
 //
 // ------------------------------------
 func (gCL *GitCommitLog) GitCommitLogDetail(ctx context.Context, commitHash string) []string {
-	gitArgs := []string{"show", commitHash, "--stat", "-p"}
+	// core.quotePath=false: show non-ASCII paths as-is, like the files panel (display only)
+	gitArgs := []string{"-c", "core.quotePath=false", "show", commitHash, "--root", "--stat", "-p"}
 
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 	gitOutput, err := cmdExecutor.Output()
@@ -482,17 +498,24 @@ func (gCL *GitCommitLog) GitCommitLogDetail(ctx context.Context, commitHash stri
 // # Commit cherry pick
 //
 // ------------------------------------
-func (gCL *GitCommitLog) GitCherryPick(cherryPickedCommitHashes []string) {
+// GitCherryPick reports false when it did not run because another git operation holds the lock
+func (gCL *GitCommitLog) GitCherryPick(cherryPickedCommitHashes []string) bool {
+	if !gCL.gitProcessLock.CanProceedWithGitOps() {
+		return false
+	}
+	defer gCL.gitProcessLock.ReleaseGitOpsLock()
+
 	topoOrderedCherryPickedCommitHashes := gCL.topoOrderCherryPickedCommit(cherryPickedCommitHashes)
 	gitArgs := []string{"cherry-pick"}
 	gitArgs = append(gitArgs, topoOrderedCherryPickedCommitHashes...)
 
 	cherryPickCmdExec := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	err := cherryPickCmdExec.Run()
+	output, err := cherryPickCmdExec.CombinedOutput()
 	gCL.logging.RegisterNewLog(logging.CHERRY_PICK_COMMIT_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
 	if err != nil {
-		gCL.logging.RegisterNewLog(logging.CHERRY_PICK_COMMIT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.CHERRY_PICK_COMMIT_OPS, err.Error()), true)
+		gCL.logging.RegisterNewLog(logging.CHERRY_PICK_COMMIT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s %s", logging.CHERRY_PICK_COMMIT_OPS, err.Error(), strings.TrimSpace(string(output))), true)
 	}
+	return true
 }
 
 // ------------------------------------
@@ -513,25 +536,76 @@ func (gCL *GitCommitLog) GitCherryPickWithSigning(cherryPickedCommitHashes []str
 //	Topologically order selected cherry-pick commits to reduce conflict risk for related commits;
 //	unrelated commits remain in user-selected sequence
 //
+//	* an ancestor is always picked before its descendants; `rev-list --no-walk` cannot do this,
+//	  it sorts by commit date and ignores --topo-order
+//	* ancestry comes from a single `rev-list --parents` walk down to the selection's merge base,
+//	  tracked as a bitmask of selected ancestors per commit, so ordering costs two git processes
+//	* among commits that do not depend on each other the user's order is kept
+//
 // ------------------------------------
 func (gCL *GitCommitLog) topoOrderCherryPickedCommit(cherryPickedCommitHashes []string) []string {
-	// if the cherry picked commit hash is less than 1, we don't have to even order it
-	if len(cherryPickedCommitHashes) <= 1 {
+	// if the cherry picked commit hash is less than 1, we don't have to even order it;
+	// the ancestry bitmask holds one bit per selected commit
+	if len(cherryPickedCommitHashes) <= 1 || len(cherryPickedCommitHashes) > MAX_TOPO_ORDER_CHERRY_PICK_COMMITS {
 		return cherryPickedCommitHashes
 	}
 
-	var topoOrderedCherryPickedCommitHashes []string
-	gitArgs := []string{"rev-list", "--topo-order", "--reverse", "--no-walk"}
-	gitArgs = append(gitArgs, cherryPickedCommitHashes...)
+	selectedBit := make(map[string]uint64, len(cherryPickedCommitHashes))
+	for index, hash := range cherryPickedCommitHashes {
+		selectedBit[hash] = 1 << uint(index)
+	}
 
-	topoOrderCherryPickedCommitHashesCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	topoOrderCherryPiCkedCommitHashesOutput, topoOrderCherryPiCkedCommitHashesErr := topoOrderCherryPickedCommitHashesCmdExecutor.Output()
-	if topoOrderCherryPiCkedCommitHashesErr != nil {
+	// bound the walk by the merge base; unrelated histories have none and are walked fully
+	mergeBaseArgs := append([]string{"merge-base", "--octopus"}, cherryPickedCommitHashes...)
+	mergeBaseOutput, _ := executor.GittiCmdExecutor.RunGitCmd(mergeBaseArgs, false).Output()
+	mergeBase := strings.TrimSpace(string(mergeBaseOutput))
+
+	revListArgs := append([]string{"rev-list", "--topo-order", "--reverse", "--parents"}, cherryPickedCommitHashes...)
+	if mergeBase != "" {
+		revListArgs = append(revListArgs, "--not", mergeBase)
+	}
+	revListArgs = append(revListArgs, "--")
+	revListOutput, revListErr := executor.GittiCmdExecutor.RunGitCmd(revListArgs, false).Output()
+	if revListErr != nil {
 		// will default to current cherry picked commit hashes sequencees by user
 		return cherryPickedCommitHashes
 	}
 
-	topoOrderedCherryPickedCommitHashes = processGeneralGitOpsOutputIntoStringArray(topoOrderCherryPiCkedCommitHashesOutput)
+	// parents come before children, so each commit's mask is complete when its children read it;
+	// a parent outside the walk (the merge base) only counts when it is itself selected
+	selectedAncestors := make(map[string]uint64)
+	for _, line := range strings.Split(strings.TrimSpace(string(revListOutput)), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 {
+			continue
+		}
+		var mask uint64
+		for _, parent := range fields[1:] {
+			mask |= selectedAncestors[parent] | selectedBit[parent]
+		}
+		selectedAncestors[fields[0]] = mask
+	}
+
+	remainingBits := uint64(0)
+	for _, bit := range selectedBit {
+		remainingBits |= bit
+	}
+	remaining := slices.Clone(cherryPickedCommitHashes)
+	topoOrderedCherryPickedCommitHashes := make([]string, 0, len(remaining))
+	for len(remaining) > 0 {
+		// pick the first commit (in user order) that has no other remaining commit as its ancestor
+		pickIndex := 0
+		for candidateIndex, candidate := range remaining {
+			if selectedAncestors[candidate]&remainingBits&^selectedBit[candidate] == 0 {
+				pickIndex = candidateIndex
+				break
+			}
+		}
+		picked := remaining[pickIndex]
+		topoOrderedCherryPickedCommitHashes = append(topoOrderedCherryPickedCommitHashes, picked)
+		remainingBits &^= selectedBit[picked]
+		remaining = slices.Delete(remaining, pickIndex, pickIndex+1)
+	}
 
 	return topoOrderedCherryPickedCommitHashes
 }
@@ -553,6 +627,11 @@ func (gCL *GitCommitLog) WriteCommitGraph() {
 //
 // ------------------------------------
 func (gCL *GitCommitLog) GitRevertCommit(commitHash string, parentOrder int) {
+	if !gCL.gitProcessLock.CanProceedWithGitOps() {
+		return
+	}
+	defer gCL.gitProcessLock.ReleaseGitOpsLock()
+
 	// parentOrder is only need when reverting a merge commit, other commit reverting only require the hash commit
 	var gitArgs []string
 	if parentOrder > 0 {
@@ -579,7 +658,7 @@ func (gCL *GitCommitLog) GitRevertCommit(commitHash string, parentOrder int) {
 func (gCL *GitCommitLog) GetCommitHashParentInfo(commitHash string) []CommitHashParentInfo {
 	parentTarget := commitHash + "^@"
 
-	gitArgs := []string{"show", "-s", "--format=%H||%s", parentTarget}
+	gitArgs := []string{"show", "-s", "--format=%H%x00%s", parentTarget}
 	commitHashParentInfoCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	output, err := commitHashParentInfoCmdExecutor.Output()
 	if err != nil {
@@ -590,7 +669,10 @@ func (gCL *GitCommitLog) GetCommitHashParentInfo(commitHash string) []CommitHash
 
 	var parentCommitInfoArray []CommitHashParentInfo
 	for index := range parsedCommitHashParentInfo {
-		parentCommitInfo := strings.Split(parsedCommitHashParentInfo[index], "||")
+		parentCommitInfo := strings.SplitN(parsedCommitHashParentInfo[index], "\x00", 2)
+		if len(parentCommitInfo) < 2 {
+			continue
+		}
 		commitHashParentInfo := CommitHashParentInfo{
 			ParentCommitHash:    parentCommitInfo[0],
 			ParentCommitMessage: parentCommitInfo[1],
@@ -625,7 +707,12 @@ func (gCL *GitCommitLog) GitRevertCommitWithSigning(commitHash string, parentOrd
 //
 // ------------------------------------
 func (gCL *GitCommitLog) GetCommitTouchedFiles(ctx context.Context, commitHash string) []CommitTouchedFile {
-	gitArgs := []string{"diff-tree", "--no-commit-id", "--name-status", "-r", "-M", "--root", "-z", commitHash}
+	// show -m --first-parent lists a merge commit's changes against its first parent
+	// (diff-tree prints nothing for a merge, and with -m it lists the diff against every parent);
+	// a root commit lists all its files
+	// --root: list a root commit's files even with log.showRoot=false;
+	// log.diffMerges=first-parent keeps -m on the first parent when the user configured another mode
+	gitArgs := []string{"-c", "log.diffMerges=first-parent", "show", "--no-color", "--format=", "--name-status", "-M", "-m", "--first-parent", "--root", "-z", commitHash}
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
 	output, err := cmdExecutor.Output()
 	if err != nil {
@@ -674,8 +761,13 @@ func (gCL *GitCommitLog) GetCommitTouchedFiles(ctx context.Context, commitHash s
 //	Get diff of a single file in a commit
 //
 // ------------------------------------
-func (gCL *GitCommitLog) GetCommitFileDiff(ctx context.Context, commitHash, filePath string) []string {
-	gitArgs := []string{"show", commitHash, "--stat", "-p", "--", literalPathspec(filePath)}
+func (gCL *GitCommitLog) GetCommitFileDiff(ctx context.Context, commitHash, filePath, oldFilePath string) []string {
+	// -m --first-parent: a merge commit is shown against its first parent, matching GetCommitTouchedFiles;
+	// for a rename both paths are given so -M can pair them instead of showing a whole new file
+	gitArgs := []string{"-c", "core.quotePath=false", "-c", "log.diffMerges=first-parent", "show", commitHash, "-m", "--first-parent", "--root", "-M", "--stat", "-p", "--", literalPathspec(filePath)}
+	if oldFilePath != "" {
+		gitArgs = append(gitArgs, literalPathspec(oldFilePath))
+	}
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 	gitOutput, err := cmdExecutor.Output()
 	if err != nil {

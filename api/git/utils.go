@@ -3,14 +3,20 @@ package git
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/i18n"
@@ -35,14 +41,36 @@ func processGeneralGitOpsOutputIntoStringArray(dirtyGitOutput []byte) []string {
 
 // ------------------------------------
 //
+//	Like processGeneralGitOpsOutputIntoStringArray, for git operation output shown in a popup:
+//	progress updates such as "Rebasing (1/3)\rRebasing (2/3)\r..." are collapsed to what a
+//	terminal would show (the text after the last carriage return), since a raw "\r" moves the
+//	cursor and breaks the popup layout. Not for diffs, whose lines must stay byte-exact.
+//
+// ------------------------------------
+func processGitOpsOutputForDisplay(dirtyGitOutput []byte) []string {
+	lines := processGeneralGitOpsOutputIntoStringArray(dirtyGitOutput)
+	displayLines := make([]string, 0, len(lines))
+	for _, line := range lines {
+		// git pairs "\r" progress with "\x1b[K" (erase to end of line); neither belongs in a popup
+		line = strings.ReplaceAll(strings.TrimRight(line, "\r"), "\x1b[K", "")
+		if lastCarriageReturn := strings.LastIndex(line, "\r"); lastCarriageReturn >= 0 {
+			line = line[lastCarriageReturn+1:]
+		}
+		displayLines = append(displayLines, line)
+	}
+	return displayLines
+}
+
+// ------------------------------------
+//
 //	Parse raw bytes into a clean string array, split on the given seperator, returning empty slice when there is no content
 //
 // ------------------------------------
 func processOutputIntoStringArrayWithCustomSeperator(dirtyGitOutput []byte, seperator string) []string {
 	var cleanedStringArray []string
-	// Trim NUL alongside whitespace so NUL-delimited (-z) output does not leave a
-	// trailing empty record/field from the final separator
-	cleanedStringArray = strings.Split(strings.Trim(string(dirtyGitOutput), " \t\r\n\x00"), seperator)
+	// Trim only NUL so NUL-delimited (-z) output does not leave a trailing empty record/field
+	// from the final separator; whitespace is kept because -z paths may start or end with a space
+	cleanedStringArray = strings.Split(strings.Trim(string(dirtyGitOutput), "\x00"), seperator)
 
 	if len(cleanedStringArray) == 1 && cleanedStringArray[0] == "" {
 		return []string{}
@@ -89,7 +117,8 @@ func handleProgressOutputStream(cursorIndex int, scanner *bufio.Scanner, outputA
 	// we should replace the latest line in the array or append because this is a new line
 	line := scanner.Text()
 	isReplaceLine := strings.HasSuffix(line, "\r")
-	lineContent := strings.TrimRight(line, "\r")
+	// git pairs "\r" progress with "\x1b[K" (erase to end of line); it does not belong in a popup
+	lineContent := strings.ReplaceAll(strings.TrimRight(line, "\r"), "\x1b[K", "")
 
 	// if the cursor is larger or equal then the output array, append into the output outputArray
 	// if not replace the latest itme in the array
@@ -114,15 +143,39 @@ func handleProgressOutputStream(cursorIndex int, scanner *bufio.Scanner, outputA
 //
 // ------------------------------------
 func isValidGitRemoteURL(remote string) bool {
-	// Check HTTPS style
-	if strings.HasPrefix(remote, "https://") || strings.HasPrefix(remote, "http://") {
-		_, err := url.ParseRequestURI(remote)
-		return err == nil
+	// callers pass the trimmed value they store; surrounding whitespace is never valid
+	if remote == "" || remote != strings.TrimSpace(remote) {
+		return false
+	}
+	// a leading "-" would be read as an option, and ext::/fd:: run commands or use raw fds
+	lowerRemote := strings.ToLower(remote)
+	if strings.HasPrefix(remote, "-") || strings.HasPrefix(lowerRemote, "ext::") || strings.HasPrefix(lowerRemote, "fd::") {
+		return false
 	}
 
-	// Check SSH style (e.g. git@github.com:user/repo.git)
-	sshPattern := `^[\w.-]+@[\w.-]+:[\w./-]+(\.git)?$`
-	matched, _ := regexp.MatchString(sshPattern, remote)
+	// URL style: https://, http://, ssh://, git://, file://, or any <transport>://
+	if scheme, rest, found := strings.Cut(remote, "://"); found {
+		if !regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*$`).MatchString(scheme) || rest == "" {
+			return false
+		}
+		parsedURL, err := url.Parse(remote)
+		if err != nil {
+			return false
+		}
+		// file:///path has no host; every network transport needs one
+		return strings.EqualFold(scheme, "file") || parsedURL.Host != ""
+	}
+
+	// local path: /srv/repo.git, ./repo, ../repo, ~/repo, C:\repo or C:/repo
+	if strings.HasPrefix(remote, "/") || strings.HasPrefix(remote, "./") || strings.HasPrefix(remote, "../") ||
+		strings.HasPrefix(remote, "~") || strings.HasPrefix(remote, `.\`) || strings.HasPrefix(remote, `..\`) ||
+		regexp.MustCompile(`^[A-Za-z]:[\\/]`).MatchString(remote) {
+		return true
+	}
+
+	// scp-like SSH style: [user@]host:path (e.g. git@github.com:user/repo.git, host:repo, git@host:~user/repo)
+	scpPattern := `^([^@/:\s]+@)?[^@/:\s]+:[^\s].*$`
+	matched, _ := regexp.MatchString(scpPattern, remote)
 	return matched
 }
 
@@ -233,7 +286,7 @@ func isFilesInConflictState(indexState string, workTree string) bool {
 func gitFetch(gittiLogger *logging.GittiLogging, userTriggered bool) {
 	gitArgs := []string{"fetch", "--prune"}
 	if userTriggered {
-		gittiLogger.RegisterNewLog(logging.FETCH_OPS, strings.Join(gitArgs, ""), logging.INFO, "", true)
+		gittiLogger.RegisterNewLog(logging.FETCH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
 	}
 	fetchCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	err := fetchCmdExecutor.Run()
@@ -320,4 +373,181 @@ func getSubmoduleWorktreePath(configPath string) (string, error) {
 		return "", err
 	}
 	return "", fmt.Errorf("worktree path not found in config: %s", configPath)
+}
+
+// ------------------------------------
+//
+//	Combined stdout/stderr of a streamed git command, read by a reader goroutine.
+//	git writes to an OS pipe owned here; a relay copies it to the reader. When the reader is
+//	detached (grace period over or cancel), the relay keeps draining the OS pipe until EOF
+//	instead of closing it, so a background process started by a hook (e.g. `indexer &`) can
+//	keep writing without being killed by SIGPIPE, while gitti stops waiting for it.
+//
+// ------------------------------------
+type streamedOutput struct {
+	osReader   *os.File
+	osWriter   *os.File
+	pipeReader *io.PipeReader
+	pipeWriter *io.PipeWriter
+	detached   atomic.Bool
+}
+
+// ------------------------------------
+//
+//	Wire a streamedOutput to cmd's stdout and stderr and start its relay.
+//	The caller closes it if cmd.Start fails, otherwise waitForStreamedCmd finishes it.
+//
+// ------------------------------------
+func streamedCmdPipe(cmd *exec.Cmd) (*streamedOutput, error) {
+	osReader, osWriter, err := os.Pipe()
+	if err != nil {
+		return nil, err
+	}
+	pipeReader, pipeWriter := io.Pipe()
+	stream := &streamedOutput{osReader: osReader, osWriter: osWriter, pipeReader: pipeReader, pipeWriter: pipeWriter}
+	cmd.Stdout = osWriter
+	cmd.Stderr = osWriter
+
+	go func() {
+		buffer := make([]byte, 32*1024)
+		for {
+			n, readErr := stream.osReader.Read(buffer)
+			if n > 0 && !stream.detached.Load() {
+				if _, writeErr := stream.pipeWriter.Write(buffer[:n]); writeErr != nil {
+					// the reader was detached while this write was pending; drain from now on
+					stream.detached.Store(true)
+				}
+			}
+			if readErr != nil {
+				break
+			}
+		}
+		stream.osReader.Close()
+		stream.pipeWriter.Close()
+	}()
+	return stream, nil
+}
+
+// Read returns the command output relayed so far, EOF once git (and anything holding the pipe) closed it or the reader was detached
+func (stream *streamedOutput) Read(p []byte) (int, error) {
+	return stream.pipeReader.Read(p)
+}
+
+// Close releases the pipe of a command that never started
+func (stream *streamedOutput) Close() error {
+	stream.osWriter.Close()
+	stream.detach()
+	return nil
+}
+
+// detach ends the reader's stream with EOF while the relay keeps draining the OS pipe
+func (stream *streamedOutput) detach() {
+	stream.detached.Store(true)
+	stream.pipeWriter.Close()
+}
+
+// ------------------------------------
+//
+//	Wait for a command started with streamedCmdPipe whose reader goroutine is tracked by wg.
+//	git is reaped first, then our copy of the write end is closed so the reader gets EOF once
+//	everything git wrote was relayed. If a hook's background process still holds the pipe,
+//	the reader only gets a short grace period (or until cancel) before it is detached.
+//
+// ------------------------------------
+func waitForStreamedCmd(ctx context.Context, cmd *exec.Cmd, wg *sync.WaitGroup, stream *streamedOutput) error {
+	waitErr := cmd.Wait()
+	stream.osWriter.Close()
+
+	readerDone := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(readerDone)
+	}()
+	select {
+	case <-readerDone:
+	case <-ctx.Done():
+	case <-time.After(STREAMED_OUTPUT_DRAIN_GRACE_PERIOD):
+	}
+	stream.detach()
+	<-readerDone
+	return waitErr
+}
+
+// ------------------------------------
+//
+//	Report whether HEAD points at a branch that has no commit yet (new repo or orphan branch)
+//
+// ------------------------------------
+func isCurrentBranchUnborn() bool {
+	if executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", "HEAD"}, false).Run() == nil {
+		return false
+	}
+	return executor.GittiCmdExecutor.RunGitCmd([]string{"symbolic-ref", "-q", "HEAD"}, false).Run() == nil
+}
+
+// ------------------------------------
+//
+//	Wrap a split function so one over-long line cannot end the stream: a line longer than
+//	maxLength bytes is shown cut at maxLength (on a UTF-8 boundary) followed by "…", the rest
+//	of that line is skipped up to its delimiter, and the lines after it come through as usual.
+//	A trailing "\r" is kept, so a long progress line still replaces its row instead of adding one.
+//
+// ------------------------------------
+func limitTokenLength(split bufio.SplitFunc, maxLength int) bufio.SplitFunc {
+	// the shortened start of a line longer than the buffer, held until its end (and so its
+	// line ending) is known
+	var pendingLongLine []byte
+	return func(data []byte, atEOF bool) (int, []byte, error) {
+		advance, token, err := split(data, atEOF)
+		if err != nil {
+			return advance, token, err
+		}
+		if advance > 0 || token != nil {
+			if pendingLongLine != nil {
+				// the tail of the long line: emit its shortened start with the tail's line ending
+				shortened := pendingLongLine
+				pendingLongLine = nil
+				if bytes.HasSuffix(token, []byte("\r")) {
+					shortened = append(shortened, '\r')
+				}
+				return advance, shortened, nil
+			}
+			if len(token) > maxLength {
+				lineEnding := []byte{}
+				if bytes.HasSuffix(token, []byte("\r")) {
+					lineEnding = []byte("\r")
+				}
+				token = append(truncateLongLine(token, maxLength), lineEnding...)
+			}
+			return advance, token, nil
+		}
+		if atEOF && pendingLongLine != nil && len(data) == 0 {
+			shortened := pendingLongLine
+			pendingLongLine = nil
+			return 0, shortened, bufio.ErrFinalToken
+		}
+		if len(data) >= maxLength {
+			// no delimiter within maxLength bytes: keep the start, drop the rest until the delimiter
+			if pendingLongLine == nil {
+				pendingLongLine = truncateLongLine(data, maxLength)
+			}
+			return len(data), nil, nil
+		}
+		return 0, nil, nil
+	}
+}
+
+// ------------------------------------
+//
+//	Copy the first maxLength bytes of line (backing off to a UTF-8 rune start) and append "…"
+//
+// ------------------------------------
+func truncateLongLine(line []byte, maxLength int) []byte {
+	cut := min(maxLength, len(line))
+	for cut > 0 && cut < len(line) && !utf8.RuneStart(line[cut]) {
+		cut--
+	}
+	truncated := make([]byte, 0, cut+len("…")+1)
+	truncated = append(truncated, line[:cut]...)
+	return append(truncated, "…"...)
 }

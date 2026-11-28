@@ -6,6 +6,7 @@ import (
 	"charm.land/bubbles/v2/viewport"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -35,7 +36,7 @@ func InitGitDiscardFileLineChangeConfirmPopUpModel(m *types.GittiModel) {
 		discardFileLineChange.WriteString(m.DetailPanelTwoViewportOGStringArray[ogArrayIndex])
 	}
 
-	vp.SetContent(discardFileLineChange.String())
+	vp.SetContent(utils.ExpandTabs(discardFileLineChange.String()))
 
 	popUpModel := &GitDiscardFileLineChangeConfirmPopUpModel{
 		DiscardFileLineChangeViewport: vp,

@@ -44,7 +44,8 @@ func handleNonTypingyKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 		switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
 		case constant.SHOW_LOCAL_BRANCH:
 			item, ok := m.CurrentRepoBranchesInfoList.SelectedItem().(branch.GitBranchItem)
-			if ok {
+			// a detached HEAD has no branch name or upstream to copy
+			if ok && !item.IsDetached {
 				options = []copypopup.Option{ready(labels.CopyBranchName, item.BranchName), {Label: labels.CopyUpstreamName}}
 				lookupKind, lookupArgument = copypopup.Upstream, "refs/heads/"+item.BranchName
 			}

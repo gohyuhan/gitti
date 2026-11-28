@@ -119,15 +119,22 @@ func InitChooseNewBranchTypePopUpModel(m *types.GittiModel) {
 //
 // ------------------------------------
 func InitChooseSwitchBranchTypePopUpModel(m *types.GittiModel, branchName string, isTag bool) {
+	labels := i18n.LANGUAGEMAPPING
+	withoutChangesTitle, withoutChangesInfo := labels.SwitchBranchTitle, labels.SwitchBranchDescription
+	withChangesTitle, withChangesInfo := labels.SwitchBranchWithChangesTitle, labels.SwitchBranchWithChangesDescription
+	if isTag {
+		withoutChangesTitle, withoutChangesInfo = labels.CheckoutTagTitle, labels.CheckoutTagDescription
+		withChangesTitle, withChangesInfo = labels.CheckoutTagWithChangesTitle, labels.CheckoutTagWithChangesDescription
+	}
 	switchBranchTypeOption := []GitSwitchBranchTypeOptionItem{
 		{
-			Name:             i18n.LANGUAGEMAPPING.SwitchBranchTitle,
-			Info:             i18n.LANGUAGEMAPPING.SwitchBranchDescription,
+			Name:             withoutChangesTitle,
+			Info:             withoutChangesInfo,
 			SwitchBranchType: git.SWITCHBRANCH,
 		},
 		{
-			Name:             i18n.LANGUAGEMAPPING.SwitchBranchWithChangesTitle,
-			Info:             i18n.LANGUAGEMAPPING.SwitchBranchWithChangesDescription,
+			Name:             withChangesTitle,
+			Info:             withChangesInfo,
 			SwitchBranchType: git.SWITCHBRANCHWITHCHANGES,
 		},
 	}
@@ -296,7 +303,7 @@ func InitChooseRemoteBranchOptionPopUpModel(m *types.GittiModel) {
 	remoteBranches := m.GitOperations.GitBranch.RemoteBranches()
 	items := make([]list.Item, 0, len(remoteBranches))
 	for _, remoteBranch := range remoteBranches {
-		items = append(items, RemoteBranchItem(remoteBranch))
+		items = append(items, RemoteBranchItem{BranchName: remoteBranch.BranchName, IsCheckedOut: remoteBranch.IsCheckedOut})
 	}
 
 	width := (min(constant.MaxChooseRemoteBranchOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)

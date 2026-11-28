@@ -247,7 +247,7 @@ func CheckSigningRequiredOperation() (bool, bool, bool) {
 
 	commitSigningGitArgs := []string{"config", "--type=bool", "commit.gpgsign"}
 	tagSigningGitArgs := []string{"config", "--type=bool", "tag.gpgsign"}
-	pushSigningGitArgs := []string{"config", "get", "push.gpgsign"}
+	pushSigningGitArgs := []string{"config", "--get", "push.gpgsign"}
 
 	commitSigningCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(commitSigningGitArgs, false)
 	tagSigningCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(tagSigningGitArgs, false)

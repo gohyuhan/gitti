@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/gohyuhan/gitti/executor"
@@ -25,6 +26,7 @@ type WorktreeInfo struct {
 type GitWorktree struct {
 	updateChannel       chan string
 	allWorktree         []WorktreeInfo
+	allWorktreeMu       sync.RWMutex
 	logging             *logging.GittiLogging
 	gitProcessLock      *GitProcessLock
 	currentWorktreePath string
@@ -51,6 +53,8 @@ func InitGitWorktree(updateChannel chan string, gitProcessLock *GitProcessLock, 
 //
 // ------------------------------------
 func (gwt *GitWorktree) AllWorktree() []WorktreeInfo {
+	gwt.allWorktreeMu.RLock()
+	defer gwt.allWorktreeMu.RUnlock()
 	copied := make([]WorktreeInfo, len(gwt.allWorktree))
 	copy(copied, gwt.allWorktree)
 	return copied
@@ -78,7 +82,7 @@ func (gwt *GitWorktree) GetLatestWorktreeInfos() {
 	parsedOutput := processOutputIntoStringArrayWithCustomSeperator(getLatestGitWorktreeCmdOutput, WORKTREE_RECORD_SEPARATOR)
 
 	if len(parsedOutput) < 1 {
-		gwt.allWorktree = latestWorktreeInfo
+		gwt.setAllWorktree(latestWorktreeInfo)
 		return
 	}
 
@@ -103,7 +107,8 @@ func (gwt *GitWorktree) GetLatestWorktreeInfos() {
 					break
 				}
 
-				actualWorktreePath := strings.TrimSpace(strings.TrimPrefix(parsedWorktreeInfo, "worktree "))
+				// no TrimSpace: with -z the path is exact and may start or end with a space
+				actualWorktreePath := strings.TrimPrefix(parsedWorktreeInfo, "worktree ")
 				if actualWorktreePath == "" {
 					skipRecord = true
 					break
@@ -150,7 +155,18 @@ func (gwt *GitWorktree) GetLatestWorktreeInfos() {
 		latestWorktreeInfo = append(latestWorktreeInfo, worktree)
 	}
 
-	gwt.allWorktree = latestWorktreeInfo
+	gwt.setAllWorktree(latestWorktreeInfo)
+}
+
+// ------------------------------------
+//
+//	Replace the cached worktree infos (written by the daemon, read by the UI)
+//
+// ------------------------------------
+func (gwt *GitWorktree) setAllWorktree(worktreeInfos []WorktreeInfo) {
+	gwt.allWorktreeMu.Lock()
+	gwt.allWorktree = worktreeInfos
+	gwt.allWorktreeMu.Unlock()
 }
 
 // ------------------------------------
@@ -241,7 +257,9 @@ func (gwt *GitWorktree) PruneWorktrees() {
 	gitArgs := []string{"worktree", "prune"}
 	gwt.logging.RegisterNewLog(logging.PRUNE_WORKTREES_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
 	pruneWorktreesCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	pruneWorktreesCmdExecutor.Run()
+	if pruneOutput, pruneErr := pruneWorktreesCmdExecutor.CombinedOutput(); pruneErr != nil {
+		gwt.logging.RegisterNewLog(logging.PRUNE_WORKTREES_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s %s", logging.PRUNE_WORKTREES_OPS, pruneErr.Error(), strings.TrimSpace(string(pruneOutput))), true)
+	}
 }
 
 // ------------------------------------

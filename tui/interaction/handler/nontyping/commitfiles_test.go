@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
@@ -17,7 +18,9 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/commitfiles"
 	"github.com/gohyuhan/gitti/tui/component/commitlog"
 	"github.com/gohyuhan/gitti/tui/constant"
+	commitLogPopUp "github.com/gohyuhan/gitti/tui/popup/commitlog"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
+	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -56,6 +59,7 @@ func setupTestModel(t *testing.T) (*types.GittiModel, string, string) {
 	i18n.InitGittiLanguageMapping("en")
 	logger := logging.InitGittiLogging(100, make(chan string, 10), 10)
 	lock := git.InitGitProcessLock(logger)
+	testGitProcessLock = lock
 	gitCommitLog := git.InitGitCommitLog(make(chan string, 10), lock, 100, logger)
 
 	commitItems := []list.Item{
@@ -165,10 +169,33 @@ func TestCommitFilesNavigation(t *testing.T) {
 	}
 }
 
+// the lock of the model built by the latest setupTestModel call
+var testGitProcessLock *git.GitProcessLock
+
+// waitForAsyncGitOps polls until done reports true and the git ops lock is free again,
+// so a background service has finished before the next step (and before TempDir cleanup)
+func waitForAsyncGitOps(t *testing.T, what string, done func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		if done() && testGitProcessLock.CanProceedWithGitOps() {
+			testGitProcessLock.ReleaseGitOpsLock()
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("timed out waiting for %s", what)
+}
+
 func TestCommitFilesCheckoutAndDiscard(t *testing.T) {
-	m, _, _ := setupTestModel(t)
+	m, dir, _ := setupTestModel(t)
 	m.CurrentSelectedComponent = constant.CommitFilesComponentPanel
 	m.CurrentRepoCommitFilesList.Select(0)
+	fileA := filepath.Join(dir, "file_a.txt")
+	// modify the file so the checkout from the commit has a visible effect
+	if err := os.WriteFile(fileA, []byte("modified"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	// Pressing 'c' should open GitCheckoutCommitFileConfirmPromptPopUp
 	m, _ = handleNonTypingcKeyBindingInteraction(m)
@@ -184,6 +211,10 @@ func TestCommitFilesCheckoutAndDiscard(t *testing.T) {
 	if m.ShowPopUp.Load() {
 		t.Errorf("expected ShowPopUp to be false after Enter")
 	}
+	waitForAsyncGitOps(t, "checkout of file_a.txt from commit", func() bool {
+		content, err := os.ReadFile(fileA)
+		return err == nil && string(content) == "content a"
+	})
 
 	// Pressing 'd' should open GitDiscardConfirmPromptPopUp
 	m, _ = handleNonTypingdKeyBindingInteraction(m)
@@ -199,6 +230,11 @@ func TestCommitFilesCheckoutAndDiscard(t *testing.T) {
 	if m.ShowPopUp.Load() {
 		t.Errorf("expected ShowPopUp to be false after Enter")
 	}
+	// file_a.txt was added by the root commit, so discarding it removes the file
+	waitForAsyncGitOps(t, "discard of file_a.txt", func() bool {
+		_, err := os.Stat(fileA)
+		return os.IsNotExist(err)
+	})
 }
 
 func TestCommitLogSpaceFocusDetail(t *testing.T) {
@@ -244,4 +280,71 @@ func TestCommitFilesFilterMode(t *testing.T) {
 	if !m.IsPanelFiltering.Load() {
 		t.Errorf("expected IsPanelFiltering to be true after pressing 'F'")
 	}
+}
+
+// Confirming a revert must close the confirmation, or another enter reverts again.
+func TestRevertConfirmClosesPopUp(t *testing.T) {
+	m, dir, hash := setupTestModel(t)
+	commitLogPopUp.InitGitRevertConfirmationPopUpModel(m, hash, 0)
+	m.PopUpType = constant.GitRevertConfirmationPopUp
+	m.ShowPopUp.Store(true)
+
+	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
+	if m.ShowPopUp.Load() || m.PopUpType != constant.NoPopUp {
+		t.Fatalf("expected the revert confirmation to close, got %s", m.PopUpType)
+	}
+	// reverting the root commit removes its files
+	waitForAsyncGitOps(t, "revert of the root commit", func() bool {
+		_, err := os.Stat(filepath.Join(dir, "file_a.txt"))
+		return os.IsNotExist(err)
+	})
+}
+
+// The detail fetch runs in the background while the UI keeps rebuilding and moving lists;
+// it must work from a snapshot of the selection (run with -race).
+func TestDetailFetchDoesNotReadLiveLists(t *testing.T) {
+	m, _, hash := setupTestModel(t)
+	m.TuiUpdateChannel = make(chan interface{}, 100)
+	m.CurrentSelectedComponent = constant.CommitFilesComponentPanel
+
+	for i := 0; i < 20; i++ {
+		services.FetchDetailComponentPanelInfoService(m, true)
+		// what a file/log refresh or navigation does on the bubbletea goroutine meanwhile
+		m.CurrentRepoCommitFilesList.SetItems([]list.Item{
+			commitfiles.GitCommitFileItem{CommitHash: hash, Status: "A", FilePathname: "file_b.txt"},
+			commitfiles.GitCommitFileItem{CommitHash: hash, Status: "A", FilePathname: "file_a.txt"},
+		})
+		m.CurrentRepoCommitFilesList.Select(i % 2)
+	}
+	// only the last fetch is not superseded; wait for its result so no fetch outlives the test
+	deadline := time.After(10 * time.Second)
+	for {
+		select {
+		case <-deadline:
+			t.Fatalf("detail fetch did not finish")
+		case event := <-m.TuiUpdateChannel:
+			if msg, ok := event.(types.GittiTuiUpdateMsg); ok && msg.Event == constant.DETAIL_COMPONENT_PANEL_LAYOUT_STATE_UPDATED_EVENT {
+				for m.IsDetailComponentPanelInfoFetchProcessing.Load() {
+					time.Sleep(5 * time.Millisecond)
+				}
+				return
+			}
+		}
+	}
+}
+
+// A cherry-pick rejected because another git operation runs must keep the user's selection.
+func TestCherryPickServiceKeepsSelectionWhenLockBusy(t *testing.T) {
+	m, _, hash := setupTestModel(t)
+	m.TuiUpdateChannel = make(chan interface{}, 10)
+	if !testGitProcessLock.CanProceedWithGitOps() {
+		t.Fatal("lock unexpectedly busy")
+	}
+	services.GitCherryPickService(m, map[string]git.CherryPickedCommitLog{hash: {Hash: hash}})
+	select {
+	case event := <-m.TuiUpdateChannel:
+		t.Fatalf("expected no selection reset while the lock is busy, got %+v", event)
+	case <-time.After(500 * time.Millisecond):
+	}
+	testGitProcessLock.ReleaseGitOpsLock()
 }

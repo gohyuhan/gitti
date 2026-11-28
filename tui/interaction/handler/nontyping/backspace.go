@@ -38,6 +38,11 @@ func handleNonTypingBackspaceKeyBindingInteraction(m *types.GittiModel) (*types.
 				selectedWorktreeItem := m.CurrentRepoWorktreeInfoList.SelectedItem()
 				if selectedWorktreeItem != nil {
 					worktreeItem := selectedWorktreeItem.(worktree.GitWorktreeItem)
+					// the main worktree cannot be removed, and removing the worktree gitti runs in
+					// would delete its own working directory out from under it
+					if worktreeItem.IsMain || worktreeItem.IsInCurrentWorktree {
+						return m, nil
+					}
 					m.PopUpType = constant.WorktreeRemoveWorktreeConfirmationPopUp
 					m.ShowPopUp.Store(true)
 					m.IsTyping.Store(false)

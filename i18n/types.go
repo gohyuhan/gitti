@@ -139,6 +139,7 @@ type LanguageMapping struct {
 	// for Key Bindings
 	KeyBindingForGitStatusComponent                            []string
 	KeyBindingLocalBranchComponentIsCheckOut                   []string
+	KeyBindingLocalBranchComponentIsDetached                   []string
 	KeyBindingLocalBranchComponentDefault                      []string
 	KeyBindingLocalBranchComponentNone                         []string
 	KeyBindingTagComponentNone                                 []string
@@ -148,6 +149,7 @@ type LanguageMapping struct {
 	KeyBindingWorktreeComponentMainWorktree                    []string
 	KeyBindingWorktreeComponentMainWorktreeSwitchable          []string
 	KeyBindingWorktreeComponent                                []string
+	KeyBindingWorktreeComponentCurrentWorktree                 []string
 	KeyBindingWorktreeComponentSwitchable                      []string
 	KeyBindingModifiedFilesComponentConflict                   []string
 	KeyBindingModifiedFilesComponentIsStaged                   []string
@@ -185,6 +187,7 @@ type LanguageMapping struct {
 	KeyBindingForGitPullOutputPopUp                            []string
 	KeyBindingForGitStashMessagePopUp                          []string
 	KeyBindingForGitDiscardTypeOptionPopUp                     []string
+	KeyBindingForGitResolveConflictOptionPopUp                 []string
 	KeyBindingForGitDiscardConfirmPromptPopUp                  []string
 	KeyBindingForGitCheckoutCommitFileConfirmPromptPopUp       []string
 	KeyBindingForGitStashOperationOutputPopUp                  []string
@@ -360,6 +363,11 @@ type LanguageMapping struct {
 	SwitchBranchDescription            string
 	SwitchBranchWithChangesTitle       string
 	SwitchBranchWithChangesDescription string
+	// Checkout Tag Option
+	CheckoutTagTitle                  string
+	CheckoutTagDescription            string
+	CheckoutTagWithChangesTitle       string
+	CheckoutTagWithChangesDescription string
 	// for switch branch output
 	SwitchBranchSwitchingToPopUpTitle            string
 	SwitchBranchPopUpSwitchProcessing            string
@@ -523,6 +531,8 @@ type LanguageMapping struct {
 	InteractiveRebaseFixupMustHaveAtLeastTwoSelectedError                    string
 	InteractiveRebaseFixupBaseSelectionMustNotBeMergeCommitError             string
 	InteractiveRebaseFixupBaseCommitCannotBeAMergeCommit                     string
+	SetUpstreamRequiresLocalBranch                                           string
+	InteractiveRebaseCommitOutOfRangeError                                   string
 	InteractiveRebaseFixupPositionMismatchError                              string
 	InteractiveRebaseRewordPositionMismatchError                             string
 	InteractiveRebaseFixupSquashWarning                                      string

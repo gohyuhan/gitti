@@ -9,6 +9,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
+	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -83,7 +84,9 @@ func (d CurrentGitTrackedFilesPathDelegate) Render(w io.Writer, m list.Model, in
 	}
 	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad
 
-	filePathStr := utils.TruncateString(i.FilePath, componentWidth)
+	// show control characters (e.g. a newline in a file name) git-quoted so a row stays one line;
+	// the raw path is kept for running blame
+	filePathStr := utils.TruncateString(git.QuoteFilePathName(i.FilePath), componentWidth)
 
 	var fn func(...string) string
 	if index == m.Index() {

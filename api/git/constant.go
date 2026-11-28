@@ -1,7 +1,19 @@
 package git
 
+import "time"
+
 const (
 	SEPARATOR = "\x00"
+
+	// above this many selected commits cherry-pick keeps the user order (one ancestry bit per commit)
+	MAX_TOPO_ORDER_CHERRY_PICK_COMMITS = 64
+
+	// a streamed output line longer than this is shown truncated (e.g. a hook printing a huge blob)
+	MAX_STREAMED_LINE_LENGTH = 64 * 1024
+
+	// how long a streamed command's output may keep draining after git exited, in case a
+	// background process started by a hook still holds the pipe open
+	STREAMED_OUTPUT_DRAIN_GRACE_PERIOD = 500 * time.Millisecond
 
 	// worktree list --porcelain -z: attrs NUL-terminated, records separated by an
 	// extra NUL (so a record boundary is two consecutive NULs). NUL is the only

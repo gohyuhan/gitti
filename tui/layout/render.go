@@ -377,6 +377,8 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForKeybindingAndFeatureInstructionsPopUp
 		case constant.GitDiscardTypeOptionPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardTypeOptionPopUp
+		case constant.GitResolveConflictOptionPopUp:
+			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitResolveConflictOptionPopUp
 		case constant.GitDiscardConfirmPromptPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardConfirmPromptPopUp
 		case constant.GitCheckoutCommitFileConfirmPromptPopUp:
@@ -516,7 +518,9 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 					keys = i18n.LANGUAGEMAPPING.KeyBindingLocalBranchComponentNone
 				} else {
 					isCurrentSelectedBranchCheckedOutBranch := currentSelectedBranch.(branchComponent.GitBranchItem).IsCheckedOut
-					if isCurrentSelectedBranchCheckedOutBranch {
+					if currentSelectedBranch.(branchComponent.GitBranchItem).IsDetached {
+						keys = i18n.LANGUAGEMAPPING.KeyBindingLocalBranchComponentIsDetached
+					} else if isCurrentSelectedBranchCheckedOutBranch {
 						keys = i18n.LANGUAGEMAPPING.KeyBindingLocalBranchComponentIsCheckOut
 					} else {
 						keys = i18n.LANGUAGEMAPPING.KeyBindingLocalBranchComponentDefault
@@ -550,7 +554,10 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 							keys = i18n.LANGUAGEMAPPING.KeyBindingWorktreeComponentMainWorktreeSwitchable
 						}
 					} else {
-						if selectedWorktree.IsInCurrentWorktree || selectedWorktree.IsPrunable {
+						if selectedWorktree.IsInCurrentWorktree {
+							// gitti runs inside the current worktree, so it cannot be removed from here
+							keys = i18n.LANGUAGEMAPPING.KeyBindingWorktreeComponentCurrentWorktree
+						} else if selectedWorktree.IsPrunable {
 							keys = i18n.LANGUAGEMAPPING.KeyBindingWorktreeComponent
 						} else {
 							keys = i18n.LANGUAGEMAPPING.KeyBindingWorktreeComponentSwitchable
