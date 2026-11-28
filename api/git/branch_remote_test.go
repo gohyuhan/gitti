@@ -307,3 +307,34 @@ func TestGitSwitchBranchRestoresIdenticalStash(t *testing.T) {
 		t.Fatalf("expected the original stash entry kept, got %d entries", count)
 	}
 }
+
+// When the switch stash saves nothing (only a submodule has untracked files), a failed
+// checkout must not apply an older, unrelated stash.
+func TestGitSwitchBranchDoesNotApplyUnrelatedStash(t *testing.T) {
+	r := newTestRepo(t)
+	subDir := filepath.Join(t.TempDir(), "sub")
+	r.git("init", "-q", "-b", "main", subDir)
+	r.git("-C", subDir, "commit", "-q", "--allow-empty", "-m", "sub")
+	r.commit("a.txt", "a\n", "A")
+	r.git("-c", "protocol.file.allow=always", "submodule", "add", "-q", subDir, "sm")
+	r.git("commit", "-q", "-m", "add submodule")
+	r.git("branch", "feat")
+	r.git("worktree", "add", "-q", filepath.Join(t.TempDir(), "wt"), "feat")
+
+	// an unrelated stash the user keeps for later
+	r.write("a.txt", "unrelated work\n")
+	r.git("stash", "push", "-q", "-m", "keep for later")
+	// only the submodule has untracked files: stash push -u has nothing to save
+	r.write("sm/untracked.txt", "u\n")
+
+	gb := InitGitBranch(r.lock, true, r.logger)
+	if _, ok := gb.GitSwitchBranch("feat", false); ok {
+		t.Fatalf("expected switching to a branch used by another worktree to fail")
+	}
+	if content, _ := os.ReadFile(filepath.Join(r.dir, "a.txt")); string(content) != "a\n" {
+		t.Fatalf("an unrelated stash was applied: a.txt is %q", content)
+	}
+	if stashes := r.git("stash", "list"); strings.Count(stashes, "stash@{") != 1 || !strings.Contains(stashes, "keep for later") {
+		t.Fatalf("expected only the unrelated stash, untouched, got:\n%s", stashes)
+	}
+}
