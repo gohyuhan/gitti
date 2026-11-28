@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"os/exec"
 	"strings"
 	"sync"
@@ -78,7 +79,7 @@ func (gp *GitPull) GitPull(ctx context.Context, pullType string) int {
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitPullArgs, true)
 
 	// Combine stderr into stdout
-	stdout, streamWriter, err := streamedCmdPipe(cmdExecutor)
+	stdout, err := streamedCmdPipe(cmdExecutor)
 	if err != nil {
 		gp.logging.RegisterNewLog(logging.PULL_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
@@ -87,7 +88,6 @@ func (gp *GitPull) GitPull(ctx context.Context, pullType string) int {
 	// Start the process
 	if err := cmdExecutor.Start(); err != nil {
 		stdout.Close()
-		streamWriter.Close()
 		gp.logging.RegisterNewLog(logging.PULL_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -100,6 +100,7 @@ func (gp *GitPull) GitPull(ctx context.Context, pullType string) int {
 	go func() {
 		defer wg.Done()
 		scanner := bufio.NewScanner(stdout)
+		scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 		scanner.Split(splitOnCarriageReturnOrNewline)
 		cursorIndex := 0
 		lastSent := time.Time{}
@@ -122,11 +123,13 @@ func (gp *GitPull) GitPull(ctx context.Context, pullType string) int {
 				}
 			}
 		}
+		// keep reading if the scanner stopped early (e.g. a line over its size limit) so git never blocks
+		io.Copy(io.Discard, stdout)
 		// trigger an update once it ends
 		gp.updateChannel <- GIT_PULL_OUTPUT_UPDATE
 	}()
 
-	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg, stdout, streamWriter)
+	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg, stdout)
 
 	if ctx.Err() != nil {
 		gp.logging.RegisterNewLog(logging.PULL_OPS, strings.Join(gitPullArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]: %s", logging.PULL_OPS, ctx.Err().Error()), true)

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"os/exec"
 	"strings"
 	"sync"
@@ -76,7 +77,7 @@ func (gr *GitRebase) GitRebase(ctx context.Context, remote string, branchName st
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 
 	// Combine stderr into stdout
-	stdout, streamWriter, err := streamedCmdPipe(cmdExecutor)
+	stdout, err := streamedCmdPipe(cmdExecutor)
 	if err != nil {
 		gr.logging.RegisterNewLog(logging.REBASE_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
@@ -85,7 +86,6 @@ func (gr *GitRebase) GitRebase(ctx context.Context, remote string, branchName st
 	// Start the process
 	if err := cmdExecutor.Start(); err != nil {
 		stdout.Close()
-		streamWriter.Close()
 		gr.logging.RegisterNewLog(logging.REBASE_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -98,6 +98,7 @@ func (gr *GitRebase) GitRebase(ctx context.Context, remote string, branchName st
 	go func() {
 		defer wg.Done()
 		scanner := bufio.NewScanner(stdout)
+		scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 		scanner.Split(splitOnCarriageReturnOrNewline)
 		cursorIndex := 0
 		lastSent := time.Time{}
@@ -120,11 +121,13 @@ func (gr *GitRebase) GitRebase(ctx context.Context, remote string, branchName st
 				}
 			}
 		}
+		// keep reading if the scanner stopped early (e.g. a line over its size limit) so git never blocks
+		io.Copy(io.Discard, stdout)
 		// trigger an update once it ends
 		gr.updateChannel <- GIT_REBASE_OUTPUT_UPDATE
 	}()
 
-	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg, stdout, streamWriter)
+	waitErr := waitForStreamedCmd(ctx, cmdExecutor, &wg, stdout)
 
 	if ctx.Err() != nil {
 		gr.logging.RegisterNewLog(logging.REBASE_OPS, strings.Join(gitArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]: %s", logging.REBASE_OPS, ctx.Err().Error()), true)

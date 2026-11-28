@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"os/exec"
@@ -13,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gohyuhan/gitti/executor"
@@ -114,7 +116,8 @@ func handleProgressOutputStream(cursorIndex int, scanner *bufio.Scanner, outputA
 	// we should replace the latest line in the array or append because this is a new line
 	line := scanner.Text()
 	isReplaceLine := strings.HasSuffix(line, "\r")
-	lineContent := strings.TrimRight(line, "\r")
+	// git pairs "\r" progress with "\x1b[K" (erase to end of line); it does not belong in a popup
+	lineContent := strings.ReplaceAll(strings.TrimRight(line, "\r"), "\x1b[K", "")
 
 	// if the cursor is larger or equal then the output array, append into the output outputArray
 	// if not replace the latest itme in the array
@@ -144,7 +147,8 @@ func isValidGitRemoteURL(remote string) bool {
 		return false
 	}
 	// a leading "-" would be read as an option, and ext::/fd:: run commands or use raw fds
-	if strings.HasPrefix(remote, "-") || strings.HasPrefix(remote, "ext::") || strings.HasPrefix(remote, "fd::") {
+	lowerRemote := strings.ToLower(remote)
+	if strings.HasPrefix(remote, "-") || strings.HasPrefix(lowerRemote, "ext::") || strings.HasPrefix(lowerRemote, "fd::") {
 		return false
 	}
 
@@ -372,34 +376,86 @@ func getSubmoduleWorktreePath(configPath string) (string, error) {
 
 // ------------------------------------
 //
-//	Wire one pipe to cmd's stdout and stderr for a reader goroutine to stream.
-//	Unlike cmd.StdoutPipe, the pipe is owned here, so waitForStreamedCmd can reap git
-//	first and still let the reader drain what git wrote. The caller closes both ends
-//	if cmd.Start fails, otherwise waitForStreamedCmd does.
+//	Combined stdout/stderr of a streamed git command, read by a reader goroutine.
+//	git writes to an OS pipe owned here; a relay copies it to the reader. When the reader is
+//	detached (grace period over or cancel), the relay keeps draining the OS pipe until EOF
+//	instead of closing it, so a background process started by a hook (e.g. `indexer &`) can
+//	keep writing without being killed by SIGPIPE, while gitti stops waiting for it.
 //
 // ------------------------------------
-func streamedCmdPipe(cmd *exec.Cmd) (*os.File, *os.File, error) {
-	reader, writer, err := os.Pipe()
-	if err != nil {
-		return nil, nil, err
-	}
-	cmd.Stdout = writer
-	cmd.Stderr = writer
-	return reader, writer, nil
+type streamedOutput struct {
+	osReader   *os.File
+	osWriter   *os.File
+	pipeReader *io.PipeReader
+	pipeWriter *io.PipeWriter
+	detached   atomic.Bool
 }
 
 // ------------------------------------
 //
-//	Wait for a command started with a streamedCmdPipe whose reader goroutine is tracked by wg.
-//	git is reaped first, then our copy of the write end is closed so the reader sees EOF once
-//	it drained everything git wrote. A background process started by a hook (e.g. `cmd &`) can
-//	inherit the write end and keep the pipe open, so the reader only gets a short grace period
-//	(or until cancel) before the read end is closed to stop it.
+//	Wire a streamedOutput to cmd's stdout and stderr and start its relay.
+//	The caller closes it if cmd.Start fails, otherwise waitForStreamedCmd finishes it.
 //
 // ------------------------------------
-func waitForStreamedCmd(ctx context.Context, cmd *exec.Cmd, wg *sync.WaitGroup, reader *os.File, writer *os.File) error {
+func streamedCmdPipe(cmd *exec.Cmd) (*streamedOutput, error) {
+	osReader, osWriter, err := os.Pipe()
+	if err != nil {
+		return nil, err
+	}
+	pipeReader, pipeWriter := io.Pipe()
+	stream := &streamedOutput{osReader: osReader, osWriter: osWriter, pipeReader: pipeReader, pipeWriter: pipeWriter}
+	cmd.Stdout = osWriter
+	cmd.Stderr = osWriter
+
+	go func() {
+		buffer := make([]byte, 32*1024)
+		for {
+			n, readErr := stream.osReader.Read(buffer)
+			if n > 0 && !stream.detached.Load() {
+				if _, writeErr := stream.pipeWriter.Write(buffer[:n]); writeErr != nil {
+					// the reader was detached while this write was pending; drain from now on
+					stream.detached.Store(true)
+				}
+			}
+			if readErr != nil {
+				break
+			}
+		}
+		stream.osReader.Close()
+		stream.pipeWriter.Close()
+	}()
+	return stream, nil
+}
+
+// Read returns the command output relayed so far, EOF once git (and anything holding the pipe) closed it or the reader was detached
+func (stream *streamedOutput) Read(p []byte) (int, error) {
+	return stream.pipeReader.Read(p)
+}
+
+// Close releases the pipe of a command that never started
+func (stream *streamedOutput) Close() error {
+	stream.osWriter.Close()
+	stream.detach()
+	return nil
+}
+
+// detach ends the reader's stream with EOF while the relay keeps draining the OS pipe
+func (stream *streamedOutput) detach() {
+	stream.detached.Store(true)
+	stream.pipeWriter.Close()
+}
+
+// ------------------------------------
+//
+//	Wait for a command started with streamedCmdPipe whose reader goroutine is tracked by wg.
+//	git is reaped first, then our copy of the write end is closed so the reader gets EOF once
+//	everything git wrote was relayed. If a hook's background process still holds the pipe,
+//	the reader only gets a short grace period (or until cancel) before it is detached.
+//
+// ------------------------------------
+func waitForStreamedCmd(ctx context.Context, cmd *exec.Cmd, wg *sync.WaitGroup, stream *streamedOutput) error {
 	waitErr := cmd.Wait()
-	writer.Close()
+	stream.osWriter.Close()
 
 	readerDone := make(chan struct{})
 	go func() {
@@ -411,7 +467,19 @@ func waitForStreamedCmd(ctx context.Context, cmd *exec.Cmd, wg *sync.WaitGroup, 
 	case <-ctx.Done():
 	case <-time.After(streamedOutputDrainGracePeriod):
 	}
-	reader.Close()
+	stream.detach()
 	<-readerDone
 	return waitErr
+}
+
+// ------------------------------------
+//
+//	Report whether HEAD points at a branch that has no commit yet (new repo or orphan branch)
+//
+// ------------------------------------
+func isCurrentBranchUnborn() bool {
+	if executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", "HEAD"}, false).Run() == nil {
+		return false
+	}
+	return executor.GittiCmdExecutor.RunGitCmd([]string{"symbolic-ref", "-q", "HEAD"}, false).Run() == nil
 }

@@ -1,6 +1,7 @@
 package git
 
 import (
+	"bufio"
 	"context"
 	"fmt"
 	"os"
@@ -122,4 +123,75 @@ func TestGitCommitCancelReturnsPromptlyWhileHookRuns(t *testing.T) {
 		t.Fatalf("git ops lock still held after cancel")
 	}
 	r.lock.ReleaseGitOpsLock()
+}
+
+// A hook's background job that keeps writing after git exits must not be killed by
+// SIGPIPE when gitti stops waiting for it.
+func TestGitCommitLeavesHookBackgroundJobRunning(t *testing.T) {
+	r := newTestRepo(t)
+	marker := filepath.Join(t.TempDir(), "job")
+	hook := "#!/bin/sh\n(trap 'echo sigpipe > \"" + marker + ".sigpipe\"; exit 1' PIPE; i=0; while [ $i -lt 15 ]; do echo bg$i; i=$((i+1)); sleep 0.1; done; touch \"" + marker + ".done\") &\n"
+	if err := os.WriteFile(filepath.Join(r.dir, ".git", "hooks", "post-commit"), []byte(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.write("a.txt", "a\n")
+	r.git("add", "a.txt")
+	gitCommit := InitGitCommit(make(chan string, 1000), r.lock, r.logger)
+
+	start := time.Now()
+	if status := gitCommit.GitCommit(context.Background(), "bg job", "", false); status != 0 {
+		t.Fatalf("expected the commit to succeed, got %d", status)
+	}
+	if elapsed := time.Since(start); elapsed > 1200*time.Millisecond {
+		t.Fatalf("GitCommit waited %s for the hook's background job", elapsed)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if _, err := os.Stat(marker + ".done"); err == nil {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if _, err := os.Stat(marker + ".sigpipe"); err == nil {
+		t.Fatalf("the hook's background job was killed by SIGPIPE")
+	}
+	if _, err := os.Stat(marker + ".done"); err != nil {
+		t.Fatalf("the hook's background job did not finish: %v", err)
+	}
+}
+
+// A hook printing a line longer than the scanner limit must not block git.
+func TestGitCommitWithHugeHookOutputLine(t *testing.T) {
+	r := newTestRepo(t)
+	hook := "#!/bin/sh\nhead -c 3000000 /dev/zero | tr '\\0' x\n"
+	if err := os.WriteFile(filepath.Join(r.dir, ".git", "hooks", "post-commit"), []byte(hook), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.write("a.txt", "a\n")
+	r.git("add", "a.txt")
+	gitCommit := InitGitCommit(make(chan string, 1000), r.lock, r.logger)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	start := time.Now()
+	status := gitCommit.GitCommit(ctx, "huge hook output", "", false)
+	if elapsed := time.Since(start); elapsed > 5*time.Second {
+		t.Fatalf("GitCommit took %s with a huge hook output line", elapsed)
+	}
+	if status != 0 {
+		t.Fatalf("expected the commit to succeed, got %d", status)
+	}
+}
+
+func TestHandleProgressOutputStreamStripsEraseLine(t *testing.T) {
+	scanner := bufio.NewScanner(strings.NewReader("Rebasing (1/1)\r\x1b[KSuccessfully rebased.\n"))
+	scanner.Split(splitOnCarriageReturnOrNewline)
+	var output []string
+	cursor := 0
+	for scanner.Scan() {
+		cursor, output = handleProgressOutputStream(cursor, scanner, output)
+	}
+	if len(output) != 1 || output[0] != "Successfully rebased." {
+		t.Fatalf("unexpected streamed output %q", output)
+	}
 }

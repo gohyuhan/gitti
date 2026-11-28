@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"os/exec"
 	"strings"
 	"sync"
@@ -100,7 +101,7 @@ func (gc *GitCommit) GitCommit(ctx context.Context, message, description string,
 	commitCmd := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 
 	// Combine stderr into stdout
-	stdout, streamWriter, err := streamedCmdPipe(commitCmd)
+	stdout, err := streamedCmdPipe(commitCmd)
 	if err != nil {
 		gc.logging.RegisterNewLog(logging.COMMIT_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
@@ -109,7 +110,6 @@ func (gc *GitCommit) GitCommit(ctx context.Context, message, description string,
 	// Start the process
 	if err := commitCmd.Start(); err != nil {
 		stdout.Close()
-		streamWriter.Close()
 		gc.logging.RegisterNewLog(logging.COMMIT_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -122,6 +122,7 @@ func (gc *GitCommit) GitCommit(ctx context.Context, message, description string,
 	go func() {
 		defer wg.Done()
 		scanner := bufio.NewScanner(stdout)
+		scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 		scanner.Split(splitOnCarriageReturnOrNewline)
 		cursorIndex := 0
 		lastSent := time.Time{}
@@ -152,6 +153,8 @@ func (gc *GitCommit) GitCommit(ctx context.Context, message, description string,
 				}
 			}
 		}
+		// keep reading if the scanner stopped early (e.g. a line over its size limit) so git never blocks
+		io.Copy(io.Discard, stdout)
 		// trigger an update once it ends
 		if isAmendCommit {
 			gc.updateChannel <- GIT_AMEND_COMMIT_OUTPUT_UPDATE
@@ -160,7 +163,7 @@ func (gc *GitCommit) GitCommit(ctx context.Context, message, description string,
 		}
 	}()
 
-	waitErr := waitForStreamedCmd(ctx, commitCmd, &wg, stdout, streamWriter)
+	waitErr := waitForStreamedCmd(ctx, commitCmd, &wg, stdout)
 
 	if ctx.Err() != nil {
 		gc.logging.RegisterNewLog(logging.COMMIT_OPS, strings.Join(gitArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]", logging.COMMIT_OPS), true)
@@ -280,7 +283,7 @@ func (gc *GitCommit) GitPush(ctx context.Context, originName string, pushType st
 	cmd := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 
 	// Combine stderr into stdout
-	stdout, streamWriter, err := streamedCmdPipe(cmd)
+	stdout, err := streamedCmdPipe(cmd)
 	if err != nil {
 		gc.logging.RegisterNewLog(logging.GIT_PUSH_OPS, "", logging.ERROR, fmt.Sprintf("[PIPE ERROR]: %s", err.Error()), false)
 		return -1
@@ -289,7 +292,6 @@ func (gc *GitCommit) GitPush(ctx context.Context, originName string, pushType st
 	// Start the process
 	if err := cmd.Start(); err != nil {
 		stdout.Close()
-		streamWriter.Close()
 		gc.logging.RegisterNewLog(logging.GIT_PUSH_OPS, "", logging.ERROR, fmt.Sprintf("[START ERROR]: %s", err.Error()), false)
 		return -1
 	} else {
@@ -302,6 +304,7 @@ func (gc *GitCommit) GitPush(ctx context.Context, originName string, pushType st
 	go func() {
 		defer wg.Done()
 		scanner := bufio.NewScanner(stdout)
+		scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 		scanner.Split(splitOnCarriageReturnOrNewline)
 		cursorIndex := 0
 		lastSent := time.Time{}
@@ -324,11 +327,13 @@ func (gc *GitCommit) GitPush(ctx context.Context, originName string, pushType st
 				}
 			}
 		}
+		// keep reading if the scanner stopped early (e.g. a line over its size limit) so git never blocks
+		io.Copy(io.Discard, stdout)
 		// trigger an update once it ends
 		gc.updateChannel <- GIT_REMOTE_PUSH_OUTPUT_UPDATE
 	}()
 
-	waitErr := waitForStreamedCmd(ctx, cmd, &wg, stdout, streamWriter)
+	waitErr := waitForStreamedCmd(ctx, cmd, &wg, stdout)
 
 	if ctx.Err() != nil {
 		gc.logging.RegisterNewLog(logging.GIT_PUSH_OPS, strings.Join(gitArgs, " "), logging.WARN, fmt.Sprintf("[%s CANCELLED]", logging.GIT_PUSH_OPS), true)
