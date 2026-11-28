@@ -334,3 +334,19 @@ func TestGetCommitTouchedFilesHonoursRootAndMergesUnderUserConfig(t *testing.T) 
 		t.Fatalf("expected the merge file diff, got:\n%s", diff)
 	}
 }
+
+func TestGetCommitLogsLogsRealFailures(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	// point the branch at an object that does not exist
+	r.write(".git/refs/heads/main", "1111111111111111111111111111111111111111\n")
+
+	gCL := InitGitCommitLog(make(chan string, 1000), r.lock, 100, r.logger)
+	gCL.GetCommitLogs()
+	for _, entry := range r.logger.GetFullLogs() {
+		if entry.OpsType == logging.COMMIT_LOG_OPS && entry.OpsSeverityLevel == logging.ERROR {
+			return
+		}
+	}
+	t.Fatalf("expected the commit log failure to be logged")
+}

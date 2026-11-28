@@ -929,6 +929,7 @@ var zH_HANT = LanguageMapping{
 	InteractiveRebaseFixupMustHaveAtLeastTwoSelectedError:        "互動式變基至少需要選取 2 個提交",
 	InteractiveRebaseFixupBaseSelectionMustNotBeMergeCommitError: "fixup/squash 目標不可為合併提交",
 	InteractiveRebaseFixupBaseCommitCannotBeAMergeCommit:         "所選內容的基礎提交不可為合併提交",
+	SetUpstreamRequiresLocalBranch:                               "無法設定上游：HEAD 不在本地分支上（分離 HEAD）",
 	InteractiveRebaseCommitOutOfRangeError:                       "所選提交不在變基範圍內，請重新整理提交列表後重試",
 	InteractiveRebaseFixupPositionMismatchError:                  "互動式變基 fixup 的所選提交位置不匹配",
 	InteractiveRebaseRewordPositionMismatchError:                 "互動式變基 reword 的所選提交位置不匹配",

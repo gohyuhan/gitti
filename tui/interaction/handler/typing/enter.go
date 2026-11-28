@@ -2,6 +2,7 @@ package typing
 
 import (
 	"fmt"
+	"strings"
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
@@ -50,8 +51,9 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 	case constant.EditRemotePromptPopUp:
 		popUp, ok := m.PopUpModel.(*remotePopUp.EditRemotePromptPopUpModel)
 		if ok {
-			newRemoteName := popUp.NewRemoteNameTextInput.Value()
-			newRemoteUrl := popUp.NewRemoteUrlTextInput.Value()
+			// trimmed so "origin " is treated as an unchanged "origin" instead of a rename
+			newRemoteName := strings.TrimSpace(popUp.NewRemoteNameTextInput.Value())
+			newRemoteUrl := strings.TrimSpace(popUp.NewRemoteUrlTextInput.Value())
 
 			services.GitEditRemoteNameAndUrlService(m, popUp.OldRemoteName, newRemoteName, popUp.OldRemoteUrl, newRemoteUrl)
 			m.ShowPopUp.Store(false)

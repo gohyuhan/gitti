@@ -169,7 +169,7 @@ func TestIsValidGitRemoteURL(t *testing.T) {
 		`C:\repos\x.git`,
 	}
 	invalid := []string{"", "   ", "http://", "origin", "ht tp://x/y", "git@host:", "://x",
-		" https://github.com/a/b.git", "git@github.com:a/b.git ", "-oProxyCommand=x:repo", "ext::sh -c touch% /tmp/x", "fd::3"}
+		" https://github.com/a/b.git", "git@github.com:a/b.git ", "-oProxyCommand=x:repo", "ext::sh -c touch% /tmp/x", "fd::3", "EXT::sh -c x", "Fd::3"}
 	for _, remote := range valid {
 		if !isValidGitRemoteURL(remote) {
 			t.Errorf("expected %q to be valid", remote)
@@ -222,5 +222,21 @@ func TestGitAddRemoteStoresTrimmedUrl(t *testing.T) {
 	raw, err := exec.Command("git", "-C", r.dir, "config", "--get", "remote.o.url").Output()
 	if err != nil || string(raw) != "https://github.com/a/b.git\n" {
 		t.Fatalf("expected the trimmed url stored, got %q (%v)", raw, err)
+	}
+}
+
+func TestGitSetRemoteAsTrackingUpstreamRefusesDetachedHead(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	r.git("tag", "v1")
+	r.git("remote", "add", "origin", filepath.Join(t.TempDir(), "remote.git"))
+	r.git("checkout", "-q", "v1")
+
+	gb := InitGitBranch(r.lock, true, r.logger)
+	gb.GetLatestBranchesInfo()
+	gr := InitGitRemote(make(chan string, 1000), r.lock, r.logger)
+	gr.GitSetRemoteAsTrackingUpstream("origin", gb.CurrentCheckOut().BranchName)
+	if out, _ := r.gitErr("config", "--get-regexp", "^branch\\."); out != "" {
+		t.Fatalf("expected no branch config for a detached HEAD, got %q", out)
 	}
 }

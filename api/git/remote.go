@@ -211,6 +211,19 @@ func (gr *GitRemote) GitSetRemoteAsTrackingUpstream(remoteName string, branchNam
 
 	// --set-upstream-to needs the remote branch to exist; for a branch not pushed yet, write the
 	// same tracking config `git push -u` would, so the next push goes to <remote>/<branch>
+	// only a real local branch can track an upstream: with a detached HEAD the caller passes
+	// git's "(HEAD detached at ...)" text, which must not end up as a [branch] section in the config
+	localBranchRef := "refs/heads/" + branchName
+	localBranchExists := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", localBranchRef}, false).Run() == nil
+	if !localBranchExists {
+		headOutput, headErr := executor.GittiCmdExecutor.RunGitCmd([]string{"symbolic-ref", "-q", "HEAD"}, false).Output()
+		localBranchExists = headErr == nil && strings.TrimSpace(string(headOutput)) == localBranchRef // unborn branch
+	}
+	if !localBranchExists {
+		gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, "", logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, i18n.LANGUAGEMAPPING.SetUpstreamRequiresLocalBranch), true)
+		return
+	}
+
 	remoteBranchRef := fmt.Sprintf("refs/remotes/%s/%s", remoteName, branchName)
 	remoteBranchExists := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", remoteBranchRef}, false).Run() == nil
 
@@ -218,9 +231,10 @@ func (gr *GitRemote) GitSetRemoteAsTrackingUpstream(remoteName string, branchNam
 	if remoteBranchExists {
 		gitArgsList = [][]string{{"branch", fmt.Sprintf("--set-upstream-to=%s/%s", remoteName, branchName), branchName}}
 	} else {
+		// merge first: if it fails (e.g. several merge values) no half-written remote is left behind
 		gitArgsList = [][]string{
-			{"config", fmt.Sprintf("branch.%s.remote", branchName), remoteName},
 			{"config", fmt.Sprintf("branch.%s.merge", branchName), "refs/heads/" + branchName},
+			{"config", fmt.Sprintf("branch.%s.remote", branchName), remoteName},
 		}
 	}
 

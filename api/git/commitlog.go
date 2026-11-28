@@ -148,8 +148,9 @@ func (gCL *GitCommitLog) GetCommitLogs() {
 	}
 	// drain whatever the scanner left (e.g. on a scan error) so git can exit, then reap it
 	io.Copy(io.Discard, stdout)
-	// an unborn branch (new repo or orphan) has no log, git exits 128 there on every refresh
-	if waitErr := cmd.Wait(); waitErr != nil && len(gitCommitLogOutput) > 0 {
+	// an unborn branch (new repo or orphan) has no log, git exits 128 there on every refresh;
+	// any other failure (e.g. a corrupt HEAD) is still logged
+	if waitErr := cmd.Wait(); waitErr != nil && !isCurrentBranchUnborn() {
 		gCL.logging.RegisterNewLog(logging.COMMIT_LOG_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.COMMIT_LOG_OPS, waitErr.Error()), false)
 	}
 
