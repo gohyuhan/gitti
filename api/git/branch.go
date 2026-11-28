@@ -187,8 +187,10 @@ func (gb *GitBranch) GitCreateNewBranch(branchName string) {
 
 	gitArgs := []string{"branch", branchName}
 
+	// an unborn branch has no commit to branch from, so it is renamed instead; -m (not -M)
+	// so an existing branch with that name is never taken over by the unborn HEAD
 	if gb.IsRepoUnborn() {
-		gitArgs = []string{"branch", "-M", branchName}
+		gitArgs = []string{"branch", "-m", branchName}
 	}
 
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
@@ -266,7 +268,10 @@ func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, 
 
 	var gitOpsOutput []string
 
-	stashBefore := latestStashHash()
+	// recorded before stashing, to tell after a failed checkout whether anything needs restoring
+	hadChanges := hasStashableChanges()
+	stashCountBefore := stashEntryCount()
+	headBefore := currentHeadPosition()
 	gitArgs := []string{"stash", "push", "-u"}
 	stashChangesCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	stashChangesOutput, stashChangesErr := stashChangesCmdExecutor.CombinedOutput()
@@ -284,15 +289,10 @@ func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, 
 	gitOpsOutput = append(gitOpsOutput, processGitOpsOutputForDisplay(switchBranchOutput)...)
 	if switchBranchErr != nil {
 		gb.logging.RegisterNewLog(logging.SWITCH_BRANCH_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.SWITCH_BRANCH_OPS, switchBranchErr.Error()), true)
-		// the switch did not happen, so bring back the changes stashed above (if any were stashed)
-		if stashAfter := latestStashHash(); stashAfter != "" && stashAfter != stashBefore {
-			popGitArgs := []string{"stash", "pop", "--index"}
-			popOutput, popErr := executor.GittiCmdExecutor.RunGitCmd(popGitArgs, false).CombinedOutput()
-			gb.logging.RegisterNewLog(logging.STASH_POP, strings.Join(popGitArgs, " "), logging.INFO, "", true)
-			gitOpsOutput = append(gitOpsOutput, processGitOpsOutputForDisplay(popOutput)...)
-			if popErr != nil {
-				gb.logging.RegisterNewLog(logging.STASH_POP, strings.Join(popGitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STASH_POP, popErr.Error()), true)
-			}
+		// checkout can fail after it already switched (e.g. a post-checkout hook exiting non-zero);
+		// then the stash is kept, as the user chose to switch without their changes
+		if hadChanges && currentHeadPosition() == headBefore {
+			gitOpsOutput = append(gitOpsOutput, gb.restoreSwitchStash(stashCountBefore)...)
 		}
 		return gitOpsOutput, false
 	}
@@ -301,14 +301,59 @@ func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, 
 
 // ------------------------------------
 //
-//	Return the hash of the latest stash entry, or "" when there is none
+//	Bring back the changes stashed for a branch switch that did not happen.
+//	`stash push` of work identical to the newest entry (same content, parents and second)
+//	adds no entry, so the entry is only dropped when the switch really added one.
 //
 // ------------------------------------
-func latestStashHash() string {
-	output, err := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", "refs/stash"}, false).Output()
-	if err != nil {
-		return ""
+func (gb *GitBranch) restoreSwitchStash(stashCountBefore int) []string {
+	applyGitArgs := []string{"stash", "apply", "--index"}
+	applyOutput, applyErr := executor.GittiCmdExecutor.RunGitCmd(applyGitArgs, false).CombinedOutput()
+	gb.logging.RegisterNewLog(logging.STASH_APPLY, strings.Join(applyGitArgs, " "), logging.INFO, "", true)
+	restoreOutput := processGitOpsOutputForDisplay(applyOutput)
+	if applyErr != nil {
+		gb.logging.RegisterNewLog(logging.STASH_APPLY, strings.Join(applyGitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STASH_APPLY, applyErr.Error()), true)
+		return restoreOutput
 	}
+	if stashEntryCount() > stashCountBefore {
+		dropGitArgs := []string{"stash", "drop", "-q"}
+		if dropOutput, dropErr := executor.GittiCmdExecutor.RunGitCmd(dropGitArgs, false).CombinedOutput(); dropErr != nil {
+			gb.logging.RegisterNewLog(logging.STASH_DROP, strings.Join(dropGitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s %s", logging.STASH_DROP, dropErr.Error(), strings.TrimSpace(string(dropOutput))), true)
+		}
+	}
+	return restoreOutput
+}
+
+// ------------------------------------
+//
+//	Report whether `git stash push -u` has anything to save (tracked or untracked, not ignored)
+//
+// ------------------------------------
+func hasStashableChanges() bool {
+	output, err := executor.GittiCmdExecutor.RunGitCmd([]string{"status", "--porcelain", "-z", "--untracked-files=all"}, false).Output()
+	return err == nil && len(output) > 0
+}
+
+// ------------------------------------
+//
+//	Count the stash entries
+//
+// ------------------------------------
+func stashEntryCount() int {
+	output, err := executor.GittiCmdExecutor.RunGitCmd([]string{"stash", "list", "--format=%gd"}, false).Output()
+	if err != nil {
+		return 0
+	}
+	return len(processGeneralGitOpsOutputIntoStringArray(output))
+}
+
+// ------------------------------------
+//
+//	Describe where HEAD is (branch ref, or "HEAD" when detached, plus the commit) to detect a move
+//
+// ------------------------------------
+func currentHeadPosition() string {
+	output, _ := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "--symbolic-full-name", "HEAD", "HEAD"}, false).Output()
 	return strings.TrimSpace(string(output))
 }
 

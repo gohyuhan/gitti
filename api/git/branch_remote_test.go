@@ -2,6 +2,7 @@ package git
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -238,5 +239,71 @@ func TestGitSetRemoteAsTrackingUpstreamRefusesDetachedHead(t *testing.T) {
 	gr.GitSetRemoteAsTrackingUpstream("origin", gb.CurrentCheckOut().BranchName)
 	if out, _ := r.gitErr("config", "--get-regexp", "^branch\\."); out != "" {
 		t.Fatalf("expected no branch config for a detached HEAD, got %q", out)
+	}
+}
+
+// Naming the unborn branch after an existing branch must not attach HEAD to that branch.
+func TestGitCreateNewBranchOnOrphanKeepsExistingBranch(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	mainHash := r.git("rev-parse", "main")
+	r.git("checkout", "-q", "--orphan", "orphan")
+
+	gb := InitGitBranch(r.lock, true, r.logger)
+	gb.GetLatestBranchesInfo()
+	gb.GitCreateNewBranch("main")
+	if head := r.git("symbolic-ref", "HEAD"); head != "refs/heads/orphan" {
+		t.Fatalf("expected HEAD to stay on the orphan branch, got %s", head)
+	}
+	if hash := r.git("rev-parse", "main"); hash != mainHash {
+		t.Fatalf("existing main changed: %s -> %s", mainHash, hash)
+	}
+}
+
+// A post-checkout hook failing after the switch happened must not pull the stashed
+// changes onto the destination branch.
+func TestGitSwitchBranchKeepsStashWhenHookFailsAfterSwitch(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	r.git("branch", "other")
+	if err := os.WriteFile(filepath.Join(r.dir, ".git", "hooks", "post-checkout"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.write("a.txt", "dirty\n")
+
+	gb := InitGitBranch(r.lock, true, r.logger)
+	gb.GitSwitchBranch("other", false)
+	if branch := r.git("branch", "--show-current"); branch != "other" {
+		t.Fatalf("expected the checkout to have switched to other, got %s", branch)
+	}
+	if status := r.git("status", "--porcelain"); status != "" {
+		t.Fatalf("expected no changes carried to other, got %q", status)
+	}
+	if count := strings.Count(r.git("stash", "list"), "stash@{"); count != 1 {
+		t.Fatalf("expected the changes kept in one stash entry, got %d", count)
+	}
+}
+
+// Stashing work identical to the newest entry adds no new entry; a failed switch must still
+// restore the changes and keep the user's original entry.
+func TestGitSwitchBranchRestoresIdenticalStash(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	r.git("branch", "feat")
+	r.git("worktree", "add", "-q", filepath.Join(t.TempDir(), "wt"), "feat")
+	r.write("a.txt", "dirty\n")
+	// same flags as the switch's own stash, so within the same second it hashes identically
+	r.git("stash", "push", "-q", "-u")
+	r.git("stash", "apply", "-q")
+
+	gb := InitGitBranch(r.lock, true, r.logger)
+	if _, ok := gb.GitSwitchBranch("feat", false); ok {
+		t.Fatalf("expected switching to a branch used by another worktree to fail")
+	}
+	if status := r.git("status", "--porcelain"); status != "M a.txt" {
+		t.Fatalf("expected the changes restored, got %q", status)
+	}
+	if count := strings.Count(r.git("stash", "list"), "stash@{"); count != 1 {
+		t.Fatalf("expected the original stash entry kept, got %d entries", count)
 	}
 }
