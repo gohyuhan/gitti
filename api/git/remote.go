@@ -195,6 +195,7 @@ func (gr *GitRemote) GitRemoveRemote(remoteName string) {
 //		Related to set remote as tracking upStream for current branch
 //	   * currently we always assume the local branch and remote branch will be the same identical name
 //	     so it will be something like git branch --set-upstream-to=origin/<main> <main>
+//	   * when <remote>/<branch> does not exist yet, branch.<branch>.remote/merge are set directly
 //
 // ------------------------------------
 func (gr *GitRemote) GitSetRemoteAsTrackingUpstream(remoteName string, branchName string) {
@@ -206,14 +207,28 @@ func (gr *GitRemote) GitSetRemoteAsTrackingUpstream(remoteName string, branchNam
 		gr.gitProcessLock.ReleaseGitOpsLock()
 	}()
 
-	upstream := fmt.Sprintf("--set-upstream-to=%s/%s", remoteName, branchName)
-	gitArgs := []string{"branch", upstream, branchName}
-	cmd := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
+	// --set-upstream-to needs the remote branch to exist; for a branch not pushed yet, write the
+	// same tracking config `git push -u` would, so the next push goes to <remote>/<branch>
+	remoteBranchRef := fmt.Sprintf("refs/remotes/%s/%s", remoteName, branchName)
+	remoteBranchExists := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", remoteBranchRef}, false).Run() == nil
 
-	err := cmd.Run()
-	if err != nil {
-		gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, err.Error()), true)
+	var gitArgsList [][]string
+	if remoteBranchExists {
+		gitArgsList = [][]string{{"branch", fmt.Sprintf("--set-upstream-to=%s/%s", remoteName, branchName), branchName}}
+	} else {
+		gitArgsList = [][]string{
+			{"config", fmt.Sprintf("branch.%s.remote", branchName), remoteName},
+			{"config", fmt.Sprintf("branch.%s.merge", branchName), "refs/heads/" + branchName},
+		}
+	}
+
+	for _, gitArgs := range gitArgsList {
+		gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
+		output, err := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false).CombinedOutput()
+		if err != nil {
+			gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s %s", logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, err.Error(), strings.TrimSpace(string(output))), true)
+			return
+		}
 	}
 }
 

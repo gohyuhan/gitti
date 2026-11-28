@@ -179,3 +179,33 @@ func TestIsValidGitRemoteURL(t *testing.T) {
 		}
 	}
 }
+
+func TestGitSetRemoteAsTrackingUpstream(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	remoteDir := filepath.Join(t.TempDir(), "remote.git")
+	r.git("init", "-q", "--bare", remoteDir)
+	r.git("remote", "add", "origin", remoteDir)
+	r.git("push", "-q", "origin", "main")
+	r.git("branch", "not-pushed")
+
+	gr := InitGitRemote(make(chan string, 1000), r.lock, r.logger)
+	gr.GitSetRemoteAsTrackingUpstream("origin", "main")
+	if upstream := r.git("rev-parse", "--abbrev-ref", "main@{u}"); upstream != "origin/main" {
+		t.Fatalf("expected origin/main upstream, got %q", upstream)
+	}
+
+	// the remote branch does not exist yet: tracking config is written so the next push goes there
+	gr.GitSetRemoteAsTrackingUpstream("origin", "not-pushed")
+	if remote := r.git("config", "branch.not-pushed.remote"); remote != "origin" {
+		t.Fatalf("expected branch.not-pushed.remote=origin, got %q", remote)
+	}
+	if merge := r.git("config", "branch.not-pushed.merge"); merge != "refs/heads/not-pushed" {
+		t.Fatalf("expected branch.not-pushed.merge=refs/heads/not-pushed, got %q", merge)
+	}
+	r.git("checkout", "-q", "not-pushed")
+	r.git("push", "-q")
+	if out := r.git("ls-remote", "origin", "refs/heads/not-pushed"); out == "" {
+		t.Fatalf("expected plain git push to publish not-pushed")
+	}
+}
