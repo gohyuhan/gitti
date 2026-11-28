@@ -148,7 +148,8 @@ func (gCL *GitCommitLog) GetCommitLogs() {
 	}
 	// drain whatever the scanner left (e.g. on a scan error) so git can exit, then reap it
 	io.Copy(io.Discard, stdout)
-	if waitErr := cmd.Wait(); waitErr != nil {
+	// an unborn branch (new repo or orphan) has no log, git exits 128 there on every refresh
+	if waitErr := cmd.Wait(); waitErr != nil && len(gitCommitLogOutput) > 0 {
 		gCL.logging.RegisterNewLog(logging.COMMIT_LOG_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.COMMIT_LOG_OPS, waitErr.Error()), false)
 	}
 
@@ -472,7 +473,7 @@ func (g *GraphRenderer) RenderCommit(cL CommitLog) ([]Cell, int) {
 // ------------------------------------
 func (gCL *GitCommitLog) GitCommitLogDetail(ctx context.Context, commitHash string) []string {
 	// core.quotePath=false: show non-ASCII paths as-is, like the files panel (display only)
-	gitArgs := []string{"-c", "core.quotePath=false", "show", commitHash, "--stat", "-p"}
+	gitArgs := []string{"-c", "core.quotePath=false", "show", commitHash, "--root", "--stat", "-p"}
 
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 	gitOutput, err := cmdExecutor.Output()
@@ -681,7 +682,9 @@ func (gCL *GitCommitLog) GetCommitTouchedFiles(ctx context.Context, commitHash s
 	// show -m --first-parent lists a merge commit's changes against its first parent
 	// (diff-tree prints nothing for a merge, and with -m it lists the diff against every parent);
 	// a root commit lists all its files
-	gitArgs := []string{"show", "--no-color", "--format=", "--name-status", "-M", "-m", "--first-parent", "-z", commitHash}
+	// --root: list a root commit's files even with log.showRoot=false;
+	// log.diffMerges=first-parent keeps -m on the first parent when the user configured another mode
+	gitArgs := []string{"-c", "log.diffMerges=first-parent", "show", "--no-color", "--format=", "--name-status", "-M", "-m", "--first-parent", "--root", "-z", commitHash}
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
 	output, err := cmdExecutor.Output()
 	if err != nil {
@@ -733,7 +736,7 @@ func (gCL *GitCommitLog) GetCommitTouchedFiles(ctx context.Context, commitHash s
 func (gCL *GitCommitLog) GetCommitFileDiff(ctx context.Context, commitHash, filePath, oldFilePath string) []string {
 	// -m --first-parent: a merge commit is shown against its first parent, matching GetCommitTouchedFiles;
 	// for a rename both paths are given so -M can pair them instead of showing a whole new file
-	gitArgs := []string{"-c", "core.quotePath=false", "show", commitHash, "-m", "--first-parent", "-M", "--stat", "-p", "--", literalPathspec(filePath)}
+	gitArgs := []string{"-c", "core.quotePath=false", "-c", "log.diffMerges=first-parent", "show", commitHash, "-m", "--first-parent", "--root", "-M", "--stat", "-p", "--", literalPathspec(filePath)}
 	if oldFilePath != "" {
 		gitArgs = append(gitArgs, literalPathspec(oldFilePath))
 	}

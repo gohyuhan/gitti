@@ -2,6 +2,7 @@ package git
 
 import (
 	"context"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -167,7 +168,8 @@ func TestIsValidGitRemoteURL(t *testing.T) {
 		"git@host:~user/repo",
 		`C:\repos\x.git`,
 	}
-	invalid := []string{"", "   ", "http://", "origin", "ht tp://x/y", "git@host:", "://x"}
+	invalid := []string{"", "   ", "http://", "origin", "ht tp://x/y", "git@host:", "://x",
+		" https://github.com/a/b.git", "git@github.com:a/b.git ", "-oProxyCommand=x:repo", "ext::sh -c touch% /tmp/x", "fd::3"}
 	for _, remote := range valid {
 		if !isValidGitRemoteURL(remote) {
 			t.Errorf("expected %q to be valid", remote)
@@ -207,5 +209,18 @@ func TestGitSetRemoteAsTrackingUpstream(t *testing.T) {
 	r.git("push", "-q")
 	if out := r.git("ls-remote", "origin", "refs/heads/not-pushed"); out == "" {
 		t.Fatalf("expected plain git push to publish not-pushed")
+	}
+}
+
+func TestGitAddRemoteStoresTrimmedUrl(t *testing.T) {
+	r := newTestRepo(t)
+	gr := InitGitRemote(make(chan string, 1000), r.lock, r.logger)
+	if _, status := gr.GitAddRemote(context.Background(), "o", "  https://github.com/a/b.git \t"); status != 0 {
+		t.Fatalf("expected add remote to succeed, got %d", status)
+	}
+	// read the stored value raw: the test helper trims git's output
+	raw, err := exec.Command("git", "-C", r.dir, "config", "--get", "remote.o.url").Output()
+	if err != nil || string(raw) != "https://github.com/a/b.git\n" {
+		t.Fatalf("expected the trimmed url stored, got %q (%v)", raw, err)
 	}
 }

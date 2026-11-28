@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/gohyuhan/gitti/logging"
 )
 
 func (r *testRepo) gitFiles() *GitFiles {
@@ -287,5 +289,48 @@ func TestProcessGitOpsOutputForDisplayCollapsesProgress(t *testing.T) {
 	want := []string{"Executing: git commit", "Successfully rebased."}
 	if !slices.Equal(got, want) {
 		t.Fatalf("expected %q, got %q", want, got)
+	}
+}
+
+func TestGetCommitLogsUnbornRepoLogsNoError(t *testing.T) {
+	r := newTestRepo(t)
+	gCL := InitGitCommitLog(make(chan string, 1000), r.lock, 100, r.logger)
+	gCL.GetCommitLogs()
+	if len(gCL.GitCommitLogOutput()) != 0 {
+		t.Fatalf("expected no commits")
+	}
+	for _, entry := range r.logger.GetFullLogs() {
+		if entry.OpsType == logging.COMMIT_LOG_OPS {
+			t.Fatalf("unexpected commit log entry in an unborn repo: %+v", entry)
+		}
+	}
+}
+
+func TestGetCommitTouchedFilesHonoursRootAndMergesUnderUserConfig(t *testing.T) {
+	r := newTestRepo(t)
+	r.git("config", "log.showRoot", "false")
+	r.git("config", "log.diffMerges", "combined")
+	r.commit("a.txt", "a\n", "A")
+	root := r.git("rev-parse", "HEAD")
+	r.git("checkout", "-q", "-b", "side")
+	r.commit("s.txt", "s\n", "S")
+	r.git("checkout", "-q", "main")
+	r.commit("m.txt", "m\n", "B")
+	r.git("merge", "--no-ff", "-q", "-m", "merge", "side")
+	merge := r.git("rev-parse", "HEAD")
+
+	gCL := InitGitCommitLog(make(chan string, 1000), r.lock, 100, r.logger)
+	ctx := context.Background()
+	if files := gCL.GetCommitTouchedFiles(ctx, root); len(files) != 1 || files[0].FilePathname != "a.txt" {
+		t.Fatalf("expected the root commit to list a.txt, got %+v", files)
+	}
+	if diff := ansi.Strip(strings.Join(gCL.GetCommitFileDiff(ctx, root, "a.txt", ""), "\n")); !strings.Contains(diff, "+a") {
+		t.Fatalf("expected the root commit file diff, got:\n%s", diff)
+	}
+	if files := gCL.GetCommitTouchedFiles(ctx, merge); len(files) != 1 || files[0].FilePathname != "s.txt" {
+		t.Fatalf("expected the merge to list s.txt against its first parent, got %+v", files)
+	}
+	if diff := ansi.Strip(strings.Join(gCL.GetCommitFileDiff(ctx, merge, "s.txt", ""), "\n")); !strings.Contains(diff, "+s") {
+		t.Fatalf("expected the merge file diff, got:\n%s", diff)
 	}
 }

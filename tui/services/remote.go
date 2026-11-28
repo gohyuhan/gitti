@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
@@ -25,8 +26,8 @@ func GitAddRemoteService(m *types.GittiModel) {
 		popUp.IsProcessing.Store(true)
 		popUp.IsCancelled.Store(false)
 
-		remoteName := popUp.RemoteNameTextInput.Value()
-		remoteUrl := popUp.RemoteUrlTextInput.Value()
+		remoteName := strings.TrimSpace(popUp.RemoteNameTextInput.Value())
+		remoteUrl := strings.TrimSpace(popUp.RemoteUrlTextInput.Value())
 		if len(remoteName) < 1 || len(remoteUrl) < 1 {
 			popUp.IsProcessing.Store(false)
 			cancel()

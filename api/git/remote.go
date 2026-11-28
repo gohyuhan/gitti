@@ -137,6 +137,8 @@ func (gr *GitRemote) GitAddRemote(ctx context.Context, originName string, url st
 		gr.gitProcessLock.ReleaseGitOpsLock()
 	}()
 
+	// the value comes from a text input; validate and store the same trimmed url
+	url = strings.TrimSpace(url)
 	if !isValidGitRemoteURL(url) {
 		errMsg := "Invalid remote URL format"
 		if i18n.LANGUAGEMAPPING != nil {
@@ -270,6 +272,8 @@ func (gr *GitRemote) GitChangeRemoteUrl(remoteName string, newRemoteUrl string) 
 		gr.gitProcessLock.ReleaseGitOpsLock()
 	}()
 
+	// the value comes from a text input; validate and store the same trimmed url
+	newRemoteUrl = strings.TrimSpace(newRemoteUrl)
 	if !isValidGitRemoteURL(newRemoteUrl) {
 		errMsg := "Invalid remote URL format"
 		if i18n.LANGUAGEMAPPING != nil {
