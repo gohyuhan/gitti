@@ -274,6 +274,7 @@ func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, 
 	// anything, e.g. when only a submodule has untracked files), and it never hashes like an older one
 	switchStashMessage := fmt.Sprintf("WIP before switching to %s (%s)", branchName, time.Now().Format("2006-01-02 15:04:05.000"))
 	headBefore := currentHeadPosition()
+	headTarget := switchTargetHeadPosition(branchName, detach)
 	gitArgs := []string{"stash", "push", "-u", "-m", switchStashMessage}
 	stashChangesCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	stashChangesOutput, stashChangesErr := stashChangesCmdExecutor.CombinedOutput()
@@ -293,7 +294,9 @@ func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, 
 		gb.logging.RegisterNewLog(logging.SWITCH_BRANCH_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.SWITCH_BRANCH_OPS, switchBranchErr.Error()), true)
 		// checkout can fail after it already switched (e.g. a post-checkout hook exiting non-zero);
 		// then the stash is kept, as the user chose to switch without their changes
-		if currentHeadPosition() == headBefore && strings.HasSuffix(newestStashMessage(), ": "+switchStashMessage) {
+		// HEAD already at the target (e.g. between two tags on one commit, where git records
+		// nothing) also counts as switched: the checkout's effect is complete whatever the error
+		if currentHeadPosition() == headBefore && headBefore != headTarget && strings.HasSuffix(newestStashMessage(), ": "+switchStashMessage) {
 			gitOpsOutput = append(gitOpsOutput, gb.restoreSwitchStash()...)
 		}
 		return gitOpsOutput, false
@@ -332,11 +335,30 @@ func newestStashMessage() string {
 
 // ------------------------------------
 //
-//	Describe where HEAD is (branch ref, or "HEAD" when detached, plus the commit) to detect a move
+//	Describe where HEAD will be after switching to name, in the same form as currentHeadPosition
+//	("" when the target cannot be resolved)
+//
+// ------------------------------------
+func switchTargetHeadPosition(name string, detach bool) string {
+	ref, revision := "refs/heads/"+name, "refs/heads/"+name
+	if detach {
+		ref, revision = "HEAD", "refs/tags/"+name+"^{commit}"
+	}
+	output, err := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", revision}, false).Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(output)) + "\n" + ref
+}
+
+// ------------------------------------
+//
+//	Describe where HEAD is (the commit, then its branch ref or "HEAD" when detached) to detect a move
 //
 // ------------------------------------
 func currentHeadPosition() string {
-	output, _ := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "--symbolic-full-name", "HEAD", "HEAD"}, false).Output()
+	// the commit first: --symbolic-full-name applies to every argument after it
+	output, _ := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "HEAD", "--symbolic-full-name", "HEAD"}, false).Output()
 	return strings.TrimSpace(string(output))
 }
 

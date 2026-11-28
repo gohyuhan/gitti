@@ -284,15 +284,15 @@ func TestGitSwitchBranchKeepsStashWhenHookFailsAfterSwitch(t *testing.T) {
 	}
 }
 
-// Stashing work identical to the newest entry adds no new entry; a failed switch must still
-// restore the changes and keep the user's original entry.
-func TestGitSwitchBranchRestoresIdenticalStash(t *testing.T) {
+// A failed switch restores only the work it stashed itself and keeps the stash entry the
+// user already had (even one holding the very same changes).
+func TestGitSwitchBranchRestoresOwnStashAndKeepsExisting(t *testing.T) {
 	r := newTestRepo(t)
 	r.commit("a.txt", "a\n", "A")
 	r.git("branch", "feat")
 	r.git("worktree", "add", "-q", filepath.Join(t.TempDir(), "wt"), "feat")
 	r.write("a.txt", "dirty\n")
-	// same flags as the switch's own stash, so within the same second it hashes identically
+	// the user's own stash of the same changes, applied again before switching
 	r.git("stash", "push", "-q", "-u")
 	r.git("stash", "apply", "-q")
 
@@ -336,5 +336,51 @@ func TestGitSwitchBranchDoesNotApplyUnrelatedStash(t *testing.T) {
 	}
 	if stashes := r.git("stash", "list"); strings.Count(stashes, "stash@{") != 1 || !strings.Contains(stashes, "keep for later") {
 		t.Fatalf("expected only the unrelated stash, untouched, got:\n%s", stashes)
+	}
+}
+
+// Checking out between two tags on the same commit leaves HEAD's position unchanged; a hook
+// failing after that checkout must still keep the stash instead of restoring it.
+func TestGitSwitchBranchKeepsStashWhenHookFailsBetweenTagsOnSameCommit(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	r.git("tag", "v1")
+	r.git("tag", "v2")
+	r.git("checkout", "-q", "--detach", "refs/tags/v1")
+	if err := os.WriteFile(filepath.Join(r.dir, ".git", "hooks", "post-checkout"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.write("a.txt", "dirty\n")
+
+	gb := InitGitBranch(r.lock, true, r.logger)
+	gb.GitSwitchBranch("v2", true)
+	if status := r.git("status", "--porcelain"); status != "" {
+		t.Fatalf("expected the changes to stay stashed after the checkout ran, got %q", status)
+	}
+	if count := strings.Count(r.git("stash", "list"), "stash@{"); count != 1 {
+		t.Fatalf("expected the changes kept in one stash entry, got %d", count)
+	}
+}
+
+// Tags on different commits: a hook failing after the detached checkout must keep the stash.
+func TestGitSwitchBranchKeepsStashWhenHookFailsBetweenTags(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	r.git("tag", "v1")
+	r.commit("b.txt", "b\n", "B")
+	r.git("tag", "v2")
+	r.git("checkout", "-q", "--detach", "refs/tags/v1")
+	if err := os.WriteFile(filepath.Join(r.dir, ".git", "hooks", "post-checkout"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.write("a.txt", "dirty\n")
+
+	gb := InitGitBranch(r.lock, true, r.logger)
+	gb.GitSwitchBranch("v2", true)
+	if head, v2 := r.git("rev-parse", "HEAD"), r.git("rev-parse", "v2^{commit}"); head != v2 {
+		t.Fatalf("expected HEAD detached at v2")
+	}
+	if status := r.git("status", "--porcelain"); status != "" {
+		t.Fatalf("expected the changes to stay stashed after the checkout ran, got %q", status)
 	}
 }
