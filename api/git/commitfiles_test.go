@@ -113,7 +113,7 @@ func TestCommitTouchedFilesAndOperations(t *testing.T) {
 	}
 
 	// 3. Test GetCommitFileDiff
-	diffOutput := commitLog.GetCommitFileDiff(ctx, secondHash, "file1.txt")
+	diffOutput := commitLog.GetCommitFileDiff(ctx, secondHash, "file1.txt", "")
 	diffJoined := strings.Join(diffOutput, "\n")
 	if !strings.Contains(diffJoined, "modified file 1") {
 		t.Errorf("expected diff to contain 'modified file 1', got:\n%s", diffJoined)
@@ -249,7 +249,7 @@ func TestCommitFilesSpecialCharactersPathspec(t *testing.T) {
 	commit1 := run("rev-parse", "HEAD")
 
 	// GetCommitFileDiff should succeed
-	diff := commitLog.GetCommitFileDiff(ctx, commit1, specialFile)
+	diff := commitLog.GetCommitFileDiff(ctx, commit1, specialFile, "")
 	if len(diff) == 0 {
 		t.Errorf("expected non-empty diff for bracketed file")
 	}

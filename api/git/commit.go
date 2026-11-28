@@ -214,7 +214,8 @@ func (gc *GitCommit) GitCommitWithSigning(message, description string, isAmendCo
 //
 // ------------------------------------
 func (gc *GitCommit) GetLatestCommitMsgAndDesc() LatestCommitMsgAndDesc {
-	gitArgs := []string{"log", "-1", "--pretty=format:%s%n%b", "HEAD"}
+	// %B is the raw message; %s would fold a multi-line first paragraph into one line
+	gitArgs := []string{"log", "-1", "--pretty=format:%B", "HEAD"}
 	latestCommitCmd := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	commitMsgAndDesc, cmdErr := latestCommitCmd.Output()
 	gc.logging.RegisterNewLog(logging.GET_LATEST_COMMIT_MSG_AND_DESC_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
@@ -223,11 +224,13 @@ func (gc *GitCommit) GetLatestCommitMsgAndDesc() LatestCommitMsgAndDesc {
 		return LatestCommitMsgAndDesc{}
 	}
 
-	parsed := strings.SplitN(string(commitMsgAndDesc), "\n", 2)
+	// the message input is a single line, so the first line is the title and everything
+	// after it (minus the blank separator line) is the description
+	parsed := strings.SplitN(strings.TrimRight(string(commitMsgAndDesc), "\n"), "\n", 2)
 	title := parsed[0]
 	description := ""
 	if len(parsed) > 1 {
-		description = parsed[1]
+		description = strings.TrimLeft(parsed[1], "\n")
 	}
 
 	return LatestCommitMsgAndDesc{

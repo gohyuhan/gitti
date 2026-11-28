@@ -496,6 +496,11 @@ func (gCL *GitCommitLog) GitCommitLogDetail(ctx context.Context, commitHash stri
 //
 // ------------------------------------
 func (gCL *GitCommitLog) GitCherryPick(cherryPickedCommitHashes []string) {
+	if !gCL.gitProcessLock.CanProceedWithGitOps() {
+		return
+	}
+	defer gCL.gitProcessLock.ReleaseGitOpsLock()
+
 	topoOrderedCherryPickedCommitHashes := gCL.topoOrderCherryPickedCommit(cherryPickedCommitHashes)
 	gitArgs := []string{"cherry-pick"}
 	gitArgs = append(gitArgs, topoOrderedCherryPickedCommitHashes...)
@@ -526,25 +531,51 @@ func (gCL *GitCommitLog) GitCherryPickWithSigning(cherryPickedCommitHashes []str
 //	Topologically order selected cherry-pick commits to reduce conflict risk for related commits;
 //	unrelated commits remain in user-selected sequence
 //
+//	* an ancestor is always picked before its descendants (checked with merge-base --is-ancestor);
+//	  `rev-list --no-walk` cannot do this, it sorts by commit date and ignores --topo-order
+//	* among commits that do not depend on each other the user's order is kept
+//
 // ------------------------------------
 func (gCL *GitCommitLog) topoOrderCherryPickedCommit(cherryPickedCommitHashes []string) []string {
 	// if the cherry picked commit hash is less than 1, we don't have to even order it
-	if len(cherryPickedCommitHashes) <= 1 {
+	// past a few dozen commits the pairwise checks get slow, so keep the user's sequence
+	if len(cherryPickedCommitHashes) <= 1 || len(cherryPickedCommitHashes) > maxTopoOrderCherryPickCommits {
 		return cherryPickedCommitHashes
 	}
 
-	var topoOrderedCherryPickedCommitHashes []string
-	gitArgs := []string{"rev-list", "--topo-order", "--reverse", "--no-walk"}
-	gitArgs = append(gitArgs, cherryPickedCommitHashes...)
-
-	topoOrderCherryPickedCommitHashesCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	topoOrderCherryPiCkedCommitHashesOutput, topoOrderCherryPiCkedCommitHashesErr := topoOrderCherryPickedCommitHashesCmdExecutor.Output()
-	if topoOrderCherryPiCkedCommitHashesErr != nil {
-		// will default to current cherry picked commit hashes sequencees by user
-		return cherryPickedCommitHashes
+	ancestorCache := make(map[[2]string]bool)
+	isAncestor := func(ancestor, descendant string) bool {
+		key := [2]string{ancestor, descendant}
+		if result, ok := ancestorCache[key]; ok {
+			return result
+		}
+		gitArgs := []string{"merge-base", "--is-ancestor", ancestor, descendant}
+		result := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false).Run() == nil
+		ancestorCache[key] = result
+		return result
 	}
 
-	topoOrderedCherryPickedCommitHashes = processGeneralGitOpsOutputIntoStringArray(topoOrderCherryPiCkedCommitHashesOutput)
+	remaining := slices.Clone(cherryPickedCommitHashes)
+	topoOrderedCherryPickedCommitHashes := make([]string, 0, len(remaining))
+	for len(remaining) > 0 {
+		// pick the first commit (in user order) that has no other remaining commit as its ancestor
+		pickIndex := 0
+		for candidateIndex, candidate := range remaining {
+			hasRemainingAncestor := false
+			for otherIndex, other := range remaining {
+				if otherIndex != candidateIndex && other != candidate && isAncestor(other, candidate) {
+					hasRemainingAncestor = true
+					break
+				}
+			}
+			if !hasRemainingAncestor {
+				pickIndex = candidateIndex
+				break
+			}
+		}
+		topoOrderedCherryPickedCommitHashes = append(topoOrderedCherryPickedCommitHashes, remaining[pickIndex])
+		remaining = slices.Delete(remaining, pickIndex, pickIndex+1)
+	}
 
 	return topoOrderedCherryPickedCommitHashes
 }
@@ -566,6 +597,11 @@ func (gCL *GitCommitLog) WriteCommitGraph() {
 //
 // ------------------------------------
 func (gCL *GitCommitLog) GitRevertCommit(commitHash string, parentOrder int) {
+	if !gCL.gitProcessLock.CanProceedWithGitOps() {
+		return
+	}
+	defer gCL.gitProcessLock.ReleaseGitOpsLock()
+
 	// parentOrder is only need when reverting a merge commit, other commit reverting only require the hash commit
 	var gitArgs []string
 	if parentOrder > 0 {
@@ -592,7 +628,7 @@ func (gCL *GitCommitLog) GitRevertCommit(commitHash string, parentOrder int) {
 func (gCL *GitCommitLog) GetCommitHashParentInfo(commitHash string) []CommitHashParentInfo {
 	parentTarget := commitHash + "^@"
 
-	gitArgs := []string{"show", "-s", "--format=%H||%s", parentTarget}
+	gitArgs := []string{"show", "-s", "--format=%H%x00%s", parentTarget}
 	commitHashParentInfoCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	output, err := commitHashParentInfoCmdExecutor.Output()
 	if err != nil {
@@ -603,7 +639,10 @@ func (gCL *GitCommitLog) GetCommitHashParentInfo(commitHash string) []CommitHash
 
 	var parentCommitInfoArray []CommitHashParentInfo
 	for index := range parsedCommitHashParentInfo {
-		parentCommitInfo := strings.Split(parsedCommitHashParentInfo[index], "||")
+		parentCommitInfo := strings.SplitN(parsedCommitHashParentInfo[index], "\x00", 2)
+		if len(parentCommitInfo) < 2 {
+			continue
+		}
 		commitHashParentInfo := CommitHashParentInfo{
 			ParentCommitHash:    parentCommitInfo[0],
 			ParentCommitMessage: parentCommitInfo[1],
@@ -638,7 +677,10 @@ func (gCL *GitCommitLog) GitRevertCommitWithSigning(commitHash string, parentOrd
 //
 // ------------------------------------
 func (gCL *GitCommitLog) GetCommitTouchedFiles(ctx context.Context, commitHash string) []CommitTouchedFile {
-	gitArgs := []string{"diff-tree", "--no-commit-id", "--name-status", "-r", "-M", "--root", "-z", commitHash}
+	// show -m --first-parent lists a merge commit's changes against its first parent
+	// (diff-tree prints nothing for a merge, and with -m it lists the diff against every parent);
+	// a root commit lists all its files
+	gitArgs := []string{"show", "--no-color", "--format=", "--name-status", "-M", "-m", "--first-parent", "-z", commitHash}
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
 	output, err := cmdExecutor.Output()
 	if err != nil {
@@ -687,8 +729,13 @@ func (gCL *GitCommitLog) GetCommitTouchedFiles(ctx context.Context, commitHash s
 //	Get diff of a single file in a commit
 //
 // ------------------------------------
-func (gCL *GitCommitLog) GetCommitFileDiff(ctx context.Context, commitHash, filePath string) []string {
-	gitArgs := []string{"show", commitHash, "--stat", "-p", "--", literalPathspec(filePath)}
+func (gCL *GitCommitLog) GetCommitFileDiff(ctx context.Context, commitHash, filePath, oldFilePath string) []string {
+	// -m --first-parent: a merge commit is shown against its first parent, matching GetCommitTouchedFiles;
+	// for a rename both paths are given so -M can pair them instead of showing a whole new file
+	gitArgs := []string{"show", commitHash, "-m", "--first-parent", "-M", "--stat", "-p", "--", literalPathspec(filePath)}
+	if oldFilePath != "" {
+		gitArgs = append(gitArgs, literalPathspec(oldFilePath))
+	}
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 	gitOutput, err := cmdExecutor.Output()
 	if err != nil {

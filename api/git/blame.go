@@ -57,7 +57,9 @@ func InitGitBlame(updateChannel chan string, gitProcessLock *GitProcessLock, log
 //
 // ------------------------------------
 func (gb *GitBlame) GetCurrentGitTrackedFiles() []string {
-	gitArgs := []string{"ls-files", "--cached", "--others", "--exclude-standard"}
+	// -z keeps non-ASCII and special paths unquoted; untracked files are left out because
+	// git blame cannot open a path that is in neither HEAD nor the index
+	gitArgs := []string{"ls-files", "-z", "--cached"}
 	getCurrentGitTrackedFilesCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	gb.logging.RegisterNewLog(logging.GET_CURRENT_GIT_TRACKED_FILES, strings.Join(gitArgs, " "), logging.INFO, "", true)
 	getCurrentGitTrackedFilesCmdExecutorOutput, getCurrentGitTrackedFilesCmdExecutorErr := getCurrentGitTrackedFilesCmdExecutor.Output()
@@ -67,8 +69,23 @@ func (gb *GitBlame) GetCurrentGitTrackedFiles() []string {
 		return []string{}
 	}
 
-	parsedOutput := processGeneralGitOpsOutputIntoStringArray(getCurrentGitTrackedFilesCmdExecutorOutput)
-	return parsedOutput
+	// an unmerged path is listed once per conflict stage, keep it once
+	var trackedFiles []string
+	seenTrackedFiles := make(map[string]struct{})
+	for _, trackedFile := range strings.Split(string(getCurrentGitTrackedFilesCmdExecutorOutput), "\x00") {
+		if trackedFile == "" {
+			continue
+		}
+		if _, seen := seenTrackedFiles[trackedFile]; seen {
+			continue
+		}
+		seenTrackedFiles[trackedFile] = struct{}{}
+		trackedFiles = append(trackedFiles, trackedFile)
+	}
+	if trackedFiles == nil {
+		return []string{}
+	}
+	return trackedFiles
 }
 
 // ------------------------------------
@@ -81,7 +98,7 @@ func (gb *GitBlame) GetFileGitBlameInfo(filePath string) (int, int, []LineBlameI
 	largestConsolidatedBlameInfoLineLength := 0 // this is the length for the consolidated blame info (commit hash [first 7 chars] + time ago + author)
 	largestLineLength := 0                      // this is the length for the consolidated blame info + code line, which determines the viewport largest width
 
-	gitArgs := []string{"blame", "--line-porcelain", filePath}
+	gitArgs := []string{"blame", "--line-porcelain", "--", filePath}
 	getFileGitBlameInfoCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	gb.logging.RegisterNewLog(logging.GET_FILE_BLAME_INFO, strings.Join(gitArgs, " "), logging.INFO, "", true)
 	getFileGitBlameInfoCmdExecutorOutput, getFileGitBlameInfoCmdExecutorErr := getFileGitBlameInfoCmdExecutor.Output()
@@ -91,7 +108,11 @@ func (gb *GitBlame) GetFileGitBlameInfo(filePath string) (int, int, []LineBlameI
 		return largestConsolidatedBlameInfoLineLength, largestLineLength, lineBlameInfo
 	}
 
-	parsedOutput := processGeneralGitOpsOutputIntoStringArray(getFileGitBlameInfoCmdExecutorOutput)
+	// trim only the final newline: TrimSpace would also drop a trailing empty source line ("\t")
+	parsedOutput := strings.Split(strings.TrimSuffix(string(getFileGitBlameInfoCmdExecutorOutput), "\n"), "\n")
+	if len(parsedOutput) == 1 && parsedOutput[0] == "" {
+		parsedOutput = nil
+	}
 
 	var currentBlameInfo LineBlameInfo
 	for _, parsedLine := range parsedOutput {

@@ -3,6 +3,9 @@ package git
 const (
 	SEPARATOR = "\x00"
 
+	// above this many selected commits cherry-pick keeps the user order instead of pairwise ancestry checks
+	maxTopoOrderCherryPickCommits = 30
+
 	// worktree list --porcelain -z: attrs NUL-terminated, records separated by an
 	// extra NUL (so a record boundary is two consecutive NULs). NUL is the only
 	// delimiter that cannot appear in a worktree path, keeping paths intact.

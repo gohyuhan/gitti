@@ -43,9 +43,9 @@ func processGeneralGitOpsOutputIntoStringArray(dirtyGitOutput []byte) []string {
 // ------------------------------------
 func processOutputIntoStringArrayWithCustomSeperator(dirtyGitOutput []byte, seperator string) []string {
 	var cleanedStringArray []string
-	// Trim NUL alongside whitespace so NUL-delimited (-z) output does not leave a
-	// trailing empty record/field from the final separator
-	cleanedStringArray = strings.Split(strings.Trim(string(dirtyGitOutput), " \t\r\n\x00"), seperator)
+	// Trim only NUL so NUL-delimited (-z) output does not leave a trailing empty record/field
+	// from the final separator; whitespace is kept because -z paths may start or end with a space
+	cleanedStringArray = strings.Split(strings.Trim(string(dirtyGitOutput), "\x00"), seperator)
 
 	if len(cleanedStringArray) == 1 && cleanedStringArray[0] == "" {
 		return []string{}
@@ -255,7 +255,7 @@ func isFilesInConflictState(indexState string, workTree string) bool {
 func gitFetch(gittiLogger *logging.GittiLogging, userTriggered bool) {
 	gitArgs := []string{"fetch", "--prune"}
 	if userTriggered {
-		gittiLogger.RegisterNewLog(logging.FETCH_OPS, strings.Join(gitArgs, ""), logging.INFO, "", true)
+		gittiLogger.RegisterNewLog(logging.FETCH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
 	}
 	fetchCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	err := fetchCmdExecutor.Run()

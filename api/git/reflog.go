@@ -3,6 +3,7 @@ package git
 import (
 	"fmt"
 	"strings"
+	"sync"
 
 	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/logging"
@@ -11,7 +12,8 @@ import (
 type GitRefLog struct {
 	updateChannel  chan string
 	gitProcessLock *GitProcessLock
-	reflog         []GitRefLogInfo // all remote info
+	reflog         []GitRefLogInfo // all reflog entries
+	reflogMu       sync.RWMutex
 	logging        *logging.GittiLogging
 	maxRefLogCount int
 }
@@ -48,6 +50,8 @@ func InitGitRefLog(updateChannel chan string, gitProcessLock *GitProcessLock, ma
 //
 // ------------------------------------
 func (grl *GitRefLog) RefLog() []GitRefLogInfo {
+	grl.reflogMu.RLock()
+	defer grl.reflogMu.RUnlock()
 	return grl.reflog
 }
 
@@ -60,7 +64,9 @@ func (grl *GitRefLog) RefLog() []GitRefLogInfo {
 func (grl *GitRefLog) GetLatestRefLog() {
 	var latestRefLog []GitRefLogInfo
 
-	gitArgs := []string{"reflog", "--no-abbrev", "-n", fmt.Sprintf("%d", grl.maxRefLogCount)}
+	// --no-decorate/--no-color: a user's log.decorate or color.ui=always would otherwise leak
+	// "(HEAD -> main)" or ANSI escapes into the parsed head and hash
+	gitArgs := []string{"reflog", "--no-abbrev", "--no-decorate", "--no-color", "-n", fmt.Sprintf("%d", grl.maxRefLogCount)}
 	latestRefLogCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	reflogOutput, reflogErr := latestRefLogCmdExecutor.Output()
 
@@ -95,5 +101,7 @@ func (grl *GitRefLog) GetLatestRefLog() {
 		latestRefLog = append(latestRefLog, reflogInfo)
 	}
 
+	grl.reflogMu.Lock()
 	grl.reflog = latestRefLog
+	grl.reflogMu.Unlock()
 }

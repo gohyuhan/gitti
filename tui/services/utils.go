@@ -423,7 +423,7 @@ func generateCommitFilesDetailPanelContent(ctx context.Context, m *types.GittiMo
 		return "", nil
 	}
 
-	diffLines := m.GitOperations.GitCommitLog.GetCommitFileDiff(ctx, item.CommitHash, item.FilePathname)
+	diffLines := m.GitOperations.GitCommitLog.GetCommitFileDiff(ctx, item.CommitHash, item.FilePathname, item.OldPathname)
 	if len(diffLines) < 1 {
 		return "", nil
 	}

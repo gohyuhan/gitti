@@ -2,17 +2,21 @@ package git
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/logging"
 )
 
 type GitStateUniversalUtils struct {
-	currentGitState string
-	gitProcessLock  *GitProcessLock
-	GitAbsolutePath string
-	logging         *logging.GittiLogging
+	currentGitState   string
+	currentGitStateMu sync.RWMutex
+	gitProcessLock    *GitProcessLock
+	GitAbsolutePath   string
+	logging           *logging.GittiLogging
 }
 
 // ------------------------------------
@@ -37,7 +41,127 @@ func InitGitStateUniversalUtils(gitAbsolutePath string, gitProcessLock *GitProce
 //
 // ------------------------------------
 func (gSUU *GitStateUniversalUtils) GetCurrentGitState() string {
+	gSUU.currentGitStateMu.RLock()
+	defer gSUU.currentGitStateMu.RUnlock()
 	return gSUU.currentGitState
+}
+
+// paused git operations, as reported by detectGitState
+const (
+	gitStateAm         = "AM"
+	gitStateRebase     = "REBASE"
+	gitStateMerge      = "MERGE"
+	gitStateCherryPick = "CHERRY-PICK"
+	gitStateRevert     = "REVERT"
+	gitStateNotesMerge = "NOTES-MERGE"
+)
+
+// ------------------------------------
+//
+//	Detect the paused git operation from its marker files under the git dir, "" when none.
+//	A multi-commit cherry-pick/revert whose stopped commit was committed by hand has no
+//	CHERRY_PICK_HEAD/REVERT_HEAD any more, but its remaining commits are in sequencer/todo.
+//
+// ------------------------------------
+func (gSUU *GitStateUniversalUtils) detectGitState() string {
+	switch {
+	case checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-apply/applying"):
+		return gitStateAm
+	case checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-merge"),
+		checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-apply"):
+		return gitStateRebase
+	case checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "MERGE_HEAD"):
+		return gitStateMerge
+	case checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "CHERRY_PICK_HEAD"):
+		return gitStateCherryPick
+	case checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "REVERT_HEAD"):
+		return gitStateRevert
+	case checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "NOTES_MERGE_WORKTREE"):
+		return gitStateNotesMerge
+	}
+	return sequencerTodoState(gSUU.GitAbsolutePath)
+}
+
+// ------------------------------------
+//
+//	Read the first command of sequencer/todo to tell a pending cherry-pick from a pending revert
+//
+// ------------------------------------
+func sequencerTodoState(gitAbsolutePath string) string {
+	todo, err := os.ReadFile(filepath.Join(gitAbsolutePath, "sequencer", "todo"))
+	if err != nil {
+		return ""
+	}
+	for _, line := range strings.Split(string(todo), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") {
+			continue
+		}
+		switch fields[0] {
+		case "pick", "p":
+			return gitStateCherryPick
+		case "revert":
+			return gitStateRevert
+		}
+		return ""
+	}
+	return ""
+}
+
+// ------------------------------------
+//
+//	Map a paused git operation to its continue / abort / skip command; nil when it has none
+//
+// ------------------------------------
+func gitStateActionArgs(gitState string, action string) []string {
+	switch gitState {
+	case gitStateAm:
+		return []string{"am", "--" + action}
+	case gitStateRebase:
+		return []string{"rebase", "--" + action}
+	case gitStateMerge:
+		if action == "skip" {
+			return nil
+		}
+		return []string{"merge", "--" + action}
+	case gitStateCherryPick:
+		return []string{"cherry-pick", "--" + action}
+	case gitStateRevert:
+		return []string{"revert", "--" + action}
+	case gitStateNotesMerge:
+		switch action {
+		case "continue":
+			return []string{"notes", "merge", "--commit"}
+		case "abort":
+			return []string{"notes", "merge", "--abort"}
+		}
+	}
+	return nil
+}
+
+// ------------------------------------
+//
+//	Run a continue / abort / skip command under the gitti lock, logging git's own message on failure
+//
+// ------------------------------------
+func (gSUU *GitStateUniversalUtils) runGitStateAction(action string, logType string) {
+	if !gSUU.gitProcessLock.CanProceedWithGitOps() {
+		return
+	}
+	defer func() {
+		gSUU.gitProcessLock.ReleaseGitOpsLock()
+	}()
+
+	gitArgs := gitStateActionArgs(gSUU.detectGitState(), action)
+	if len(gitArgs) < 1 {
+		return
+	}
+
+	output, err := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false).CombinedOutput()
+	gSUU.logging.RegisterNewLog(logType, strings.Join(gitArgs, " "), logging.INFO, "", true)
+	if err != nil {
+		gSUU.logging.RegisterNewLog(logType, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s %s", logType, err.Error(), strings.TrimSpace(string(output))), true)
+	}
 }
 
 // ------------------------------------
@@ -46,41 +170,7 @@ func (gSUU *GitStateUniversalUtils) GetCurrentGitState() string {
 //
 // ------------------------------------
 func (gSUU *GitStateUniversalUtils) GitUniversalContinue() {
-	if !gSUU.gitProcessLock.CanProceedWithGitOps() {
-		return
-	}
-	defer func() {
-		gSUU.gitProcessLock.ReleaseGitOpsLock()
-	}()
-
-	var gitArgs []string
-
-	if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-apply/applying") {
-		gitArgs = []string{"am", "--continue"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-merge") {
-		gitArgs = []string{"rebase", "--continue"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-apply") {
-		gitArgs = []string{"rebase", "--continue"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "MERGE_HEAD") {
-		gitArgs = []string{"merge", "--continue"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "CHERRY_PICK_HEAD") {
-		gitArgs = []string{"cherry-pick", "--continue"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "REVERT_HEAD") {
-		gitArgs = []string{"revert", "--continue"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "NOTES_MERGE_WORKTREE") {
-		gitArgs = []string{"notes", "merge", "--commit"}
-	}
-
-	if len(gitArgs) < 1 {
-		return
-	}
-
-	continueCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	err := continueCmdExecutor.Run()
-	gSUU.logging.RegisterNewLog(logging.CONTINUE, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gSUU.logging.RegisterNewLog(logging.CONTINUE, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.CONTINUE, err.Error()), true)
-	}
+	gSUU.runGitStateAction("continue", logging.CONTINUE)
 }
 
 // ------------------------------------
@@ -92,25 +182,7 @@ func (gSUU *GitStateUniversalUtils) GitUniversalContinue() {
 //
 // ------------------------------------
 func (gSUU *GitStateUniversalUtils) GitUniversalContinueWithSigning() []string {
-	var gitArgs []string
-
-	if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-apply/applying") {
-		gitArgs = []string{"am", "--continue"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-merge") {
-		gitArgs = []string{"rebase", "--continue"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-apply") {
-		gitArgs = []string{"rebase", "--continue"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "MERGE_HEAD") {
-		gitArgs = []string{"merge", "--continue"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "CHERRY_PICK_HEAD") {
-		gitArgs = []string{"cherry-pick", "--continue"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "REVERT_HEAD") {
-		gitArgs = []string{"revert", "--continue"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "NOTES_MERGE_WORKTREE") {
-		gitArgs = []string{"notes", "merge", "--commit"}
-	}
-
-	return gitArgs
+	return gitStateActionArgs(gSUU.detectGitState(), "continue")
 }
 
 // ------------------------------------
@@ -119,41 +191,7 @@ func (gSUU *GitStateUniversalUtils) GitUniversalContinueWithSigning() []string {
 //
 // ------------------------------------
 func (gSUU *GitStateUniversalUtils) GitUniversalAbort() {
-	if !gSUU.gitProcessLock.CanProceedWithGitOps() {
-		return
-	}
-	defer func() {
-		gSUU.gitProcessLock.ReleaseGitOpsLock()
-	}()
-
-	var gitArgs []string
-
-	if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-apply/applying") {
-		gitArgs = []string{"am", "--abort"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-merge") {
-		gitArgs = []string{"rebase", "--abort"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-apply") {
-		gitArgs = []string{"rebase", "--abort"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "MERGE_HEAD") {
-		gitArgs = []string{"merge", "--abort"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "CHERRY_PICK_HEAD") {
-		gitArgs = []string{"cherry-pick", "--abort"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "REVERT_HEAD") {
-		gitArgs = []string{"revert", "--abort"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "NOTES_MERGE_WORKTREE") {
-		gitArgs = []string{"notes", "merge", "--abort"}
-	}
-
-	if len(gitArgs) < 1 {
-		return
-	}
-
-	abortCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	err := abortCmdExecutor.Run()
-	gSUU.logging.RegisterNewLog(logging.ABORT, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gSUU.logging.RegisterNewLog(logging.ABORT, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.ABORT, err.Error()), true)
-	}
+	gSUU.runGitStateAction("abort", logging.ABORT)
 }
 
 // ------------------------------------
@@ -162,37 +200,7 @@ func (gSUU *GitStateUniversalUtils) GitUniversalAbort() {
 //
 // ------------------------------------
 func (gSUU *GitStateUniversalUtils) GitUniversalSkip() {
-	if !gSUU.gitProcessLock.CanProceedWithGitOps() {
-		return
-	}
-	defer func() {
-		gSUU.gitProcessLock.ReleaseGitOpsLock()
-	}()
-
-	var gitArgs []string
-
-	if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-apply/applying") {
-		gitArgs = []string{"am", "--skip"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-merge") {
-		gitArgs = []string{"rebase", "--skip"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-apply") {
-		gitArgs = []string{"rebase", "--skip"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "CHERRY_PICK_HEAD") {
-		gitArgs = []string{"cherry-pick", "--skip"}
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "REVERT_HEAD") {
-		gitArgs = []string{"revert", "--skip"}
-	}
-
-	if len(gitArgs) < 1 {
-		return
-	}
-
-	skipCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	err := skipCmdExecutor.Run()
-	gSUU.logging.RegisterNewLog(logging.SKIP, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gSUU.logging.RegisterNewLog(logging.SKIP, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.SKIP, err.Error()), true)
-	}
+	gSUU.runGitStateAction("skip", logging.SKIP)
 }
 
 // ------------------------------------
@@ -201,20 +209,9 @@ func (gSUU *GitStateUniversalUtils) GitUniversalSkip() {
 //
 // ------------------------------------
 func (gSUU *GitStateUniversalUtils) CheckCurrentGitState() {
-	gSUU.currentGitState = ""
-	if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-apply/applying") {
-		gSUU.currentGitState = "AM"
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-merge") {
-		gSUU.currentGitState = "REBASE"
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "rebase-apply") {
-		gSUU.currentGitState = "REBASE"
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "MERGE_HEAD") {
-		gSUU.currentGitState = "MERGE"
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "CHERRY_PICK_HEAD") {
-		gSUU.currentGitState = "CHERRY-PICK"
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "REVERT_HEAD") {
-		gSUU.currentGitState = "REVERT"
-	} else if checkIfFileExistWithinDotGitFolder(gSUU.GitAbsolutePath, "NOTES_MERGE_WORKTREE") {
-		gSUU.currentGitState = "NOTES-MERGE"
-	}
+	// detect first, then publish, so readers never see a transient empty state
+	currentGitState := gSUU.detectGitState()
+	gSUU.currentGitStateMu.Lock()
+	gSUU.currentGitState = currentGitState
+	gSUU.currentGitStateMu.Unlock()
 }
