@@ -301,3 +301,25 @@ func RenderFetchTagOutputPopUp(m *types.GittiModel) string {
 	}
 	return ""
 }
+
+// ------------------------------------
+//
+//	Render the choose tag action popup
+//
+// ------------------------------------
+func RenderChooseTagActionPopUp(m *types.GittiModel) string {
+	popUp, ok := m.PopUpModel.(*ChooseTagActionPopUpModel)
+	if ok {
+		popUpWidth := min(constant.MaxChooseTagActionPopUpWidth, int(float64(m.Width)*0.8))
+		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseTagActionTitle)
+		popUp.TagActionList.SetWidth(popUpWidth - 4)
+		popUp.TagActionList.SetHeight(constant.PopUpChooseTagActionHeight)
+		content := lipgloss.JoinVertical(
+			lipgloss.Left,
+			title,
+			popUp.TagActionList.View(),
+		)
+		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+	}
+	return ""
+}

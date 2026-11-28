@@ -118,6 +118,7 @@ func handleNonTypingEscKeyBindingInteraction(m *types.GittiModel) (*types.GittiM
 			constant.GitCherryPickApplyConfirmPopUp,
 			constant.GitDiscardFileLineChangeConfirmPopUp,
 			constant.CreateTagConfirmationPopUp,
+			constant.ChooseTagActionPopUp,
 			constant.ChooseDeleteTagOptionPopUp,
 			constant.ChooseRemoteForDeleteRemoteTagPopUp,
 			constant.ChoosePushTagOptionPopUp,

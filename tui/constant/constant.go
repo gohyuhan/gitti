@@ -49,6 +49,7 @@ const (
 	PushTagOutputPopUp                            = "PushTagOutputPopUp"                            // IsTyping will be false
 	ChooseFetchTagOptionPopUp                     = "ChooseFetchTagOptionPopUp"                     // IsTyping will be false
 	FetchTagOutputPopUp                           = "FetchTagOutputPopUp"                           // IsTyping will be false
+	ChooseTagActionPopUp                          = "ChooseTagActionPopUp"                          // IsTyping will be false
 	RemoveRemoteConfirmationPopUp                 = "RemoveRemoteConfirmationPopUp"                 // IsTyping will be false
 	RemoteAsTrackingUpstreamConfirmationPopUp     = "RemoteAsTrackingUpstreamConfirmationPopUp"     // IsTyping will be false
 	EditRemotePromptPopUp                         = "EditRemotePromptPopUp"                         // IsTyping will be true
@@ -139,6 +140,7 @@ const (
 	MaxPushTagOutputPopUpWidth                            = 150
 	MaxChooseFetchTagOptionPopUpWidth                     = 150
 	MaxFetchTagOutputPopUpWidth                           = 150
+	MaxChooseTagActionPopUpWidth                          = 150
 	MaxRemoveRemoteConfirmationPopUpWidth                 = 150
 	MaxRemoteAsTrackingUpstreamConfirmationPopUpWidth     = 150
 	MaxEditRemotePromptPopUpWidth                         = 150
@@ -196,6 +198,7 @@ const (
 	PopUpPushTagOutputViewportHeight                          = 10
 	PopUpChooseFetchTagOptionHeight                           = 10
 	PopUpFetchTagOutputViewportHeight                         = 10
+	PopUpChooseTagActionHeight                                = 6
 	PopUpGitRevertParentOptionSelectionHeight                 = 10
 	PopUpGitRebaseOutputViewportHeight                        = 10
 	PopUpChooseRemoteBranchOptionHeight                       = 10

@@ -35,9 +35,9 @@ func GitSwitchBranchService(m *types.GittiModel, branchName string, switchType s
 		var success bool
 		switch switchType {
 		case git.SWITCHBRANCH:
-			gitOpsOutput, success = m.GitOperations.GitBranch.GitSwitchBranch(branchName)
+			gitOpsOutput, success = m.GitOperations.GitBranch.GitSwitchBranch(branchName, popUp.IsTag)
 		case git.SWITCHBRANCHWITHCHANGES:
-			gitOpsOutput, success = m.GitOperations.GitBranch.GitSwitchBranchWithChanges(branchName)
+			gitOpsOutput, success = m.GitOperations.GitBranch.GitSwitchBranchWithChanges(branchName, popUp.IsTag)
 		}
 
 		data := types.GitSwitchBranchResultEventDataStructure{
@@ -160,6 +160,20 @@ func GitCreateNewBranchBasedOnCommitHashService(m *types.GittiModel, validBranch
 			return
 		}
 		m.GitOperations.GitBranch.GitCreateNewBranchBasedOnCommitHash(validBranchName, commitHash)
+	}()
+}
+
+// ------------------------------------
+//
+//	For create new branch based on tag and switch
+//
+// ------------------------------------
+func GitCreateNewBranchBasedOnTagAndSwitchService(m *types.GittiModel, validBranchName string, tagName string) {
+	go func() {
+		if utf8.RuneCountInString(validBranchName) < 1 || utf8.RuneCountInString(tagName) < 1 {
+			return
+		}
+		m.GitOperations.GitBranch.GitCreateNewBranchBasedOnTagAndSwitch(validBranchName, tagName)
 	}()
 }
 

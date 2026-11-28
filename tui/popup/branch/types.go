@@ -29,6 +29,7 @@ type CreateNewBranchPopUpModel struct {
 	CreateType         string
 	CommitHash         string
 	OldBranchName      string
+	BasedOnTagName     string
 }
 
 // ------------------------------------
@@ -52,6 +53,7 @@ type ChooseNewBranchTypeOptionPopUpModel struct {
 type ChooseSwitchBranchTypePopUpModel struct {
 	SwitchTypeOptionList list.Model
 	BranchName           string
+	IsTag                bool
 }
 
 // ------------------------------------
@@ -64,6 +66,7 @@ type ChooseSwitchBranchTypePopUpModel struct {
 type SwitchBranchOutputPopUpModel struct {
 	BranchName                 string // the branch name of the branch it was switching to
 	SwitchType                 string
+	IsTag                      bool
 	SwitchBranchOutputViewport viewport.Model // to log out the output from git operation
 	Spinner                    spinner.Model  // spinner for showing processing state
 	IsProcessing               atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger

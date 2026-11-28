@@ -435,6 +435,8 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateTagPopUp
 		case constant.CreateTagConfirmationPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateTagConfirmationPopUp
+		case constant.ChooseTagActionPopUp:
+			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseTagActionPopUp
 		case constant.ChooseDeleteTagOptionPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseDeleteTagOptionPopUp
 		case constant.ChooseRemoteForDeleteRemoteTagPopUp:

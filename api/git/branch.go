@@ -248,7 +248,7 @@ func (gb *GitBranch) GitCreateNewBranchBasedOnRemote(remoteName string, branchNa
 //	Related to Switch Branch ( Does not bring the changes over )
 //
 // ------------------------------------
-func (gb *GitBranch) GitSwitchBranch(branchName string) ([]string, bool) {
+func (gb *GitBranch) GitSwitchBranch(branchName string, detach bool) ([]string, bool) {
 	if !gb.gitProcessLock.CanProceedWithGitOps() {
 		return []string{gb.gitProcessLock.OtherProcessRunningWarning()}, false
 	}
@@ -266,7 +266,15 @@ func (gb *GitBranch) GitSwitchBranch(branchName string) ([]string, bool) {
 		return gitOpsOutput, false
 	}
 
-	gitArgs = []string{"checkout", branchName}
+	if detach {
+		ref := branchName
+		if !strings.HasPrefix(ref, "refs/tags/") {
+			ref = "refs/tags/" + ref
+		}
+		gitArgs = []string{"checkout", "--detach", ref}
+	} else {
+		gitArgs = []string{"checkout", branchName}
+	}
 	switchBranchCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	switchBranchOutput, switchBranchErr := switchBranchCmdExecutor.CombinedOutput()
 	gb.logging.RegisterNewLog(logging.SWITCH_BRANCH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
@@ -306,14 +314,23 @@ func (gb *GitBranch) GitCreateNewBranchBasedOnCommitHash(branchName string, comm
 //	Related to Switch Branch with the changes ( bring the changes over )
 //
 // ------------------------------------
-func (gb *GitBranch) GitSwitchBranchWithChanges(branchName string) ([]string, bool) {
+func (gb *GitBranch) GitSwitchBranchWithChanges(branchName string, detach bool) ([]string, bool) {
 	if !gb.gitProcessLock.CanProceedWithGitOps() {
 		return []string{gb.gitProcessLock.OtherProcessRunningWarning()}, false
 	}
 	defer gb.gitProcessLock.ReleaseGitOpsLock()
 	var gitOpsOutput []string
 
-	switchBranchGitArgs := []string{"checkout", branchName}
+	var switchBranchGitArgs []string
+	if detach {
+		ref := branchName
+		if !strings.HasPrefix(ref, "refs/tags/") {
+			ref = "refs/tags/" + ref
+		}
+		switchBranchGitArgs = []string{"checkout", "--detach", ref}
+	} else {
+		switchBranchGitArgs = []string{"checkout", branchName}
+	}
 	switchBranchCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(switchBranchGitArgs, false)
 	switchBranchOutput, switchBranchErr := switchBranchCmdExecutor.CombinedOutput()
 	gb.logging.RegisterNewLog(logging.SWITCH_BRANCH_OPS, strings.Join(switchBranchGitArgs, " "), logging.INFO, "", true)
@@ -477,4 +494,25 @@ func (gb *GitBranch) GitMergeWithSigning(branchesName []string) []string {
 	gitArgs = append(gitArgs, branchesName...)
 
 	return gitArgs
+}
+
+// ------------------------------------
+//
+//	Create a new branch based on a tag and switch to it
+//
+// ------------------------------------
+func (gb *GitBranch) GitCreateNewBranchBasedOnTagAndSwitch(branchName string, tagName string) {
+	if !gb.gitProcessLock.CanProceedWithGitOps() {
+		return
+	}
+	defer gb.gitProcessLock.ReleaseGitOpsLock()
+
+	gitArgs := []string{"checkout", "-b", branchName, "refs/tags/" + tagName}
+	cmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
+	output, err := cmdExecutor.CombinedOutput()
+	gb.logging.RegisterNewLog(logging.CREATE_NEW_BRANCH_AND_SWITCH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
+	if err != nil {
+		gb.logging.RegisterNewLog(logging.CREATE_NEW_BRANCH_AND_SWITCH_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s (%s)", logging.CREATE_NEW_BRANCH_AND_SWITCH_OPS, err.Error(), strings.TrimSpace(string(output))), true)
+		return
+	}
 }

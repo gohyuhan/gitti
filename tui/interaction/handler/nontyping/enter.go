@@ -100,8 +100,17 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 						m.PopUpType = constant.ChooseSwitchBranchTypePopUp
 						m.IsTyping.Store(false)
 						m.ShowPopUp.Store(true)
-						branchPopUp.InitChooseSwitchBranchTypePopUpModel(m, currentSelectedLocalBranch.BranchName)
+						branchPopUp.InitChooseSwitchBranchTypePopUpModel(m, currentSelectedLocalBranch.BranchName, false)
 					}
+				}
+			case constant.SHOW_TAG:
+				currentSelectedTag := m.CurrentRepoTagInfoList.SelectedItem()
+				if currentSelectedTag != nil {
+					selectedTag := currentSelectedTag.(tag.GitTagItem)
+					m.PopUpType = constant.ChooseTagActionPopUp
+					m.IsTyping.Store(false)
+					m.ShowPopUp.Store(true)
+					tagPopUp.InitChooseTagActionPopUpModel(m, selectedTag.TagName)
 				}
 			case constant.SHOW_REMOTE:
 				currentSelectedRemote := m.CurrentRepoRemoteInfoList.SelectedItem()
@@ -274,7 +283,8 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				m.IsTyping.Store(false)
 				selectedOption := selectedSwitchItem.(branchPopUp.GitSwitchBranchTypeOptionItem)
 				branchName := popUp.BranchName
-				branchPopUp.InitSwitchBranchOutputPopUpModel(m, branchName, selectedOption.SwitchBranchType)
+				isTag := popUp.IsTag
+				branchPopUp.InitSwitchBranchOutputPopUpModel(m, branchName, selectedOption.SwitchBranchType, isTag)
 				popUp, ok := m.PopUpModel.(*branchPopUp.SwitchBranchOutputPopUpModel)
 				if ok {
 					popUp.IsProcessing.Store(true) // set it directly first
@@ -513,6 +523,28 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 					m.ShowPopUp.Store(false)
 					m.IsTyping.Store(false)
 					return m, nil
+				}
+			}
+		case constant.ChooseTagActionPopUp:
+			popUp, ok := m.PopUpModel.(*tagPopUp.ChooseTagActionPopUpModel)
+			if ok {
+				selectedAction := popUp.TagActionList.SelectedItem()
+				if selectedAction != nil {
+					actionType := selectedAction.(tagPopUp.TagActionOptionItem).TagActionType
+					switch actionType {
+					case git.TAGACTIONCHECKOUT:
+						m.ShowPopUp.Store(true)
+						m.IsTyping.Store(false)
+						m.PopUpType = constant.ChooseSwitchBranchTypePopUp
+						branchPopUp.InitChooseSwitchBranchTypePopUpModel(m, popUp.TagName, true)
+						return m, nil
+					case git.TAGACTIONCREATEBRANCH:
+						m.ShowPopUp.Store(true)
+						m.IsTyping.Store(true)
+						m.PopUpType = constant.CreateNewBranchPopUp
+						branchPopUp.InitCreateNewBranchBasedOnTagPopUpModel(m, popUp.TagName)
+						return m, nil
+					}
 				}
 			}
 		case constant.ChooseDeleteTagOptionPopUp:
