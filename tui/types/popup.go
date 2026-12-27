@@ -23,8 +23,23 @@ type Keys map[string]func(m *GittiModel) tea.Cmd
 //
 // ------------------------------------
 func (m *GittiModel) IsTyping() bool {
-	_, ok := m.PopUp.(InputPopUp)
-	return ok
+	return m.FocusedInput() != nil
+}
+
+// ------------------------------------
+//
+//	Return the input of the open popup that has the focus, or nil if it has none
+//
+// ------------------------------------
+func (m *GittiModel) FocusedInput() Input {
+	if popUp, ok := m.PopUp.(InputPopUp); ok {
+		for _, input := range popUp.Inputs() {
+			if input.Focused() {
+				return input
+			}
+		}
+	}
+	return nil
 }
 
 // PickPopUp is a popup with a list to pick several items from
@@ -44,7 +59,8 @@ type ViewportPopUp interface {
 	FocusedViewport() *viewport.Model
 }
 
-// InputPopUp is a popup with inputs that the user types into. One of them has the focus.
+// InputPopUp is a popup with inputs that the user types into. One of them has the focus. Inputs
+// returns none while the popup shows something else.
 type InputPopUp interface {
 	Inputs() []Input
 }

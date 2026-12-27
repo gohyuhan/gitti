@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/gohyuhan/gitti/tui/constant"
+	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
 	"github.com/gohyuhan/gitti/tui/textview"
 )
 
@@ -89,5 +90,50 @@ func TestSearchingInAPopUp(t *testing.T) {
 	app.press("c", "/")
 	if textview.HasSearch(app.model) {
 		t.Fatal("a slash in an input starts a search")
+	}
+}
+
+// The blame text has no input: its keys are commands, as in every other text.
+func TestTheKeysOfTheBlameText(t *testing.T) {
+	app := newTestApp(t, func(app *testApp) {
+		app.commit("long.txt", strings.Repeat("line\n", 60)+"the needle\n"+strings.Repeat("line\n", 60), "long file")
+	})
+	app.press("b")
+	app.press(strings.Split("long", "")...)
+	app.press("enter")
+	popUp := app.model.PopUp.(*blamePopUp.BlamePopUpModel)
+	text := popUp.FocusedViewport()
+	if text == nil || app.model.IsTyping() {
+		t.Fatal("the blame text is not shown")
+	}
+	app.screen() // gives the text its size
+	app.press("j", "down")
+	if text.YOffset() != 2 {
+		t.Fatalf("the first row is %d after j and down", text.YOffset())
+	}
+	app.press("end", "home")
+	if text.YOffset() != 0 {
+		t.Fatalf("the first row is %d after home", text.YOffset())
+	}
+
+	app.press("/")
+	app.press(strings.Split("needle", "")...)
+	if !strings.Contains(app.screen(), "the needle") || !strings.Contains(app.screen(), "1/1") {
+		t.Fatalf("the search does not work:\n%s", app.screen())
+	}
+	app.press("enter", "esc")
+	if popUp.FocusedViewport() == nil {
+		t.Fatal("esc closed the text and not the search")
+	}
+	app.press("v")
+	if copied := app.copied(app.send(keyPress(t, "y"))); !strings.Contains(copied, "line") && !strings.Contains(copied, "needle") {
+		t.Fatalf("copied %q", copied)
+	}
+	app.press("esc")
+	for app.model.PopUp != nil && popUp.FocusedViewport() != nil {
+		app.press("esc")
+	}
+	if popUp.FilterInput.Value() != "long" || !app.model.IsTyping() {
+		t.Fatalf("back in the file list the filter is %q", popUp.FilterInput.Value())
 	}
 }

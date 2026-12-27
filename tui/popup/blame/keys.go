@@ -10,6 +10,9 @@ import (
 )
 
 func (popUp *BlamePopUpModel) Keys() types.Keys {
+	if popUp.ShowingBlameInfo {
+		return types.Keys{"esc": popUp.close}
+	}
 	return types.Keys{"enter": popUp.confirm, "esc": popUp.close}
 }
 

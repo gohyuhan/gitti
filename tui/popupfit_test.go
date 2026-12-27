@@ -29,6 +29,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/popup/stash"
 	"github.com/gohyuhan/gitti/tui/popup/tag"
 	"github.com/gohyuhan/gitti/tui/popup/worktree"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -102,6 +103,10 @@ func everyPopUp(app *testApp) []popUpCase {
 		{"ChooseFetchTagOptionPopUp", func(m *types.GittiModel) { tag.InitChooseFetchTagOptionPopUpModel(m, "origin") }},
 		{"ChooseTagActionPopUp", func(m *types.GittiModel) { tag.InitChooseTagActionPopUpModel(m, longName) }},
 		{"BlamePopUp", blame.InitBlamePopUpModel},
+		{"BlamePopUp with the text", func(m *types.GittiModel) {
+			blame.InitBlamePopUpModel(m)
+			m.PopUp.Keys()["enter"](m)
+		}},
 		{"InteractiveRebaseOptionPopUp", interactiverebase.InitInteractiveRebaseOptionPopUpModel},
 		{"InteractiveRebaseFixupSquashSelectionPopUp", interactiverebase.InitInteractiveRebaseFixupSquashSelectionPopUpModel},
 		{"InteractiveRebaseFixupSquashCommitPopUp", func(m *types.GittiModel) {
@@ -161,6 +166,13 @@ func TestEveryPopUpHandlesTheKeysOfItsHints(t *testing.T) {
 					t.Errorf("%s: the key %q of the hint %q does nothing", popUp.name, key, hint)
 				}
 			}
+		}
+		if slices.Contains(shown, "/") {
+			app.press("/")
+			if !textview.IsTypingSearch(app.model) {
+				t.Errorf("%s: the key \"/\" does not start a search", popUp.name)
+			}
+			app.press("esc")
 		}
 		for key := range keys {
 			if !slices.Contains(shown, key) {

@@ -53,7 +53,7 @@ func handlePopUpKey(m *types.GittiModel, msg tea.KeyPressMsg) (*types.GittiModel
 //
 // ------------------------------------
 func handleInputKey(m *types.GittiModel, msg tea.KeyPressMsg) tea.Cmd {
-	input := activeInput(m)
+	input := m.FocusedInput()
 	switch msg.String() {
 	case "tab":
 		moveFocus(m, 1)
@@ -66,9 +66,6 @@ func handleInputKey(m *types.GittiModel, msg tea.KeyPressMsg) tea.Cmd {
 			return nil
 		}
 	case "ctrl+p":
-		if input == nil {
-			return nil
-		}
 		// read in the background, PasteFromClipboard inserts the text when it arrives
 		popUp := m.PopUp
 		return func() tea.Msg {
@@ -76,9 +73,6 @@ func handleInputKey(m *types.GittiModel, msg tea.KeyPressMsg) tea.Cmd {
 			return types.ClipboardReadMsg{PopUp: popUp, Input: input, Content: content, Err: err}
 		}
 	case "ctrl+y":
-		if input == nil {
-			return nil
-		}
 		cmd, _ := services.StartCopy(m, input.Value())
 		return cmd
 	}
@@ -91,31 +85,17 @@ func handleInputKey(m *types.GittiModel, msg tea.KeyPressMsg) tea.Cmd {
 // ------------------------------------
 //
 //	Handle the navigation keys in a popup whose input filters a list: the arrow and page keys
-//	move the selection, or scroll the text of the popup once it is shown. Returns false for a key
-//	that belongs to the input.
+//	move the selection. Returns false for a key that belongs to the input.
 //
 // ------------------------------------
 func moveFilteredList(m *types.GittiModel, key string) bool {
-	popUp, ok := m.PopUp.(types.ViewportPopUp)
-	isTextShown := ok && popUp.FocusedViewport() != nil
 	switch key {
 	case "up", "down", "pgup", "pgdown":
-	case "home", "end":
-		if !isTextShown {
-			return false
-		}
-	case "left":
-		movement.ScrollPopUpSideways(m, -1)
-		return isTextShown
-	case "right":
-		movement.ScrollPopUpSideways(m, 1)
-		return isTextShown
-	default:
-		return false
+		move, _ := movement.OfKey(key)
+		movement.MovePopUp(m, move)
+		return true
 	}
-	move, _ := movement.OfKey(key)
-	movement.MovePopUp(m, move)
-	return true
+	return false
 }
 
 // ------------------------------------
@@ -138,27 +118,11 @@ func moveFocus(m *types.GittiModel, step int) {
 
 // ------------------------------------
 //
-//	Return the input of the open popup that has the focus, or nil if it has none
-//
-// ------------------------------------
-func activeInput(m *types.GittiModel) types.Input {
-	if popUp, ok := m.PopUp.(types.InputPopUp); ok {
-		for _, input := range popUp.Inputs() {
-			if input.Focused() {
-				return input
-			}
-		}
-	}
-	return nil
-}
-
-// ------------------------------------
-//
 //	Deliver a message to the active input, and apply the new text if the input filters a list
 //
 // ------------------------------------
 func updateInput(m *types.GittiModel, msg tea.Msg) tea.Cmd {
-	return updateGivenInput(m, activeInput(m), msg)
+	return updateGivenInput(m, m.FocusedInput(), msg)
 }
 
 func updateGivenInput(m *types.GittiModel, input types.Input, msg tea.Msg) tea.Cmd {
