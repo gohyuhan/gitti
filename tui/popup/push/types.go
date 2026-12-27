@@ -19,7 +19,7 @@ type ChoosePushTypePopUpModel struct {
 	IsConfigured   bool // the settings of the remote name the targets in the list
 }
 
-func (p *ChoosePushTypePopUpModel) FocusedList() *list.Model { return &p.PushOptionList }
+func (popUp *ChoosePushTypePopUpModel) FocusedList() *list.Model { return &popUp.PushOptionList }
 
 // ------------------------------------
 //

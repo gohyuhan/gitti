@@ -43,10 +43,10 @@ type Delegate struct {
 	rowHeight int
 }
 
-func (d Delegate) Height() int                             { return max(2, d.rowHeight) }
-func (d Delegate) Spacing() int                            { return 0 }
-func (d Delegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d Delegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
+func (delegate Delegate) Height() int                             { return max(2, delegate.rowHeight) }
+func (delegate Delegate) Spacing() int                            { return 0 }
+func (delegate Delegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
+func (delegate Delegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
 	item, ok := listItem.(Item)
 	if !ok {
 		return

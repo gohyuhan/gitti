@@ -48,7 +48,9 @@ type ChooseDeleteTagOptionPopUpModel struct {
 	DeleteOptionList list.Model
 }
 
-func (p *ChooseDeleteTagOptionPopUpModel) FocusedList() *list.Model { return &p.DeleteOptionList }
+func (popUp *ChooseDeleteTagOptionPopUpModel) FocusedList() *list.Model {
+	return &popUp.DeleteOptionList
+}
 
 // ------------------------------------
 //
@@ -82,7 +84,7 @@ type ChoosePushTagOptionPopUpModel struct {
 	PushOptionList list.Model
 }
 
-func (p *ChoosePushTagOptionPopUpModel) FocusedList() *list.Model { return &p.PushOptionList }
+func (popUp *ChoosePushTagOptionPopUpModel) FocusedList() *list.Model { return &popUp.PushOptionList }
 
 // ------------------------------------
 //
@@ -114,7 +116,7 @@ type ChooseFetchTagOptionPopUpModel struct {
 	FetchOptionList list.Model
 }
 
-func (p *ChooseFetchTagOptionPopUpModel) FocusedList() *list.Model { return &p.FetchOptionList }
+func (popUp *ChooseFetchTagOptionPopUpModel) FocusedList() *list.Model { return &popUp.FetchOptionList }
 
 // ------------------------------------
 //
@@ -145,7 +147,7 @@ type ChooseTagActionPopUpModel struct {
 	TagActionList list.Model
 }
 
-func (p *ChooseTagActionPopUpModel) FocusedList() *list.Model { return &p.TagActionList }
+func (popUp *ChooseTagActionPopUpModel) FocusedList() *list.Model { return &popUp.TagActionList }
 
 // ------------------------------------
 //

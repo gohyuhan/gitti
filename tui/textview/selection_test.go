@@ -12,7 +12,6 @@ import (
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
-// newModel shows a text in the first detail panel, which is drawn at column 10 and row 5.
 // What is visible, and only that, is the same for every scroll position as in the whole text.
 func TestVisibleRowsOfAWrappedText(t *testing.T) {
 	content := "\n" + strings.Repeat("a", 5) + "\n" + strings.Repeat("b", 10) + "\n\x1b[31m" + strings.Repeat("c", 11) + "\x1b[m\n\n日本日本日本\n" + strings.Repeat("d", 47) + "\nend"
@@ -48,6 +47,7 @@ func TestVisibleRowsOfAHugeLineAreQuick(t *testing.T) {
 	}
 }
 
+// newModel shows a text in the first detail panel, which is drawn at column 10 and row 5.
 func newModel(text string, diff []string, width int, height int) (*types.GittiModel, *viewport.Model) {
 	m := &types.GittiModel{}
 	m.Details[0].DetailContent = types.DetailContent{Text: text, Diff: diff}

@@ -164,8 +164,8 @@ type Places struct {
 //	Return a place that is as wide as the left panels
 //
 // ------------------------------------
-func (p *Places) Lists() Place {
-	for _, place := range p.Left {
+func (places *Places) Lists() Place {
+	for _, place := range places.Left {
 		if place.Height > 0 {
 			return place
 		}
@@ -181,12 +181,12 @@ type Place struct {
 // Point is a cell of the screen
 type Point struct{ X, Y int }
 
-func (p Place) Center() Point {
-	return Point{X: p.X + p.Width/2, Y: p.Y + p.Height/2}
+func (place Place) Center() Point {
+	return Point{X: place.X + place.Width/2, Y: place.Y + place.Height/2}
 }
 
-func (p Place) Contains(x int, y int) bool {
-	return x >= p.X && x < p.X+p.Width && y >= p.Y && y < p.Y+p.Height
+func (place Place) Contains(x int, y int) bool {
+	return x >= place.X && x < place.X+place.Width && y >= place.Y && y < place.Y+place.Height
 }
 
 // ---------------------------------

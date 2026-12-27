@@ -12,9 +12,9 @@ import (
 
 type item struct{ name, description string }
 
-func (i item) FilterValue() string       { return i.name }
-func (i item) OptionName() string        { return i.name }
-func (i item) OptionDescription() string { return i.description }
+func (option item) FilterValue() string       { return option.name }
+func (option item) OptionName() string        { return option.name }
+func (option item) OptionDescription() string { return option.description }
 
 func newOptions(items ...list.Item) *list.Model {
 	options := list.New(items, Delegate{}, 0, 0)

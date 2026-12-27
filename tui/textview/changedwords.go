@@ -88,11 +88,11 @@ func HighlightChangedWords(lines []string) []string {
 	return highlighted
 }
 
-func (v *vocabulary) highlightBlock(lines []string, deleted []int, added []int) {
-	oldLines, newLines := v.tokenize(lines, deleted), v.tokenize(lines, added)
-	for _, pair := range v.pairLines(oldLines, newLines) {
+func (words *vocabulary) highlightBlock(lines []string, deleted []int, added []int) {
+	oldLines, newLines := words.tokenize(lines, deleted), words.tokenize(lines, added)
+	for _, pair := range words.pairLines(oldLines, newLines) {
 		oldLine, newLine := oldLines[pair[0]], newLines[pair[1]]
-		oldSpans, newSpans, common := v.compareTokens(oldLine.tokens, newLine.tokens)
+		oldSpans, newSpans, common := words.compareTokens(oldLine.tokens, newLine.tokens)
 		if !isSimilar(common, oldLine, newLine) {
 			continue
 		}
@@ -110,7 +110,7 @@ func isSimilar(common int, a changedLine, b changedLine) bool {
 //	Return the pairs of a deleted and an added line that share the most text. Pairs never cross.
 //
 // ------------------------------------
-func (v *vocabulary) pairLines(deleted []changedLine, added []changedLine) (pairs [][2]int) {
+func (words *vocabulary) pairLines(deleted []changedLine, added []changedLine) (pairs [][2]int) {
 	if len(deleted)*len(added) > maxLinePairs {
 		for i := range min(len(deleted), len(added)) {
 			pairs = append(pairs, [2]int{i, i})
@@ -125,18 +125,18 @@ func (v *vocabulary) pairLines(deleted []changedLine, added []changedLine) (pair
 	for i := len(deleted) - 1; i >= 0; i-- {
 		common[i], best[i] = make([]int, len(added)), make([]int, len(added)+1)
 		for _, word := range deleted[i].tokens {
-			v.counts[word]++
+			words.counts[word]++
 		}
 		for j := len(added) - 1; j >= 0; j-- {
 			if isSimilar(min(deleted[i].length, added[j].length), deleted[i], added[j]) {
-				if shared := v.sharedLength(added[j].tokens); isSimilar(shared, deleted[i], added[j]) {
+				if shared := words.sharedLength(added[j].tokens); isSimilar(shared, deleted[i], added[j]) {
 					common[i][j] = shared
 				}
 			}
 			best[i][j] = max(best[i+1][j], best[i][j+1], best[i+1][j+1]+common[i][j])
 		}
 		for _, word := range deleted[i].tokens {
-			v.counts[word]--
+			words.counts[word]--
 		}
 	}
 	for i, j := 0, 0; i < len(deleted) && j < len(added); {
@@ -159,15 +159,15 @@ func (v *vocabulary) pairLines(deleted []changedLine, added []changedLine) (pair
 //	stands
 //
 // ------------------------------------
-func (v *vocabulary) sharedLength(tokens []token) (length int) {
+func (words *vocabulary) sharedLength(tokens []token) (length int) {
 	for _, word := range tokens {
-		if v.counts[word] > 0 {
-			length += v.lengths[word]
+		if words.counts[word] > 0 {
+			length += words.lengths[word]
 		}
-		v.counts[word]--
+		words.counts[word]--
 	}
 	for _, word := range tokens {
-		v.counts[word]++
+		words.counts[word]++
 	}
 	return length
 }
@@ -177,16 +177,16 @@ func (v *vocabulary) sharedLength(tokens []token) (length int) {
 //	Return the spans of two lines that differ, and the length of the text that does not
 //
 // ------------------------------------
-func (v *vocabulary) compareTokens(a []token, b []token) (inA []span, inB []span, common int) {
+func (words *vocabulary) compareTokens(a []token, b []token) (inA []span, inB []span, common int) {
 	start := 0
 	for start < min(len(a), len(b)) && a[start] == b[start] {
-		common += v.lengths[a[start]]
+		common += words.lengths[a[start]]
 		start++
 	}
 	endA, endB := len(a), len(b)
 	for endA > start && endB > start && a[endA-1] == b[endB-1] {
 		endA, endB = endA-1, endB-1
-		common += v.lengths[a[endA]]
+		common += words.lengths[a[endA]]
 	}
 
 	isKeptInA, isKeptInB := make([]bool, len(a)), make([]bool, len(b))
@@ -199,7 +199,7 @@ func (v *vocabulary) compareTokens(a []token, b []token) (inA []span, inB []span
 	if rows, columns := endA-start, endB-start; rows*columns <= maxTokenPairs {
 		// longest[i][j] is the most text that a[start+i:endA] and b[start+j:endB] have in common, in
 		// the same order. Spaces count a little, so that they are kept too.
-		weight := func(word token) int { return 1 + 1000*v.lengths[word] }
+		weight := func(word token) int { return 1 + 1000*words.lengths[word] }
 		longest := make([][]int, rows+1)
 		for i := range longest {
 			longest[i] = make([]int, columns+1)
@@ -216,7 +216,7 @@ func (v *vocabulary) compareTokens(a []token, b []token) (inA []span, inB []span
 			switch {
 			case a[start+i] == b[start+j] && longest[i][j] == longest[i+1][j+1]+weight(a[start+i]):
 				isKeptInA[start+i], isKeptInB[start+j] = true, true
-				common += v.lengths[a[start+i]]
+				common += words.lengths[a[start+i]]
 				i, j = i+1, j+1
 			case longest[i][j] == longest[i+1][j]:
 				i++
@@ -225,7 +225,7 @@ func (v *vocabulary) compareTokens(a []token, b []token) (inA []span, inB []span
 			}
 		}
 	}
-	return v.changedSpans(a, isKeptInA), v.changedSpans(b, isKeptInB), common
+	return words.changedSpans(a, isKeptInA), words.changedSpans(b, isKeptInB), common
 }
 
 // ------------------------------------
@@ -233,13 +233,13 @@ func (v *vocabulary) compareTokens(a []token, b []token) (inA []span, inB []span
 //	Return the spans of the tokens that are not kept. Spaces between two of them belong to them.
 //
 // ------------------------------------
-func (v *vocabulary) changedSpans(tokens []token, isKept []bool) (spans []span) {
+func (words *vocabulary) changedSpans(tokens []token, isKept []bool) (spans []span) {
 	offset, isOnlySpace := 0, false // since the last span
 	for i, word := range tokens {
-		end := offset + len(v.words[word])
+		end := offset + len(words.words[word])
 		switch {
 		case isKept[i]:
-			isOnlySpace = isOnlySpace && v.lengths[word] == 0
+			isOnlySpace = isOnlySpace && words.lengths[word] == 0
 		case isOnlySpace:
 			spans[len(spans)-1].end = end
 		default:
@@ -251,7 +251,7 @@ func (v *vocabulary) changedSpans(tokens []token, isKept []bool) (spans []span) 
 	return spans
 }
 
-func (v *vocabulary) tokenize(lines []string, indexes []int) []changedLine {
+func (words *vocabulary) tokenize(lines []string, indexes []int) []changedLine {
 	result := make([]changedLine, len(indexes))
 	for i, index := range indexes {
 		result[i].index = index
@@ -270,9 +270,9 @@ func (v *vocabulary) tokenize(lines []string, indexes []int) []changedLine {
 			case end == 0:
 				_, end = utf8.DecodeRuneInString(text)
 			}
-			word := v.token(text[:end])
+			word := words.token(text[:end])
 			result[i].tokens = append(result[i].tokens, word)
-			result[i].length += v.lengths[word]
+			result[i].length += words.lengths[word]
 			text = text[end:]
 		}
 	}
@@ -284,16 +284,16 @@ func isWordRune(r rune) bool {
 		unicode.IsLetter(r) && !unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana)
 }
 
-func (v *vocabulary) token(word string) token {
-	known, ok := v.tokens[word]
+func (words *vocabulary) token(word string) token {
+	known, ok := words.tokens[word]
 	if !ok {
 		length := utf8.RuneCountInString(word)
 		if r, _ := utf8.DecodeRuneInString(word); unicode.IsSpace(r) {
 			length = 0
 		}
-		known = token(len(v.words))
-		v.tokens[word] = known
-		v.words, v.lengths, v.counts = append(v.words, word), append(v.lengths, length), append(v.counts, 0)
+		known = token(len(words.words))
+		words.tokens[word] = known
+		words.words, words.lengths, words.counts = append(words.words, word), append(words.lengths, length), append(words.counts, 0)
 	}
 	return known
 }

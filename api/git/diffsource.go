@@ -59,10 +59,10 @@ func isModificationTimeSettled(modified time.Time) bool {
 //	Report whether the diffs made from s are still right for the later source
 //
 // ------------------------------------
-func (s DiffSource) IsCurrent(later DiffSource) bool {
-	if !s.isSettled || s.status != later.status || (s.file == nil) != (later.file == nil) {
+func (source DiffSource) IsCurrent(later DiffSource) bool {
+	if !source.isSettled || source.status != later.status || (source.file == nil) != (later.file == nil) {
 		return false
 	}
-	return s.file == nil || os.SameFile(s.file, later.file) && s.file.Size() == later.file.Size() &&
-		s.file.Mode() == later.file.Mode() && s.file.ModTime().Equal(later.file.ModTime())
+	return source.file == nil || os.SameFile(source.file, later.file) && source.file.Size() == later.file.Size() &&
+		source.file.Mode() == later.file.Mode() && source.file.ModTime().Equal(later.file.ModTime())
 }

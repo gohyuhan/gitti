@@ -12,6 +12,6 @@ type GitDiscardFileLineChangeConfirmPopUpModel struct {
 	DiscardFileLineChangeViewport viewport.Model
 }
 
-func (p *GitDiscardFileLineChangeConfirmPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.DiscardFileLineChangeViewport
+func (popUp *GitDiscardFileLineChangeConfirmPopUpModel) FocusedViewport() *viewport.Model {
+	return &popUp.DiscardFileLineChangeViewport
 }

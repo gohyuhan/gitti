@@ -22,11 +22,11 @@ func sceneAt(name string, size [2]int, t float64) *scene {
 }
 
 // strongest returns the strength of the brightest pixel or character.
-func (s *scene) strongest() float64 {
+func (picture *scene) strongest() float64 {
 	strongest := 0.0
-	for _, lights := range [][]light{s.pixels, s.glyphLights} {
+	for _, lights := range [][]light{picture.pixels, picture.glyphLights} {
 		for _, l := range lights {
-			strongest = max(strongest, l.strength*s.strength)
+			strongest = max(strongest, l.strength*picture.strength)
 		}
 	}
 	return strongest

@@ -16,14 +16,14 @@ type refresher struct {
 //	Refresh once more after now. Requests made while a refresh runs are served by a single one.
 //
 // ------------------------------------
-func (r *refresher) request() {
-	r.isRequested.Store(true)
+func (reader *refresher) request() {
+	reader.isRequested.Store(true)
 	go func() {
 		// the goroutine that wins isRunning serves every request made before it clears isRequested
-		for r.isRequested.Load() && r.isRunning.CompareAndSwap(false, true) {
-			r.isRequested.Store(false)
-			r.refresh()
-			r.isRunning.Store(false)
+		for reader.isRequested.Load() && reader.isRunning.CompareAndSwap(false, true) {
+			reader.isRequested.Store(false)
+			reader.refresh()
+			reader.isRunning.Store(false)
 		}
 	}()
 }

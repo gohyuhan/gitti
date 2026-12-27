@@ -31,22 +31,22 @@ func newPushRepo(t *testing.T) *pushRepo {
 	return &pushRepo{testRepo: r, gitCommit: InitGitCommit(make(chan string, 1000), r.lock, r.logger), colleague: colleague}
 }
 
-func (r *pushRepo) colleaguePushes() {
-	r.t.Helper()
-	r.colleague.git("pull", "-q")
-	r.colleague.commit("colleague.txt", "c\n", "work of a colleague")
-	r.colleague.git("push", "-q")
+func (repo *pushRepo) colleaguePushes() {
+	repo.t.Helper()
+	repo.colleague.git("pull", "-q")
+	repo.colleague.commit("colleague.txt", "c\n", "work of a colleague")
+	repo.colleague.git("push", "-q")
 }
 
-func (r *pushRepo) push(pushType string) (status int, output string) {
-	branch := r.git("branch", "--show-current")
-	status = r.gitCommit.GitPush(context.Background(), r.gitCommit.PushTargets("origin", branch)[0], pushType, branch)
-	return status, strings.Join(r.gitCommit.GitRemotePushOutput(), "\n")
+func (repo *pushRepo) push(pushType string) (status int, output string) {
+	branch := repo.git("branch", "--show-current")
+	status = repo.gitCommit.GitPush(context.Background(), repo.gitCommit.PushTargets("origin", branch)[0], pushType, branch)
+	return status, strings.Join(repo.gitCommit.GitRemotePushOutput(), "\n")
 }
 
-func (r *pushRepo) remoteLog(branch string) string {
-	r.t.Helper()
-	return r.git("ls-remote", "origin", "refs/heads/"+branch)
+func (repo *pushRepo) remoteLog(branch string) string {
+	repo.t.Helper()
+	return repo.git("ls-remote", "origin", "refs/heads/"+branch)
 }
 
 func TestSafeForcePushAllowsRewritingOwnCommits(t *testing.T) {

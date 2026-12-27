@@ -18,8 +18,8 @@ type Cell struct {
 }
 
 // IsCommit tells whether the cell is the symbol of a commit, and not a piece of a line.
-func (c Cell) IsCommit() bool {
-	return c.Char == graphCommit || c.Char == graphMergeCommit || c.Char == graphRootCommit
+func (cell Cell) IsCommit() bool {
+	return cell.Char == graphCommit || cell.Char == graphMergeCommit || cell.Char == graphRootCommit
 }
 
 // graphLane is one column of the graph. An open lane holds a line that runs down to the commit it

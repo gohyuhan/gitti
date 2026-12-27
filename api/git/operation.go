@@ -19,12 +19,12 @@ type OperationError struct {
 	Err     error
 }
 
-func (e *OperationError) Error() string {
-	return strings.TrimSpace(fmt.Sprintf("%s %s", e.Err.Error(), strings.Join(e.Output, " ")))
+func (operationErr *OperationError) Error() string {
+	return strings.TrimSpace(fmt.Sprintf("%s %s", operationErr.Err.Error(), strings.Join(operationErr.Output, " ")))
 }
 
-func (e *OperationError) Unwrap() error {
-	return e.Err
+func (operationErr *OperationError) Unwrap() error {
+	return operationErr.Err
 }
 
 // ------------------------------------

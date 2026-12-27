@@ -34,7 +34,9 @@ type GitCommitPopUpModel struct {
 	CancelFunc context.CancelFunc
 }
 
-func (p *GitCommitPopUpModel) FocusedViewport() *viewport.Model { return &p.GitCommitOutputViewport }
+func (popUp *GitCommitPopUpModel) FocusedViewport() *viewport.Model {
+	return &popUp.GitCommitOutputViewport
+}
 
 // ------------------------------------
 //
@@ -58,8 +60,8 @@ type GitAmendCommitPopUpModel struct {
 	CancelFunc context.CancelFunc
 }
 
-func (p *GitAmendCommitPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.GitAmendCommitOutputViewport
+func (popUp *GitAmendCommitPopUpModel) FocusedViewport() *viewport.Model {
+	return &popUp.GitAmendCommitOutputViewport
 }
 
 // ------------------------------------
@@ -73,8 +75,8 @@ type GitResetLatestCommitTypeOptionPopUpModel struct {
 	ResetLatestCommitTypeOptionList list.Model
 }
 
-func (p *GitResetLatestCommitTypeOptionPopUpModel) FocusedList() *list.Model {
-	return &p.ResetLatestCommitTypeOptionList
+func (popUp *GitResetLatestCommitTypeOptionPopUpModel) FocusedList() *list.Model {
+	return &popUp.ResetLatestCommitTypeOptionList
 }
 
 // ------------------------------------
@@ -120,8 +122,8 @@ type GitResetToSelectedCommitTypeOptionPopUpModel struct {
 	CommitInfoAuthor                    string
 }
 
-func (p *GitResetToSelectedCommitTypeOptionPopUpModel) FocusedList() *list.Model {
-	return &p.ResetToSelectedCommitTypeOptionList
+func (popUp *GitResetToSelectedCommitTypeOptionPopUpModel) FocusedList() *list.Model {
+	return &popUp.ResetToSelectedCommitTypeOptionList
 }
 
 // ------------------------------------

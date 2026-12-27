@@ -16,8 +16,8 @@ type GitResolveConflictOptionPopUpModel struct {
 	ResolveConflictOptionList list.Model
 }
 
-func (p *GitResolveConflictOptionPopUpModel) FocusedList() *list.Model {
-	return &p.ResolveConflictOptionList
+func (popUp *GitResolveConflictOptionPopUpModel) FocusedList() *list.Model {
+	return &popUp.ResolveConflictOptionList
 }
 
 // ------------------------------------

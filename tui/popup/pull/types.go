@@ -15,7 +15,7 @@ type ChooseGitPullTypePopUpModel struct {
 	PullTypeOptionList list.Model
 }
 
-func (p *ChooseGitPullTypePopUpModel) FocusedList() *list.Model { return &p.PullTypeOptionList }
+func (popUp *ChooseGitPullTypePopUpModel) FocusedList() *list.Model { return &popUp.PullTypeOptionList }
 
 // ------------------------------------
 //

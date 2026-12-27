@@ -65,28 +65,28 @@ func newDaemonRepo(t *testing.T) *daemonRepo {
 	return r
 }
 
-func (r *daemonRepo) git(args ...string) {
-	r.t.Helper()
+func (repo *daemonRepo) git(args ...string) {
+	repo.t.Helper()
 	cmd := exec.Command("git", args...)
-	cmd.Dir = r.dir
+	cmd.Dir = repo.dir
 	if output, err := cmd.CombinedOutput(); err != nil {
-		r.t.Fatalf("git %v: %v\n%s", args, err, output)
+		repo.t.Fatalf("git %v: %v\n%s", args, err, output)
 	}
 }
 
-func (r *daemonRepo) write(name string, content string) {
-	r.t.Helper()
-	if err := os.WriteFile(filepath.Join(r.dir, name), []byte(content), 0o644); err != nil {
-		r.t.Fatal(err)
+func (repo *daemonRepo) write(name string, content string) {
+	repo.t.Helper()
+	if err := os.WriteFile(filepath.Join(repo.dir, name), []byte(content), 0o644); err != nil {
+		repo.t.Fatal(err)
 	}
 }
 
 // quiet waits until the daemon has sent nothing for a while and returns the updates it sent.
-func (r *daemonRepo) quiet() []string {
+func (repo *daemonRepo) quiet() []string {
 	var updates []string
 	for {
 		select {
-		case update := <-r.updates:
+		case update := <-repo.updates:
 			updates = append(updates, update)
 		case <-time.After(time.Second):
 			return updates
@@ -192,16 +192,16 @@ func TestTheDaemonNoticesWorktreeAndStashChanges(t *testing.T) {
 
 // checkAfterEach runs the git commands and compares what the daemon knows after each of them with a
 // fresh read of the repository.
-func (r *daemonRepo) checkAfterEach(steps [][]string) {
-	r.t.Helper()
-	gitDir := filepath.Join(r.dir, ".git")
+func (repo *daemonRepo) checkAfterEach(steps [][]string) {
+	repo.t.Helper()
+	gitDir := filepath.Join(repo.dir, ".git")
 	for _, step := range steps {
 		if step[0] == "stash" && step[1] == "push" {
-			r.write("untracked", "new")
+			repo.write("untracked", "new")
 		}
-		r.git(step...)
-		r.quiet()
-		fresh := InitGitOperations(gitDir, r.dir, make(chan string, 100), GITDAEMON.gittiLogger)
+		repo.git(step...)
+		repo.quiet()
+		fresh := InitGitOperations(gitDir, repo.dir, make(chan string, 100), GITDAEMON.gittiLogger)
 		fresh.GitFiles.GetGitFilesStatus()
 		fresh.GitStateUniversalUtils.CheckCurrentGitState()
 		fresh.GitBranch.GetLatestBranchesInfo()
@@ -217,7 +217,7 @@ func (r *daemonRepo) checkAfterEach(steps [][]string) {
 		for name, want := range panelData(fresh) {
 			// the versions of a file include times, which only matter for its diff
 			if got := shown[name]; name != "files" && !reflect.DeepEqual(got, want) || name == "files" && reflect.ValueOf(got).Len() != reflect.ValueOf(want).Len() {
-				r.t.Errorf("after git %v the %s are\n%v\nwant\n%v", step, name, got, want)
+				repo.t.Errorf("after git %v the %s are\n%v\nwant\n%v", step, name, got, want)
 			}
 		}
 	}

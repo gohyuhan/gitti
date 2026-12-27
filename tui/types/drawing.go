@@ -7,8 +7,8 @@ type Drawing struct {
 }
 
 type drawnPart struct {
-	input  DrawingInput
-	output string
+	drawingInput DrawingInput
+	text         string
 }
 
 // DrawingInput is everything that decides how a part looks.
@@ -20,18 +20,18 @@ type DrawingInput struct {
 
 // ------------------------------------
 //
-//	Return the last result for the part called name when input is still the same. Otherwise draw
-//	it. draw must use nothing that can change besides input.
+//	Return the last result for the part called name when drawingInput is still the same. Otherwise
+//	draw it. draw must use nothing that can change besides drawingInput.
 //
 // ------------------------------------
-func (d *Drawing) Part(name string, input DrawingInput, draw func() string) string {
-	if part, ok := d.parts[name]; ok && part.input == input {
-		return part.output
+func (drawing *Drawing) Part(name string, drawingInput DrawingInput, draw func() string) string {
+	if part, ok := drawing.parts[name]; ok && part.drawingInput == drawingInput {
+		return part.text
 	}
-	if d.parts == nil {
-		d.parts = map[string]drawnPart{}
+	if drawing.parts == nil {
+		drawing.parts = map[string]drawnPart{}
 	}
-	output := draw()
-	d.parts[name] = drawnPart{input, output}
-	return output
+	drawnText := draw()
+	drawing.parts[name] = drawnPart{drawingInput, drawnText}
+	return drawnText
 }

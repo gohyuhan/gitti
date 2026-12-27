@@ -37,38 +37,38 @@ func LimitFrames(app *GittiAppModel) tea.Model {
 	return &frameLimiter{app: app, isDue: true}
 }
 
-func (f *frameLimiter) Init() tea.Cmd {
-	return f.app.Init()
+func (limiter *frameLimiter) Init() tea.Cmd {
+	return limiter.app.Init()
 }
 
-func (f *frameLimiter) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (limiter *frameLimiter) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if _, ok := msg.(drawScreenMsg); ok {
-		f.isTimed = false
-		f.isDue = true
-		return f, nil
+		limiter.isTimed = false
+		limiter.isDue = true
+		return limiter, nil
 	}
 
-	_, cmd := f.app.Update(msg)
-	m := f.app.model
+	_, cmd := limiter.app.Update(msg)
+	m := limiter.app.model
 	// drawing a popup also measures it, and the next key can depend on its size
-	isNewShape := m.PopUp != f.popUp || m.Width != f.width || m.Height != f.height
-	wait := timeBetweenScreens - time.Since(f.drawnAt)
+	isNewShape := m.PopUp != limiter.popUp || m.Width != limiter.width || m.Height != limiter.height
+	wait := timeBetweenScreens - time.Since(limiter.drawnAt)
 	if isNewShape || wait <= 0 {
-		f.isDue = true
-	} else if !f.isTimed {
-		f.isTimed = true
+		limiter.isDue = true
+	} else if !limiter.isTimed {
+		limiter.isTimed = true
 		cmd = tea.Batch(cmd, tea.Tick(wait, func(time.Time) tea.Msg { return drawScreenMsg{} }))
 	}
-	return f, cmd
+	return limiter, cmd
 }
 
-func (f *frameLimiter) View() tea.View {
-	if f.isDue {
-		f.isDue = false
-		f.view = f.app.View()
-		f.drawnAt = time.Now()
-		m := f.app.model
-		f.popUp, f.width, f.height = m.PopUp, m.Width, m.Height
+func (limiter *frameLimiter) View() tea.View {
+	if limiter.isDue {
+		limiter.isDue = false
+		limiter.view = limiter.app.View()
+		limiter.drawnAt = time.Now()
+		m := limiter.app.model
+		limiter.popUp, limiter.width, limiter.height = m.PopUp, m.Width, m.Height
 	}
-	return f.view
+	return limiter.view
 }

@@ -34,8 +34,8 @@ type AddRemotePromptPopUpModel struct {
 	CancelFunc context.CancelFunc
 }
 
-func (p *AddRemotePromptPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.AddRemoteOutputViewport
+func (popUp *AddRemotePromptPopUpModel) FocusedViewport() *viewport.Model {
+	return &popUp.AddRemoteOutputViewport
 }
 
 // ------------------------------------
@@ -49,7 +49,7 @@ type ChooseRemotePopUpModel struct {
 	Choose     func(m *types.GittiModel, remoteName string) tea.Cmd // what to do with the chosen remote
 }
 
-func (p *ChooseRemotePopUpModel) FocusedList() *list.Model { return &p.RemoteList }
+func (popUp *ChooseRemotePopUpModel) FocusedList() *list.Model { return &popUp.RemoteList }
 
 // ------------------------------------
 //

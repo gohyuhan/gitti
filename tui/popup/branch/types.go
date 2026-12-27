@@ -41,8 +41,8 @@ type ChooseNewBranchTypeOptionPopUpModel struct {
 	NewBranchTypeOptionList list.Model
 }
 
-func (p *ChooseNewBranchTypeOptionPopUpModel) FocusedList() *list.Model {
-	return &p.NewBranchTypeOptionList
+func (popUp *ChooseNewBranchTypeOptionPopUpModel) FocusedList() *list.Model {
+	return &popUp.NewBranchTypeOptionList
 }
 
 // ------------------------------------
@@ -58,7 +58,9 @@ type ChooseSwitchBranchTypePopUpModel struct {
 	IsTag                bool
 }
 
-func (p *ChooseSwitchBranchTypePopUpModel) FocusedList() *list.Model { return &p.SwitchTypeOptionList }
+func (popUp *ChooseSwitchBranchTypePopUpModel) FocusedList() *list.Model {
+	return &popUp.SwitchTypeOptionList
+}
 
 // ------------------------------------
 //
@@ -134,8 +136,8 @@ type ChooseRemoteBranchOptionPopUpModel struct {
 	FilteringInput         textinput.Model
 }
 
-func (p *ChooseRemoteBranchOptionPopUpModel) FocusedList() *list.Model {
-	return &p.RemoteBranchOptionList
+func (popUp *ChooseRemoteBranchOptionPopUpModel) FocusedList() *list.Model {
+	return &popUp.RemoteBranchOptionList
 }
 
 // ------------------------------------
@@ -199,11 +201,11 @@ type ChooseBranchOptionForMergePopUpModel struct {
 	SelectedBranchSectionSelected atomic.Bool
 }
 
-func (p *ChooseBranchOptionForMergePopUpModel) FocusedList() *list.Model {
-	if p.SelectedBranchSectionSelected.Load() {
-		return &p.SelectedBranchList
+func (popUp *ChooseBranchOptionForMergePopUpModel) FocusedList() *list.Model {
+	if popUp.SelectedBranchSectionSelected.Load() {
+		return &popUp.SelectedBranchList
 	}
-	return &p.BranchOptionList
+	return &popUp.BranchOptionList
 }
 
 // ------------------------------------
@@ -268,9 +270,9 @@ func (popUp *ChooseRemoteBranchOptionPopUpModel) Inputs() []types.Input {
 }
 
 // FocusPart moves the focus to one of the two lists
-func (p *ChooseBranchOptionForMergePopUpModel) FocusPart(part types.PopUpPartView) {
-	p.BranchOptionSectionSelected.Store(part == &p.BranchOptionList)
-	p.SelectedBranchSectionSelected.Store(part == &p.SelectedBranchList)
+func (popUp *ChooseBranchOptionForMergePopUpModel) FocusPart(part types.PopUpPartView) {
+	popUp.BranchOptionSectionSelected.Store(part == &popUp.BranchOptionList)
+	popUp.SelectedBranchSectionSelected.Store(part == &popUp.SelectedBranchList)
 }
 
 func (popUp *ChooseBranchOptionForMergePopUpModel) PicksSeveral() {}

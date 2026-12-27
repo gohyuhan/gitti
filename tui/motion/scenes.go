@@ -18,8 +18,8 @@ var (
 //	Return the size of a scene around its origin, and how much wider than high it can be
 //
 // ------------------------------------
-func (s *scene) reach() (radius float64, stretch float64) {
-	return min(s.height/2, s.width/2, 40), max(1, min(2.2, 0.55*s.width/s.height))
+func (picture *scene) reach() (radius float64, stretch float64) {
+	return min(picture.height/2, picture.width/2, 40), max(1, min(2.2, 0.55*picture.width/picture.height))
 }
 
 // ------------------------------------
@@ -36,36 +36,36 @@ func drawExplosion(s *scene, t float64) {
 }
 
 // fireball grows, cools down and falls apart. t goes from 0 to 1.
-func (s *scene) fireball(t float64, radius float64, stretch float64) {
+func (picture *scene) fireball(t float64, radius float64, stretch float64) {
 	size := 1 + radius*easeOut(t)
 	edge := 1.5 * size
-	s.shade(s.x-edge*stretch, s.y-edge, s.x+edge*stretch, s.y+edge, func(x, y float64) (rgb, float64) {
-		away := math.Hypot((x-s.x)/stretch, y-s.y) / size
+	picture.shade(picture.x-edge*stretch, picture.y-edge, picture.x+edge*stretch, picture.y+edge, func(x, y float64) (rgb, float64) {
+		away := math.Hypot((x-picture.x)/stretch, y-picture.y) / size
 		if away > 1.5 {
 			return rgb{}, 0
 		}
-		cloud := 0.65*s.noise(x*0.17, y*0.21+2*t, 3*t) + 0.35*s.noise(x*0.4, y*0.45+4*t, 5*t+9)
+		cloud := 0.65*picture.noise(x*0.17, y*0.21+2*t, 3*t) + 0.35*picture.noise(x*0.4, y*0.45+4*t, 5*t+9)
 		dense := smooth((1.02-away+1.1*(cloud-0.5))/0.4) * smooth((cloud+0.85-1.45*t)/0.4)
 		return fire.at(0.85*t + 0.4*away - 0.9*(cloud-0.5)), dense * (1 - smooth(progress(t, 0.55, 1)))
 	})
 }
 
 // sparks fly away and fall down, with a tail.
-func (s *scene) sparks(t float64, count int, far float64, stretch float64) {
+func (picture *scene) sparks(t float64, count int, far float64, stretch float64) {
 	for i := range count {
-		life := 0.55 + 0.45*s.random(i, 1)
+		life := 0.55 + 0.45*picture.random(i, 1)
 		if t >= life {
 			continue
 		}
-		angle, speed := 2*math.Pi*s.random(i, 2), far*(0.45+0.75*s.random(i, 3))
+		angle, speed := 2*math.Pi*picture.random(i, 2), far*(0.45+0.75*picture.random(i, 3))
 		at := func(t float64) (float64, float64) {
 			way := easeOut(clamp(t) / life)
-			return s.x + stretch*speed*way*math.Cos(angle), s.y + speed*way*math.Sin(angle) + 0.45*far*t*t
+			return picture.x + stretch*speed*way*math.Cos(angle), picture.y + speed*way*math.Sin(angle) + 0.45*far*t*t
 		}
 		x1, y1 := at(t - 0.07)
 		x2, y2 := at(t)
 		old := t / life
-		s.line(x1, y1, x2, y2, 0.1, 0.65, light{fire.at(old + 0.3), 0}, light{fire.at(0.75 * old), 1 - old*old})
+		picture.line(x1, y1, x2, y2, 0.1, 0.65, light{fire.at(old + 0.3), 0}, light{fire.at(0.75 * old), 1 - old*old})
 	}
 }
 
@@ -452,20 +452,20 @@ func drawVortexOut(s *scene, t float64) {
 }
 
 // vortex draws three arms that turn, faster near to the middle. sizeAt returns their size, from 0 to 1.
-func (s *scene) vortex(t float64, colors palette, sizeAt func(t float64) float64) {
+func (picture *scene) vortex(t float64, colors palette, sizeAt func(t float64) float64) {
 	const arms = 3
-	radius, stretch := s.reach()
+	radius, stretch := picture.reach()
 	for i := range 210 {
-		out := s.random(i, 1)
+		out := picture.random(i, 1)
 		at := func(t float64) (float64, float64) {
 			away := 1.5 * radius * out * sizeAt(t)
-			angle := 2*math.Pi*float64(i%arms)/arms + 0.55*(s.random(i, 2)-0.5) + 4.5*out + 6.5*t
-			return s.x + stretch*away*math.Cos(angle), s.y + away*math.Sin(angle)
+			angle := 2*math.Pi*float64(i%arms)/arms + 0.55*(picture.random(i, 2)-0.5) + 4.5*out + 6.5*t
+			return picture.x + stretch*away*math.Cos(angle), picture.y + away*math.Sin(angle)
 		}
 		x1, y1 := at(t - 0.045)
 		x2, y2 := at(t)
 		c := colors.at(0.1 + 0.75*out)
-		s.line(x1, y1, x2, y2, 0.1, 0.4+0.4*s.random(i, 3), light{c, 0}, light{c, 0.95 - 0.35*out})
+		picture.line(x1, y1, x2, y2, 0.1, 0.4+0.4*picture.random(i, 3), light{c, 0}, light{c, 0.95 - 0.35*out})
 	}
 }
 

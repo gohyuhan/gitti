@@ -43,28 +43,30 @@ const (
 	textStep = 6
 )
 
-func (c rgb) color() color.Color {
-	return color.RGBA{uint8(c.r + 0.5), uint8(c.g + 0.5), uint8(c.b + 0.5), 255}
+func (base rgb) color() color.Color {
+	return color.RGBA{uint8(base.r + 0.5), uint8(base.g + 0.5), uint8(base.b + 0.5), 255}
 }
 
-func (c rgb) rounded(step float64) color.Color {
+func (base rgb) rounded(step float64) color.Color {
 	round := func(value float64) float64 { return min(255, step*math.Round(value/step)) }
-	return rgb{round(c.r), round(c.g), round(c.b)}.color()
+	return rgb{round(base.r), round(base.g), round(base.b)}.color()
 }
 
 // mix returns the color after the part t of the way to the other one.
-func (c rgb) mix(other rgb, t float64) rgb {
-	return rgb{c.r + (other.r-c.r)*t, c.g + (other.g-c.g)*t, c.b + (other.b-c.b)*t}
+func (base rgb) mix(other rgb, t float64) rgb {
+	return rgb{base.r + (other.r-base.r)*t, base.g + (other.g-base.g)*t, base.b + (other.b-base.b)*t}
 }
 
-func (c rgb) isBright() bool { return 0.3*c.r+0.6*c.g+0.1*c.b > 128 }
+func (base rgb) isBright() bool { return 0.3*base.r+0.6*base.g+0.1*base.b > 128 }
 
 // deeper returns a color that is easier to see on a bright background.
-func (c rgb) deeper() rgb { return rgb{c.r * c.r / 255, c.g * c.g / 255, c.b * c.b / 255} }
+func (base rgb) deeper() rgb {
+	return rgb{base.r * base.r / 255, base.g * base.g / 255, base.b * base.b / 255}
+}
 
 // distance returns how far two colors are apart, over all three parts.
-func (c rgb) distance(other rgb) float64 {
-	return math.Abs(c.r-other.r) + math.Abs(c.g-other.g) + math.Abs(c.b-other.b)
+func (base rgb) distance(other rgb) float64 {
+	return math.Abs(base.r-other.r) + math.Abs(base.g-other.g) + math.Abs(base.b-other.b)
 }
 
 // palette has colors in the order in which an animation goes through them.
@@ -78,10 +80,10 @@ func newPalette(codes ...string) palette {
 	return colors
 }
 
-func (p palette) at(t float64) rgb {
-	place := clamp(t) * float64(len(p)-1)
-	i := min(int(place), len(p)-2)
-	return p[i].mix(p[i+1], place-float64(i))
+func (colors palette) at(t float64) rgb {
+	place := clamp(t) * float64(len(colors)-1)
+	i := min(int(place), len(colors)-2)
+	return colors[i].mix(colors[i+1], place-float64(i))
 }
 
 // light is a color that covers what is below it by its strength, from 0 to 1.
@@ -90,10 +92,10 @@ type light struct {
 	strength float64
 }
 
-func (l *light) cover(c rgb, strength float64) {
-	all := strength + l.strength*(1-strength)
+func (source *light) cover(c rgb, strength float64) {
+	all := strength + source.strength*(1-strength)
 	if all > 0 {
-		l.rgb, l.strength = l.mix(c, strength/all), all
+		source.rgb, source.strength = source.mix(c, strength/all), all
 	}
 }
 
@@ -125,41 +127,41 @@ func newScene(columns int, rows int) *scene {
 //	Light the pixels in a rectangle. shade returns the color and the strength at the middle of a pixel.
 //
 // ------------------------------------
-func (s *scene) shade(left float64, top float64, right float64, bottom float64, shade func(x float64, y float64) (rgb, float64)) {
-	for row := max(0, int(top)); row <= min(int(s.height)-1, int(math.Ceil(bottom))); row++ {
-		for column := max(0, int(left)); column <= min(s.columns-1, int(math.Ceil(right))); column++ {
+func (picture *scene) shade(left float64, top float64, right float64, bottom float64, shade func(x float64, y float64) (rgb, float64)) {
+	for row := max(0, int(top)); row <= min(int(picture.height)-1, int(math.Ceil(bottom))); row++ {
+		for column := max(0, int(left)); column <= min(picture.columns-1, int(math.Ceil(right))); column++ {
 			c, strength := shade(float64(column)+0.5, float64(row)+0.5)
 			if strength > 0 {
-				s.pixels[row*s.columns+column].cover(c, min(1, strength))
+				picture.pixels[row*picture.columns+column].cover(c, min(1, strength))
 			}
 		}
 	}
 }
 
-func (s *scene) disc(x float64, y float64, radius float64, c rgb, strength float64) {
-	s.line(x, y, x, y, radius, radius, light{c, strength}, light{c, strength})
+func (picture *scene) disc(x float64, y float64, radius float64, c rgb, strength float64) {
+	picture.line(x, y, x, y, radius, radius, light{c, strength}, light{c, strength})
 }
 
 // glow is a disc that gets weaker from its middle to its edge.
-func (s *scene) glow(x float64, y float64, radius float64, c rgb, strength float64) {
-	s.shade(x-radius, y-radius, x+radius, y+radius, func(px, py float64) (rgb, float64) {
+func (picture *scene) glow(x float64, y float64, radius float64, c rgb, strength float64) {
+	picture.shade(x-radius, y-radius, x+radius, y+radius, func(px, py float64) (rgb, float64) {
 		near := clamp(1 - math.Hypot(px-x, py-y)/radius)
 		return c, strength * near * near
 	})
 }
 
-func (s *scene) ring(x float64, y float64, radius float64, width float64, c rgb, strength float64) {
+func (picture *scene) ring(x float64, y float64, radius float64, width float64, c rgb, strength float64) {
 	edge := radius + width
-	s.shade(x-edge, y-edge, x+edge, y+edge, func(px, py float64) (rgb, float64) {
+	picture.shade(x-edge, y-edge, x+edge, y+edge, func(px, py float64) (rgb, float64) {
 		return c, strength * smooth(1-math.Abs(math.Hypot(px-x, py-y)-radius)/width)
 	})
 }
 
 // line has round ends. Its radius and its light change on the way.
-func (s *scene) line(x1 float64, y1 float64, x2 float64, y2 float64, radius1 float64, radius2 float64, from light, to light) {
+func (picture *scene) line(x1 float64, y1 float64, x2 float64, y2 float64, radius1 float64, radius2 float64, from light, to light) {
 	dx, dy, edge := x2-x1, y2-y1, max(radius1, radius2)+1
 	length := dx*dx + dy*dy
-	s.shade(min(x1, x2)-edge, min(y1, y2)-edge, max(x1, x2)+edge, max(y1, y2)+edge, func(x, y float64) (rgb, float64) {
+	picture.shade(min(x1, x2)-edge, min(y1, y2)-edge, max(x1, x2)+edge, max(y1, y2)+edge, func(x, y float64) (rgb, float64) {
 		way := 0.0
 		if length > 0 {
 			way = clamp(((x-x1)*dx + (y-y1)*dy) / length)
@@ -169,13 +171,13 @@ func (s *scene) line(x1 float64, y1 float64, x2 float64, y2 float64, radius1 flo
 	})
 }
 
-func (s *scene) glyph(column int, row int, glyph string, c rgb, strength float64) {
-	if s.glyphs == nil {
-		s.glyphs = make([]string, len(s.pixels)/2)
-		s.glyphLights = make([]light, len(s.pixels)/2)
+func (picture *scene) glyph(column int, row int, glyph string, c rgb, strength float64) {
+	if picture.glyphs == nil {
+		picture.glyphs = make([]string, len(picture.pixels)/2)
+		picture.glyphLights = make([]light, len(picture.pixels)/2)
 	}
-	i := row*s.columns + column
-	s.glyphs[i], s.glyphLights[i] = glyph, light{c, clamp(strength)}
+	i := row*picture.columns + column
+	picture.glyphs[i], picture.glyphLights[i] = glyph, light{c, clamp(strength)}
 }
 
 // ------------------------------------
@@ -184,27 +186,27 @@ func (s *scene) glyph(column int, row int, glyph string, c rgb, strength float64
 //	color of the light above it.
 //
 // ------------------------------------
-func (s *scene) showOn(canvas *lipgloss.Canvas, left int, m *types.GittiModel) {
+func (picture *scene) showOn(canvas *lipgloss.Canvas, left int, m *types.GittiModel) {
 	if background(m).isBright() {
-		for _, lights := range [][]light{s.pixels, s.glyphLights} {
+		for _, lights := range [][]light{picture.pixels, picture.glyphLights} {
 			for i := range lights {
 				lights[i].rgb = lights[i].deeper()
 			}
 		}
 	}
-	for i := range len(s.pixels) / 2 {
-		column, row := i%s.columns, i/s.columns
-		upper, lower := s.pixels[2*row*s.columns+column], s.pixels[(2*row+1)*s.columns+column]
-		upper.strength *= s.strength
-		lower.strength *= s.strength
-		if s.glyphs != nil && s.glyphLights[i].strength*s.strength > barelySeen {
-			shown := s.glyphLights[i].strength * s.strength
+	for i := range len(picture.pixels) / 2 {
+		column, row := i%picture.columns, i/picture.columns
+		upper, lower := picture.pixels[2*row*picture.columns+column], picture.pixels[(2*row+1)*picture.columns+column]
+		upper.strength *= picture.strength
+		lower.strength *= picture.strength
+		if picture.glyphs != nil && picture.glyphLights[i].strength*picture.strength > barelySeen {
+			shown := picture.glyphLights[i].strength * picture.strength
 			if below := canvas.CellAt(left+column, row); below != nil && below.Width > 0 {
 				cell, from := *below, rgbOf(below.Style.Fg, foreground(m))
 				if isBlank(cell.Content) && cell.Style.Attrs == 0 {
-					cell.Content, from = s.glyphs[i], rgbOf(cell.Style.Bg, background(m))
+					cell.Content, from = picture.glyphs[i], rgbOf(cell.Style.Bg, background(m))
 				}
-				cell.Style.Fg = from.mix(s.glyphLights[i].rgb, shown).rounded(textStep)
+				cell.Style.Fg = from.mix(picture.glyphLights[i].rgb, shown).rounded(textStep)
 				canvas.SetCell(left+column, row, &cell)
 			}
 			continue
@@ -267,8 +269,8 @@ func foreground(m *types.GittiModel) rgb { return rgbOf(m.Motion.Foreground, usu
 //	Return a number from 0 to 1 that looks random, and is the same in every frame for the same keys
 //
 // ------------------------------------
-func (s *scene) random(keys ...int) float64 {
-	hash := s.seed
+func (picture *scene) random(keys ...int) float64 {
+	hash := picture.seed
 	for _, key := range keys {
 		hash += uint64(int64(key)) + 0x9e3779b97f4a7c15
 		hash = (hash ^ (hash >> 30)) * 0xbf58476d1ce4e5b9
@@ -279,14 +281,14 @@ func (s *scene) random(keys ...int) float64 {
 }
 
 // noise is like random, but close places and times have close numbers.
-func (s *scene) noise(x float64, y float64, time float64) float64 {
+func (picture *scene) noise(x float64, y float64, time float64) float64 {
 	x0, y0, t0 := math.Floor(x), math.Floor(y), math.Floor(time)
 	fx, fy, ft := smooth(x-x0), smooth(y-y0), smooth(time-t0)
 	sum := 0.0
 	for corner := range 8 {
 		cx, cy, ct := corner&1, corner>>1&1, corner>>2
 		weight := lerp(1-fx, fx, float64(cx)) * lerp(1-fy, fy, float64(cy)) * lerp(1-ft, ft, float64(ct))
-		sum += weight * s.random(int(x0)+cx, int(y0)+cy, int(t0)+ct)
+		sum += weight * picture.random(int(x0)+cx, int(y0)+cy, int(t0)+ct)
 	}
 	return sum
 }

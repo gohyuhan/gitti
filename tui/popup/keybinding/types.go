@@ -17,6 +17,6 @@ type KeybindingAndFeatureInstructionsPopUpModel struct {
 	PanelKeys                []i18n.KeyBindingMappingFormat // of the panel that was focused, nil if it has none
 }
 
-func (p *KeybindingAndFeatureInstructionsPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.GlobalKeyBindingViewport
+func (popUp *KeybindingAndFeatureInstructionsPopUpModel) FocusedViewport() *viewport.Model {
+	return &popUp.GlobalKeyBindingViewport
 }

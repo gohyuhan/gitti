@@ -55,7 +55,7 @@ type Result struct {
 	Success bool
 }
 
-func (p *PopUp) FocusedViewport() *viewport.Model { return &p.viewport }
+func (popUp *PopUp) FocusedViewport() *viewport.Model { return &popUp.viewport }
 
 // ------------------------------------
 //
@@ -127,18 +127,18 @@ func ShowResult(m *types.GittiModel, result Result) {
 	result.PopUp.finish(m, lines, result.Success)
 }
 
-func (p *PopUp) finish(m *types.GittiModel, lines []string, success bool) {
-	p.State = Failed
+func (popUp *PopUp) finish(m *types.GittiModel, lines []string, success bool) {
+	popUp.State = Failed
 	if success {
-		p.State = Succeeded
+		popUp.State = Succeeded
 	}
-	p.cancel()
-	p.showLines(m, lines)
+	popUp.cancel()
+	popUp.showLines(m, lines)
 }
 
-func (p *PopUp) showLines(m *types.GittiModel, lines []string) {
-	textview.SetText(m, &p.viewport, strings.Join(lines, "\n"))
-	p.viewport.GotoBottom()
+func (popUp *PopUp) showLines(m *types.GittiModel, lines []string) {
+	textview.SetText(m, &popUp.viewport, strings.Join(lines, "\n"))
+	popUp.viewport.GotoBottom()
 }
 
 // ------------------------------------

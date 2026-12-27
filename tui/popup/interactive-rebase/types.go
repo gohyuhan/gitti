@@ -28,8 +28,8 @@ type InteractiveRebaseOptionPopUpModel struct {
 	InteractiveRebaseOptionList list.Model
 }
 
-func (p *InteractiveRebaseOptionPopUpModel) FocusedList() *list.Model {
-	return &p.InteractiveRebaseOptionList
+func (popUp *InteractiveRebaseOptionPopUpModel) FocusedList() *list.Model {
+	return &popUp.InteractiveRebaseOptionList
 }
 
 // ------------------------------------
@@ -102,16 +102,16 @@ type InteractiveRebaseFixupSquashSelectionPopUpModel struct {
 	SelectionError                      error
 }
 
-func (p *InteractiveRebaseFixupSquashSelectionPopUpModel) FocusedList() *list.Model {
-	if p.IsCommitListSelected {
-		return &p.CommitList
+func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) FocusedList() *list.Model {
+	if popUp.IsCommitListSelected {
+		return &popUp.CommitList
 	}
 	return nil
 }
 
-func (p *InteractiveRebaseFixupSquashSelectionPopUpModel) FocusedViewport() *viewport.Model {
-	if p.IsCommitFixupSquashViewportSelected {
-		return &p.CommitFixupSquashViewport
+func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) FocusedViewport() *viewport.Model {
+	if popUp.IsCommitFixupSquashViewportSelected {
+		return &popUp.CommitFixupSquashViewport
 	}
 	return nil
 }
@@ -254,7 +254,9 @@ type InteractiveRebaseRewordSelectionPopUpModel struct {
 	SelectionError              error
 }
 
-func (p *InteractiveRebaseRewordSelectionPopUpModel) FocusedList() *list.Model { return &p.CommitList }
+func (popUp *InteractiveRebaseRewordSelectionPopUpModel) FocusedList() *list.Model {
+	return &popUp.CommitList
+}
 
 // ------------------------------------
 //
@@ -386,7 +388,9 @@ type InteractiveRebaseDropSelectionPopUpModel struct {
 	SelectionError              error
 }
 
-func (p *InteractiveRebaseDropSelectionPopUpModel) FocusedList() *list.Model { return &p.CommitList }
+func (popUp *InteractiveRebaseDropSelectionPopUpModel) FocusedList() *list.Model {
+	return &popUp.CommitList
+}
 
 // ------------------------------------
 //
@@ -503,9 +507,9 @@ func (popUp *InteractiveRebaseRewordCommitPopUpModel) Inputs() []types.Input {
 }
 
 // FocusPart moves the focus to the list or to the text
-func (p *InteractiveRebaseFixupSquashSelectionPopUpModel) FocusPart(part types.PopUpPartView) {
-	p.IsCommitListSelected = part == &p.CommitList
-	p.IsCommitFixupSquashViewportSelected = part == &p.CommitFixupSquashViewport
+func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) FocusPart(part types.PopUpPartView) {
+	popUp.IsCommitListSelected = part == &popUp.CommitList
+	popUp.IsCommitFixupSquashViewportSelected = part == &popUp.CommitFixupSquashViewport
 }
 
 func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) PicksSeveral() {}

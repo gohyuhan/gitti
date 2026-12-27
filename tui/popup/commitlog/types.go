@@ -26,8 +26,8 @@ type GitCherryPickPopUpModel struct {
 	CurrentBranchCherryPickCommitLog list.Model
 }
 
-func (p *GitCherryPickPopUpModel) FocusedList() *list.Model {
-	return &p.CurrentBranchCherryPickCommitLog
+func (popUp *GitCherryPickPopUpModel) FocusedList() *list.Model {
+	return &popUp.CurrentBranchCherryPickCommitLog
 }
 
 // ------------------------------------
@@ -41,7 +41,9 @@ type GitEditCherryPickPopUpModel struct {
 	CherryPickedCommitLog list.Model
 }
 
-func (p *GitEditCherryPickPopUpModel) FocusedList() *list.Model { return &p.CherryPickedCommitLog }
+func (popUp *GitEditCherryPickPopUpModel) FocusedList() *list.Model {
+	return &popUp.CherryPickedCommitLog
+}
 
 // ------------------------------------
 //
@@ -54,8 +56,8 @@ type GitCherryPickOptionSelectionPopUpModel struct {
 	CherryPickedOpsOption list.Model
 }
 
-func (p *GitCherryPickOptionSelectionPopUpModel) FocusedList() *list.Model {
-	return &p.CherryPickedOpsOption
+func (popUp *GitCherryPickOptionSelectionPopUpModel) FocusedList() *list.Model {
+	return &popUp.CherryPickedOpsOption
 }
 
 // ------------------------------------
@@ -223,8 +225,8 @@ type GitRevertParentOptionSelectionPopUpModel struct {
 	CommitHash            string
 }
 
-func (p *GitRevertParentOptionSelectionPopUpModel) FocusedList() *list.Model {
-	return &p.GitRevertParentOption
+func (popUp *GitRevertParentOptionSelectionPopUpModel) FocusedList() *list.Model {
+	return &popUp.GitRevertParentOption
 }
 
 // ------------------------------------

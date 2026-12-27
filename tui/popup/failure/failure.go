@@ -30,7 +30,7 @@ type GitOperationFailedPopUpModel struct {
 	popUp types.PopUp
 }
 
-func (p *GitOperationFailedPopUpModel) FocusedViewport() *viewport.Model { return &p.Viewport }
+func (popUp *GitOperationFailedPopUpModel) FocusedViewport() *viewport.Model { return &popUp.Viewport }
 
 // ------------------------------------
 //

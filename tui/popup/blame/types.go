@@ -34,16 +34,16 @@ type BlamePopUpModel struct {
 	SelectedFilePath               string
 }
 
-func (p *BlamePopUpModel) FocusedList() *list.Model {
-	if p.ShowingBlameInfo {
+func (popUp *BlamePopUpModel) FocusedList() *list.Model {
+	if popUp.ShowingBlameInfo {
 		return nil
 	}
-	return &p.CurrentGitTrackedFilesPathList
+	return &popUp.CurrentGitTrackedFilesPathList
 }
 
-func (p *BlamePopUpModel) FocusedViewport() *viewport.Model {
-	if p.ShowingBlameInfo {
-		return &p.BlameViewport
+func (popUp *BlamePopUpModel) FocusedViewport() *viewport.Model {
+	if popUp.ShowingBlameInfo {
+		return &popUp.BlameViewport
 	}
 	return nil
 }
