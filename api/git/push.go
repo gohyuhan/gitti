@@ -63,22 +63,40 @@ func upstreamOfBranch(branchName string) (branchUpstream, bool) {
 
 // ------------------------------------
 //
-//	Return where a push of branchName to remoteName goes: to the upstream if that is a branch of
-//	the same name on this remote, otherwise to the branch of the same name
+//	Return where a push of branchName to remoteName can go, the recommended target first.
+//
+//	There is one target, except when the upstream is a branch of another name on this remote,
+//	e.g. "feature" that was created from and tracks "origin/main". Git refuses to guess then, and
+//	so does gitti: the targets are the branch of the same name and the upstream. With
+//	push.default=upstream the user has already chosen the upstream.
 //
 // ------------------------------------
-func (gc *GitCommit) DefaultPushTarget(remoteName string, branchName string) PushTarget {
-	upstream, hasUpstream := upstreamOfBranch(branchName)
-	target := PushTarget{
+func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTarget {
+	sameName := PushTarget{
 		Remote:      remoteName,
 		Branch:      branchName,
 		TrackingRef: "refs/remotes/" + remoteName + "/" + branchName,
-		SetUpstream: !hasUpstream || upstream.remote == remoteName && upstream.branch != branchName,
 	}
-	if hasUpstream && upstream.remote == remoteName && upstream.branch == branchName {
-		target.TrackingRef = upstream.trackingRef
+	upstream, hasUpstream := upstreamOfBranch(branchName)
+	if !hasUpstream {
+		sameName.SetUpstream = true
+		return []PushTarget{sameName}
 	}
-	return target
+	if upstream.remote != remoteName {
+		return []PushTarget{sameName}
+	}
+
+	upstreamTarget := PushTarget{Remote: remoteName, Branch: upstream.branch, TrackingRef: upstream.trackingRef}
+	if upstream.branch == branchName {
+		return []PushTarget{upstreamTarget}
+	}
+	pushDefault, _ := executor.GittiCmdExecutor.RunGitCmd([]string{"config", "--get", "push.default"}, false).Output()
+	switch strings.TrimSpace(string(pushDefault)) {
+	case "upstream", "tracking":
+		return []PushTarget{upstreamTarget}
+	}
+	sameName.SetUpstream = true
+	return []PushTarget{sameName, upstreamTarget}
 }
 
 // ------------------------------------
@@ -174,7 +192,7 @@ func (gc *GitCommit) GitPush(ctx context.Context, target PushTarget, pushType st
 
 	gitArgs, problem := gc.preparePush(target, pushType, currentCheckOutBranch)
 	if len(problem) > 0 {
-		gc.setGitRemotePushOutput(problem)
+		gc.SetGitRemotePushOutput(problem)
 		gc.logging.RegisterNewLog(logging.GIT_PUSH_OPS, "", logging.WARN, problem[0], true)
 		gc.updateChannel <- GIT_REMOTE_PUSH_OUTPUT_UPDATE
 		return 1
@@ -263,11 +281,16 @@ func (gc *GitCommit) GitPush(ctx context.Context, target PushTarget, pushType st
 // ------------------------------------
 func (gc *GitCommit) GitPushWithSigning(target PushTarget, pushType string, currentCheckOutBranch string) ([]string, bool) {
 	gitArgs, problem := gc.preparePush(target, pushType, currentCheckOutBranch)
-	gc.setGitRemotePushOutput(problem)
+	gc.SetGitRemotePushOutput(problem)
 	return gitArgs, len(problem) == 0
 }
 
-func (gc *GitCommit) setGitRemotePushOutput(lines []string) {
+// ------------------------------------
+//
+//	Replace the output of the last push with lines
+//
+// ------------------------------------
+func (gc *GitCommit) SetGitRemotePushOutput(lines []string) {
 	gc.gitRemotePushOutputMu.Lock()
 	defer gc.gitRemotePushOutputMu.Unlock()
 	gc.gitRemotePushOutput = lines

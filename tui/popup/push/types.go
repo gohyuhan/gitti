@@ -11,6 +11,7 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
+	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -18,14 +19,15 @@ import (
 
 // ------------------------------------
 //
-//	ChoosePushTypePopUpModel holds the option list and the target remote name for
-//	the push type selection popup. The list offers three choices: normal push,
-//	safe force-push (--force-with-lease), and dangerous force-push (--force).
+//	ChoosePushTypePopUpModel holds the option list and the push target for the push
+//	type selection popup. The list offers three choices: normal push, safe force-push
+//	(--force-with-lease), and dangerous force-push (--force). While the target is not
+//	chosen yet, Target is empty and the list offers the possible targets.
 //
 // ------------------------------------
 type ChoosePushTypePopUpModel struct {
 	PushOptionList list.Model
-	RemoteName     string
+	Target         git.PushTarget
 }
 
 // ------------------------------------
@@ -33,7 +35,8 @@ type ChoosePushTypePopUpModel struct {
 //	GitPushOptionDelegate renders each push type row (name + command info) in
 //	the choose push type option list.
 //	GitPushOptionItem carries the display name, command info string, and the
-//	push type constant for a single push mode choice.
+//	push type constant for a single push mode choice, or the target for a target choice
+//	(its PushType is empty).
 //
 // ------------------------------------
 type (
@@ -42,6 +45,7 @@ type (
 		Name     string
 		Info     string
 		PushType string
+		Target   git.PushTarget
 	}
 )
 

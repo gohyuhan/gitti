@@ -326,6 +326,11 @@ type LanguageMapping struct {
 	NormalPush                     string
 	ForcePushSafe                  string
 	ForcePushDangerous             string
+	PushTargetTitle                string
+	PushTargetNewUpstream          string // remote branch
+	PushTargetUpstream             string // remote branch
+	PushNotOnABranch               string
+	PushNoCommitYet                string
 	PushSafetyCheckFailed          string // error
 	PushStoppedUnseenCommits       string // remote branch, number of commits
 	PushStoppedUnseenCommitsAdvice string // name of the dangerous force push option

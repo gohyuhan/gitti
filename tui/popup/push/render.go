@@ -13,14 +13,18 @@ import (
 //
 //	Render the push type selection popup. Shows a titled bordered list where the
 //	user chooses between a normal push, safe force-push (--force-with-lease), or
-//	dangerous force-push (--force).
+//	dangerous force-push (--force), or first the branch to push to.
 //
 // ------------------------------------
 func RenderChoosePushTypePopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*ChoosePushTypePopUpModel)
 	if ok {
 		popUpWidth := min(constant.MaxChoosePushTypePopUpWidth, int(float64(m.Width)*0.8))
-		title := style.TitleStyle.Width(popUpWidth).Render(i18n.LANGUAGEMAPPING.GitRemotePushOptionTitle)
+		titleText := i18n.LANGUAGEMAPPING.GitRemotePushOptionTitle
+		if popUp.Target.Remote == "" {
+			titleText = i18n.LANGUAGEMAPPING.PushTargetTitle
+		}
+		title := style.TitleStyle.Width(popUpWidth - 4).Render(titleText)
 		popUp.PushOptionList.SetWidth(popUpWidth - 4)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,

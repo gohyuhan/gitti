@@ -5,6 +5,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	pushPopUp "github.com/gohyuhan/gitti/tui/popup/push"
 	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
+	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -24,6 +25,8 @@ func handleNonTypingpKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 		// if not we prompt the user to add a new remote origin
 		if !m.GitOperations.GitRemote.CheckRemoteExist(false) {
 			showAddRemotePromptPopUp(m)
+		} else if reason := services.NothingToPushReason(m); reason != "" {
+			services.ShowPushProblem(m, []string{reason})
 		} else {
 			m.ShowPopUp.Store(true)
 			m.IsTyping.Store(false)
@@ -31,7 +34,7 @@ func handleNonTypingpKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 			if len(remotes) == 1 {
 				m.PopUpType = constant.ChoosePushTypePopUp
 				// if the current pop up model is not commit pop up model, then init it and start git push service
-				pushPopUp.InitChoosePushTypePopUpModel(m, remotes[0].Name)
+				pushPopUp.InitChoosePushTypePopUpModel(m, m.GitOperations.GitCommit.PushTargets(remotes[0].Name, m.CheckOutBranch))
 			} else if len(remotes) > 1 {
 				// if remote is more than 1 let user choose which remote to push to first before pushing
 				m.PopUpType = constant.ChooseRemotePopUp

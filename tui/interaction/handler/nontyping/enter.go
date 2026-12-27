@@ -177,7 +177,7 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 						m.PopUpType = constant.ChoosePushTypePopUp
 						m.IsTyping.Store(false)
 						m.ShowPopUp.Store(true)
-						pushPopUp.InitChoosePushTypePopUpModel(m, remoteName)
+						pushPopUp.InitChoosePushTypePopUpModel(m, m.GitOperations.GitCommit.PushTargets(remoteName, m.CheckOutBranch))
 					case constant.CREATEBRANCHBASEDONREMOTE:
 						m.IsTyping.Store(true)
 						m.ShowPopUp.Store(true)
@@ -214,26 +214,27 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 		case constant.ChoosePushTypePopUp:
 			popUp, ok := m.PopUpModel.(*pushPopUp.ChoosePushTypePopUpModel)
 			if ok {
-				selectedOption := popUp.PushOptionList.SelectedItem()
-				if selectedOption != nil {
-					if m.GitPushRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
-						target := m.GitOperations.GitCommit.DefaultPushTarget(popUp.RemoteName, m.CheckOutBranch)
-						gitArgs, canPush := m.GitOperations.GitCommit.GitPushWithSigning(target, selectedOption.(pushPopUp.GitPushOptionItem).PushType, m.CheckOutBranch)
-						if !canPush {
-							m.PopUpType = constant.GitRemotePushPopUp
-							pushPopUp.InitGitRemotePushPopUpModel(m)
-							pushPopUp.UpdatePopUpGitRemotePushOutputViewport(m)
-							pushPopUp.UpdateGitPushResultEvent(m, types.GitPushResultEventDataStructure{Success: false})
-							return m, nil
-						}
-						return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.GIT_PUSH_WITH_SIGNING_OPS)
-					} else {
-						m.PopUpType = constant.GitRemotePushPopUp
-						m.ShowPopUp.Store(true)
-						m.IsTyping.Store(false)
-						return services.InitGitRemotePushPopUpModelAndStartGitRemotePushService(m, popUp.RemoteName, selectedOption.(pushPopUp.GitPushOptionItem).PushType)
-					}
+				pushOption, ok := popUp.PushOptionList.SelectedItem().(pushPopUp.GitPushOptionItem)
+				if !ok {
+					return m, nil
 				}
+				if pushOption.PushType == "" {
+					// the target is chosen, next is how to push
+					pushPopUp.InitChoosePushTypePopUpModel(m, []git.PushTarget{pushOption.Target})
+					return m, nil
+				}
+				if m.GitPushRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
+					gitArgs, canPush := m.GitOperations.GitCommit.GitPushWithSigning(popUp.Target, pushOption.PushType, m.CheckOutBranch)
+					if !canPush {
+						services.ShowPushProblem(m, m.GitOperations.GitCommit.GitRemotePushOutput())
+						return m, nil
+					}
+					return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.GIT_PUSH_WITH_SIGNING_OPS)
+				}
+				m.PopUpType = constant.GitRemotePushPopUp
+				m.ShowPopUp.Store(true)
+				m.IsTyping.Store(false)
+				return services.InitGitRemotePushPopUpModelAndStartGitRemotePushService(m, popUp.Target, pushOption.PushType)
 			}
 
 		case constant.ChooseNewBranchTypePopUp:

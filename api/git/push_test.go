@@ -39,7 +39,7 @@ func (r *pushRepo) colleaguePushes() {
 
 func (r *pushRepo) push(pushType string) (status int, output string) {
 	branch := r.git("branch", "--show-current")
-	status = r.gitCommit.GitPush(context.Background(), r.gitCommit.DefaultPushTarget("origin", branch), pushType, branch)
+	status = r.gitCommit.GitPush(context.Background(), r.gitCommit.PushTargets("origin", branch)[0], pushType, branch)
 	return status, strings.Join(r.gitCommit.GitRemotePushOutput(), "\n")
 }
 
@@ -105,7 +105,7 @@ func TestSafeForcePushKeepsUnseenCommits(t *testing.T) {
 		if !strings.Contains(output, "origin/main has 1 commit") || !strings.Contains(output, "Test: work of a colleague") {
 			t.Fatalf("the output does not name the commit:\n%s", output)
 		}
-		if _, canPush := r.gitCommit.GitPushWithSigning(r.gitCommit.DefaultPushTarget("origin", "main"), FORCEPUSHSAFE, "main"); canPush {
+		if _, canPush := r.gitCommit.GitPushWithSigning(r.gitCommit.PushTargets("origin", "main")[0], FORCEPUSHSAFE, "main"); canPush {
 			t.Fatal("the push with signing is not stopped")
 		}
 
@@ -154,5 +154,64 @@ func TestPushTracksANewBranch(t *testing.T) {
 		if upstream := r.git("rev-parse", "--abbrev-ref", "@{upstream}"); upstream != "origin/topic" {
 			t.Fatalf("the upstream is %q", upstream)
 		}
+	}
+}
+
+func TestPushTargets(t *testing.T) {
+	targets := func(r *pushRepo, remote string, branch string) string {
+		var names []string
+		for _, target := range r.gitCommit.PushTargets(remote, branch) {
+			name := target.Remote + "/" + target.Branch
+			if target.SetUpstream {
+				name += " -u"
+			}
+			names = append(names, name)
+		}
+		return strings.Join(names, ", ")
+	}
+
+	r := newPushRepo(t)
+	r.git("branch", "--track", "feature", "origin/main")
+	r.git("branch", "--no-track", "local")
+	r.git("remote", "add", "fork", r.git("remote", "get-url", "origin"))
+	for _, test := range []struct{ remote, branch, want string }{
+		{"origin", "main", "origin/main"},
+		{"origin", "local", "origin/local -u"},
+		{"origin", "feature", "origin/feature -u, origin/main"},
+		{"fork", "main", "fork/main"},
+	} {
+		if got := targets(r, test.remote, test.branch); got != test.want {
+			t.Errorf("%s to %s: got %q, want %q", test.branch, test.remote, got, test.want)
+		}
+	}
+
+	r.git("config", "push.default", "upstream")
+	if got := targets(r, "origin", "feature"); got != "origin/main" {
+		t.Errorf("with push.default=upstream: got %q", got)
+	}
+	r.git("update-ref", "-d", "refs/remotes/origin/main")
+	if got := targets(r, "origin", "feature"); got != "origin/feature -u" {
+		t.Errorf("with a deleted upstream: got %q", got)
+	}
+}
+
+func TestPushToAnotherBranchName(t *testing.T) {
+	r := newPushRepo(t)
+	r.git("checkout", "-q", "-b", "feature", "origin/main")
+	r.commit("n.txt", "n\n", "N")
+	head := r.git("rev-parse", "HEAD")
+	targets := r.gitCommit.PushTargets("origin", "feature")
+
+	if status := r.gitCommit.GitPush(context.Background(), targets[1], PUSH, "feature"); status != 0 {
+		t.Fatalf("push to the upstream failed: %q", r.gitCommit.GitRemotePushOutput())
+	}
+	if !strings.HasPrefix(r.remoteLog("main"), head) || r.remoteLog("feature") != "" {
+		t.Fatalf("wrong remote branches:\n%s", r.git("ls-remote", "origin"))
+	}
+	if status := r.gitCommit.GitPush(context.Background(), targets[0], PUSH, "feature"); status != 0 {
+		t.Fatalf("push to the same name failed: %q", r.gitCommit.GitRemotePushOutput())
+	}
+	if upstream := r.git("rev-parse", "--abbrev-ref", "@{upstream}"); upstream != "origin/feature" {
+		t.Fatalf("the upstream is %q", upstream)
 	}
 }

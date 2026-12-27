@@ -1,6 +1,8 @@
 package push
 
 import (
+	"fmt"
+
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/viewport"
@@ -46,28 +48,48 @@ func InitGitRemotePushPopUpModel(m *types.GittiModel) {
 
 // ------------------------------------
 //
-//	Initialize the choose push type popup. Builds a 3-option list (normal push,
-//	safe force-push with --force-with-lease, dangerous force-push with --force),
-//	disables filtering/pagination/status bar, and attaches a counter help key.
+//	Initialize the choose push type popup. With one target it lists the push types (normal push,
+//	safe force-push with --force-with-lease, dangerous force-push with --force). With more
+//	targets it lists those first; after the choice, initialize it again with the chosen one.
+//	Disables filtering/pagination/status bar, and attaches a counter help key.
 //
 // ------------------------------------
-func InitChoosePushTypePopUpModel(m *types.GittiModel, remoteName string) {
-	pushTypeOption := []GitPushOptionItem{
-		{
-			Name:     i18n.LANGUAGEMAPPING.NormalPush,
-			Info:     "git push",
-			PushType: git.PUSH,
-		},
-		{
-			Name:     i18n.LANGUAGEMAPPING.ForcePushSafe,
-			Info:     "git push --force-with-lease",
-			PushType: git.FORCEPUSHSAFE,
-		},
-		{
-			Name:     i18n.LANGUAGEMAPPING.ForcePushDangerous,
-			Info:     "git push --force",
-			PushType: git.FORCEPUSHDANGEROUS,
-		},
+func InitChoosePushTypePopUpModel(m *types.GittiModel, targets []git.PushTarget) {
+	var pushTypeOption []GitPushOptionItem
+	var chosenTarget git.PushTarget
+	if len(targets) == 1 {
+		chosenTarget = targets[0]
+		remoteBranch := " (" + chosenTarget.Remote + "/" + chosenTarget.Branch + ")"
+		pushTypeOption = []GitPushOptionItem{
+			{
+				Name:     i18n.LANGUAGEMAPPING.NormalPush,
+				Info:     "git push" + remoteBranch,
+				PushType: git.PUSH,
+			},
+			{
+				Name:     i18n.LANGUAGEMAPPING.ForcePushSafe,
+				Info:     "git push --force-with-lease" + remoteBranch,
+				PushType: git.FORCEPUSHSAFE,
+			},
+			{
+				Name:     i18n.LANGUAGEMAPPING.ForcePushDangerous,
+				Info:     "git push --force" + remoteBranch,
+				PushType: git.FORCEPUSHDANGEROUS,
+			},
+		}
+	}
+	if len(targets) > 1 {
+		for _, target := range targets {
+			name, command := i18n.LANGUAGEMAPPING.PushTargetUpstream, "git push "
+			if target.SetUpstream {
+				name, command = i18n.LANGUAGEMAPPING.PushTargetNewUpstream, "git push -u "
+			}
+			pushTypeOption = append(pushTypeOption, GitPushOptionItem{
+				Name:   fmt.Sprintf(name, target.Remote+"/"+target.Branch),
+				Info:   command + target.Remote + " " + m.CheckOutBranch + ":" + target.Branch,
+				Target: target,
+			})
+		}
 	}
 
 	items := make([]list.Item, 0, len(pushTypeOption))
@@ -89,6 +111,6 @@ func InitChoosePushTypePopUpModel(m *types.GittiModel, remoteName string) {
 
 	m.PopUpModel = &ChoosePushTypePopUpModel{
 		PushOptionList: pOL,
-		RemoteName:     remoteName,
+		Target:         chosenTarget,
 	}
 }
