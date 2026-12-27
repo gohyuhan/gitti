@@ -42,15 +42,24 @@ func handlePanelFilterKeyInput(msg tea.KeyPressMsg, m *types.GittiModel) (*types
 		}
 		m.IsPanelFiltering.Store(false)
 	default:
-		var cmd tea.Cmd
-		m.PanelFilterInput, cmd = m.PanelFilterInput.Update(msg)
-		if query := m.PanelFilterInput.Value(); query != m.PanelFilterQuery[filterKey] {
-			m.PanelFilterQuery[filterKey] = query
-			reinitFilteredList(m, filterKey)
-		}
-		return m, cmd
+		return updatePanelFilterInput(msg, m, filterKey)
 	}
 	return m, nil
+}
+
+// ------------------------------------
+//
+//	Deliver a message to the panel filter input, and rebuild the list if the query changed
+//
+// ------------------------------------
+func updatePanelFilterInput(msg tea.Msg, m *types.GittiModel, filterKey string) (*types.GittiModel, tea.Cmd) {
+	var cmd tea.Cmd
+	m.PanelFilterInput, cmd = m.PanelFilterInput.Update(msg)
+	if query := m.PanelFilterInput.Value(); query != m.PanelFilterQuery[filterKey] {
+		m.PanelFilterQuery[filterKey] = query
+		reinitFilteredList(m, filterKey)
+	}
+	return m, cmd
 }
 
 // ------------------------------------

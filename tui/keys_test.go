@@ -3,7 +3,9 @@ package tui
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/constant"
+	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
 	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
 )
 
@@ -75,4 +77,52 @@ func TestShortcutsDoNotActWhileTyping(t *testing.T) {
 		app.press("ctrl+u")
 		wantStatus(app, unstaged)
 	})
+}
+
+func TestPasteGoesToTheActiveInput(t *testing.T) {
+	paste := func(app *testApp, content string) {
+		app.send(tea.PasteMsg{Content: content})
+		app.settle()
+	}
+	app := newTestApp(t, func(app *testApp) {
+		app.write("other.txt", "other\n")
+		app.write("new.txt", "new\n")
+	})
+
+	app.press("c")
+	paste(app, "pasted title\n")
+	app.press("tab")
+	paste(app, "line 1\r\nline 2")
+	app.wantPopUp(constant.CommitPopUp)
+	commit := app.model.PopUpModel.(*commitPopUp.GitCommitPopUpModel)
+	if got := commit.MessageTextInput.Value(); got != "pasted title" {
+		t.Errorf("the title is %q", got)
+	}
+	if got := commit.DescriptionTextAreaInput.Value(); got != "line 1\nline 2" {
+		t.Errorf("the description is %q", got)
+	}
+	app.press("esc")
+
+	app.press("b")
+	paste(app, "a.t")
+	blame := app.model.PopUpModel.(*blamePopUp.BlamePopUpModel)
+	if got := blame.CurrentGitTrackedFilesPathList.FilterValue(); got != "a.t" {
+		t.Errorf("the filter of the blame file list is %q", got)
+	}
+	app.press("esc")
+
+	app.selectPanel(constant.ModifiedFilesComponentPanel)
+	app.press("F")
+	paste(app, "other")
+	if got := len(app.model.CurrentRepoModifiedFilesInfoList.Items()); got != 1 {
+		t.Errorf("the filtered list has %d files", got)
+	}
+	app.press("esc")
+
+	status := app.git("status", "--porcelain")
+	paste(app, "dq")
+	app.wantPopUp(constant.NoPopUp)
+	if got := app.git("status", "--porcelain"); got != status {
+		t.Errorf("the paste ran as keys, the status is %q", got)
+	}
 }

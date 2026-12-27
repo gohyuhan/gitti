@@ -20,6 +20,15 @@ func HandleTypingKeyBindingInteraction(msg tea.KeyPressMsg, m *types.GittiModel)
 
 // ------------------------------------
 //
+//	Entry point for pasted text while an input is focused.
+//
+// ------------------------------------
+func HandleTypingPaste(msg tea.PasteMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
+	return typing.Paste(m, msg.Content)
+}
+
+// ------------------------------------
+//
 //	Entry point for key presses while no input is focused.
 //	The per-key handlers live in the nontyping package, one file per key.
 //

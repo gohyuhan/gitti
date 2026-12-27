@@ -3,15 +3,6 @@ package typing
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/constant"
-	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
-	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
-	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
-	interactiverebasePopUp "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
-	rebasePopUp "github.com/gohyuhan/gitti/tui/popup/rebase"
-	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
-	stashPopUp "github.com/gohyuhan/gitti/tui/popup/stash"
-	tagPopUp "github.com/gohyuhan/gitti/tui/popup/tag"
-	worktreePopUp "github.com/gohyuhan/gitti/tui/popup/worktree"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -68,157 +59,12 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 		m, cmd = handleTypingRightKeyBindingInteraction(m)
 	}
 
-	// for input typing update
+	// up and down move the selection of a popup that filters a list, not the cursor of the input
 	switch m.PopUpType {
-	case constant.CommitPopUp:
-		popUp, ok := m.PopUpModel.(*commitPopUp.GitCommitPopUpModel)
-		if ok {
-			switch popUp.CurrentActiveInputIndex {
-			case 1:
-				popUp.MessageTextInput, cmd = popUp.MessageTextInput.Update(msg)
-				return m, cmd
-
-			case 2:
-				popUp.DescriptionTextAreaInput, cmd = popUp.DescriptionTextAreaInput.Update(msg)
-				return m, cmd
-			}
-		}
-	case constant.AmendCommitPopUp:
-		popUp, ok := m.PopUpModel.(*commitPopUp.GitAmendCommitPopUpModel)
-		if ok {
-			switch popUp.CurrentActiveInputIndex {
-			case 1:
-				popUp.MessageTextInput, cmd = popUp.MessageTextInput.Update(msg)
-				return m, cmd
-
-			case 2:
-				popUp.DescriptionTextAreaInput, cmd = popUp.DescriptionTextAreaInput.Update(msg)
-				return m, cmd
-			}
-		}
-	case constant.AddRemotePromptPopUp:
-		popUp, ok := m.PopUpModel.(*remotePopUp.AddRemotePromptPopUpModel)
-		if ok {
-			switch popUp.CurrentActiveInputIndex {
-			case 1:
-				popUp.RemoteNameTextInput, cmd = popUp.RemoteNameTextInput.Update(msg)
-				return m, cmd
-
-			case 2:
-				popUp.RemoteUrlTextInput, cmd = popUp.RemoteUrlTextInput.Update(msg)
-				return m, cmd
-			}
-		}
-	case constant.EditRemotePromptPopUp:
-		popUp, ok := m.PopUpModel.(*remotePopUp.EditRemotePromptPopUpModel)
-		if ok {
-			switch popUp.CurrentActiveInputIndex {
-			case 1:
-				popUp.NewRemoteNameTextInput, cmd = popUp.NewRemoteNameTextInput.Update(msg)
-				return m, cmd
-
-			case 2:
-				popUp.NewRemoteUrlTextInput, cmd = popUp.NewRemoteUrlTextInput.Update(msg)
-				return m, cmd
-			}
-		}
-	case constant.CreateNewBranchPopUp:
-		popUp, ok := m.PopUpModel.(*branchPopUp.CreateNewBranchPopUpModel)
-		if ok {
-			popUp.NewBranchNameInput, cmd = popUp.NewBranchNameInput.Update(msg)
-			return m, cmd
-		}
-	case constant.GitStashMessagePopUp:
-		popUp, ok := m.PopUpModel.(*stashPopUp.GitStashMessagePopUpModel)
-		if ok {
-			popUp.StashMessageInput, cmd = popUp.StashMessageInput.Update(msg)
-			return m, cmd
-		}
-	case constant.CreateBranchBasedOnRemotePopUp:
-		popUp, ok := m.PopUpModel.(*branchPopUp.CreateBranchBasedOnRemotePopUpModel)
-		if ok {
-			popUp.RemoteBranchNameInput, cmd = popUp.RemoteBranchNameInput.Update(msg)
-			return m, cmd
-		}
-	case constant.CreateTagPopUp:
-		popUp, ok := m.PopUpModel.(*tagPopUp.CreateTagPopUpModel)
-		if ok {
-			switch popUp.CurrentActiveInputIndex {
-			case 1:
-				popUp.TagNameInput, cmd = popUp.TagNameInput.Update(msg)
-				return m, cmd
-
-			case 2:
-				popUp.TagMessageTextAreaInput, cmd = popUp.TagMessageTextAreaInput.Update(msg)
-				return m, cmd
-			}
-		}
-	case constant.GitRebaseBranchInputPopUp:
-		popUp, ok := m.PopUpModel.(*rebasePopUp.GitRebaseBranchInputPopUpModel)
-		if ok {
-			popUp.BranchNameInput, cmd = popUp.BranchNameInput.Update(msg)
-			return m, cmd
-		}
-	case constant.BlamePopUp:
-		popUp, ok := m.PopUpModel.(*blamePopUp.BlamePopUpModel)
-		if ok && !popUp.ShowingBlameInfo && msg.String() != "up" && msg.String() != "down" {
-			popUp.FilterInput, cmd = popUp.FilterInput.Update(msg)
-			popUp.FilterValue = popUp.FilterInput.Value()
-			popUp.CurrentGitTrackedFilesPathList.SetFilterText(popUp.FilterValue)
-			return m, cmd
-		}
-	case constant.ChooseRemoteBranchOptionPopUp:
-		popUp, ok := m.PopUpModel.(*branchPopUp.ChooseRemoteBranchOptionPopUpModel)
-		if ok && msg.String() != "up" && msg.String() != "down" {
-			popUp.FilteringInput, cmd = popUp.FilteringInput.Update(msg)
-			popUp.RemoteBranchOptionList.SetFilterText(popUp.FilteringInput.Value())
-			return m, cmd
-		}
-	case constant.InteractiveRebaseFixupSquashCommitPopUp:
-		popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseFixupSquashCommitPopUpModel)
-		if ok {
-			switch popUp.CurrentActiveInputIndex {
-			case 1:
-				popUp.MessageTextInput, cmd = popUp.MessageTextInput.Update(msg)
-				return m, cmd
-
-			case 2:
-				popUp.DescriptionTextAreaInput, cmd = popUp.DescriptionTextAreaInput.Update(msg)
-				return m, cmd
-			}
-		}
-	case constant.InteractiveRebaseRewordCommitPopUp:
-		popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseRewordCommitPopUpModel)
-		if ok {
-			switch popUp.CurrentActiveInputIndex {
-			case 1:
-				popUp.MessageTextInput, cmd = popUp.MessageTextInput.Update(msg)
-				return m, cmd
-
-			case 2:
-				popUp.DescriptionTextAreaInput, cmd = popUp.DescriptionTextAreaInput.Update(msg)
-				return m, cmd
-			}
-		}
-	case constant.WorktreeAddNewWorktreePopUp:
-		popUp, ok := m.PopUpModel.(*worktreePopUp.WorktreeAddNewWorktreePopUpModel)
-		if ok {
-			switch popUp.CurrentActiveInputIndex {
-			case 1:
-				popUp.WorktreeNameTextInput, cmd = popUp.WorktreeNameTextInput.Update(msg)
-				return m, cmd
-
-			case 2:
-				popUp.WorktreeBranchNameTextInput, cmd = popUp.WorktreeBranchNameTextInput.Update(msg)
-				return m, cmd
-			}
-		}
-	case constant.WorktreeLockReasonInputPopUp:
-		popUp, ok := m.PopUpModel.(*worktreePopUp.WorktreeLockReasonInputPopUpModel)
-		if ok {
-			popUp.WorktreeLockReasonTextInput, cmd = popUp.WorktreeLockReasonTextInput.Update(msg)
+	case constant.BlamePopUp, constant.ChooseRemoteBranchOptionPopUp:
+		if msg.String() == "up" || msg.String() == "down" {
 			return m, cmd
 		}
 	}
-	return m, cmd
+	return updateActiveInput(m, msg)
 }

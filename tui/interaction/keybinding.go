@@ -1,9 +1,12 @@
 package interaction
 
 import (
+	"strings"
+
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/tui/interaction/handler"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 
 	tea "charm.land/bubbletea/v2"
 )
@@ -33,4 +36,22 @@ func GittiKeyInteraction(msg tea.KeyPressMsg, m *types.GittiModel) (*types.Gitti
 		return handler.HandleTypingKeyBindingInteraction(msg, m)
 	}
 	return handler.HandleNonTypingGlobalKeyBindingInteraction(msg, m)
+}
+
+// ------------------------------------
+//
+//	Entry point for text that the user pastes into the terminal. It goes to the input the
+//	user types into, and is ignored while there is none, so it never runs as key bindings.
+//
+// ------------------------------------
+func GittiPasteInteraction(msg tea.PasteMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
+	switch {
+	case m.IsPanelFiltering.Load():
+		if filterKey := utils.CurrentPanelFilterKey(m); filterKey != "" {
+			return updatePanelFilterInput(tea.PasteMsg{Content: strings.TrimSpace(msg.Content)}, m, filterKey)
+		}
+	case m.IsTyping.Load():
+		return handler.HandleTypingPaste(msg, m)
+	}
+	return m, nil
 }

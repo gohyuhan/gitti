@@ -91,6 +91,10 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		gAM.model = model
 		forgetPendingBranchRenameIfSelectionChanged(model, selectedBranchBeforeInput)
 		return gAM, cmd
+	case tea.PasteMsg:
+		model, cmd := interaction.GittiPasteInteraction(msg, m)
+		gAM.model = model
+		return gAM, cmd
 	case GitUpdateMsg:
 		updateEvent := string(msg)
 		switch updateEvent {
