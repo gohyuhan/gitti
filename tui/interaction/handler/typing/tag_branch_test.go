@@ -15,6 +15,7 @@ import (
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/internal/apptest"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -75,6 +76,7 @@ func TestTypingEnter_CreateNewBranchBasedOnTag(t *testing.T) {
 	}
 	m.ShowPopUp.Store(true)
 	m.IsTyping.Store(true)
+	t.Cleanup(func() { apptest.FinishBackgroundWork(t, m) })
 
 	resModel, _ := handleTypingEnterKeyBindingInteraction(m, tea.KeyPressMsg{})
 

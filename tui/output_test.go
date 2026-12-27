@@ -70,7 +70,12 @@ func TestAMergeEndsWithAGreenOrRedPopUp(t *testing.T) {
 		app.git("checkout", "-q", "main")
 		app.commit("a.txt", "main\n", "main commit")
 	})
-	for branch, want := range map[string]outputPopUp.State{"good": outputPopUp.Succeeded, "bad": outputPopUp.Failed} {
+	// the bad merge comes last: it leaves a conflict behind
+	for _, merge := range []struct {
+		branch string
+		want   outputPopUp.State
+	}{{"good", outputPopUp.Succeeded}, {"bad", outputPopUp.Failed}} {
+		branch, want := merge.branch, merge.want
 		if services.GitMergeService(app.model, []string{branch}) == nil {
 			t.Error("the spinner does not start")
 		}

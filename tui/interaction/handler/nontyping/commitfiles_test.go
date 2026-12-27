@@ -19,6 +19,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/commitlog"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/interaction/handler/keyutil"
+	"github.com/gohyuhan/gitti/tui/internal/apptest"
 	commitLogPopUp "github.com/gohyuhan/gitti/tui/popup/commitlog"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
 	"github.com/gohyuhan/gitti/tui/services"
@@ -105,6 +106,7 @@ func setupTestModel(t *testing.T) (*types.GittiModel, string, string) {
 	m.ShowPopUp.Store(false)
 	m.IsLineEditingState.Store(false)
 	m.IsTyping.Store(false)
+	t.Cleanup(func() { apptest.FinishBackgroundWork(t, m) })
 
 	return m, dir, hash
 }

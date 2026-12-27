@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -20,6 +19,7 @@ import (
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/internal/apptest"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -74,33 +74,10 @@ func newTestApp(t *testing.T, setup ...func(app *testApp)) *testApp {
 	logger := logging.InitGittiLogging(100, app.logChan, 10)
 	app.ops = api.InitGitOperations(filepath.Join(dir, ".git"), dir, app.gitChan, logger)
 	app.GittiAppModel = NewGittiAppModel(app.tuiChan, dir, "repo", app.ops, logger, make(chan string, 100), app.gitChan)
-	t.Cleanup(app.finishBackgroundWork)
+	t.Cleanup(func() { apptest.FinishBackgroundWork(t, app.model) })
 	app.send(tea.WindowSizeMsg{Width: 140, Height: 45})
 	app.refresh()
 	return app
-}
-
-// isWorkingInBackground reports whether a goroutine of the app still runs.
-func (app *testApp) isWorkingInBackground() bool {
-	stacks := make([]byte, 1<<20)
-	all := string(stacks[:runtime.Stack(stacks, true)])
-	return strings.Contains(all, "gitti/tui/services.") || strings.Contains(all, "gitti/api/")
-}
-
-// finishBackgroundWork waits for the goroutines of the app, which read the settings, the language
-// and the repository that the next test replaces.
-func (app *testApp) finishBackgroundWork() {
-	if cancel := app.model.DetailComponentPanelInfoFetchCancelFunc; cancel != nil {
-		cancel()
-	}
-	for deadline := time.Now().Add(20 * time.Second); app.isWorkingInBackground(); time.Sleep(time.Millisecond) {
-		if time.Now().After(deadline) {
-			app.t.Error("the app still works in the background")
-			return
-		}
-	}
-	// shows the race detector that the last fetch has ended
-	app.model.IsDetailComponentPanelInfoFetchProcessing.Load()
 }
 
 func (app *testApp) git(args ...string) string {
@@ -232,7 +209,7 @@ func (app *testApp) settle() {
 			msg = GitUpdateMsg(event)
 		case msg = <-app.tuiChan:
 		case <-time.After(quiet):
-			if app.ops.GitProcessLock.IsLocked() || app.isWorkingInBackground() {
+			if app.ops.GitProcessLock.IsLocked() || apptest.IsWorkingInBackground() {
 				continue
 			}
 			return

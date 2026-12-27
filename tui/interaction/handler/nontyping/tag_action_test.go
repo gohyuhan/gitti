@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gohyuhan/gitti/tui/internal/apptest"
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 
 	"charm.land/bubbles/v2/list"
@@ -90,6 +91,7 @@ func setupTagModel(t *testing.T, tagName string) (*types.GittiModel, string) {
 	}
 	m.ShowPopUp.Store(false)
 	m.IsTyping.Store(false)
+	t.Cleanup(func() { apptest.FinishBackgroundWork(t, m) })
 	return m, tempDir
 }
 

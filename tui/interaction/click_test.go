@@ -14,6 +14,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/commitfiles"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/initialize"
+	"github.com/gohyuhan/gitti/tui/internal/apptest"
 )
 
 func TestClickOnCommitFilesComponentPanel(t *testing.T) {
@@ -31,6 +32,7 @@ func TestClickOnCommitFilesComponentPanel(t *testing.T) {
 	}
 
 	m := initialize.InitGittiModel(tuiUpdateChan, ".", "gitti", gitOps, logger, daemonUpdateChan, gitUpdateChan)
+	t.Cleanup(func() { apptest.FinishBackgroundWork(t, m) })
 
 	// Set up layout dimensions
 	m.WindowLeftPanelWidth = 50
