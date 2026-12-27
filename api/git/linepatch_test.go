@@ -194,6 +194,24 @@ func TestLineActionsOnRandomFiles(t *testing.T) {
 	}
 }
 
+// CRLF files, also with lines whose ending changes.
+func TestLineActionsOnCRLFFiles(t *testing.T) {
+	for _, test := range []lineActionCase{
+		{"a\r\nb\r\n", "a\r\nb\r\nc\r\n"},
+		{"a\r\nb\r\nc\r\n", "a\r\nc\r\n"},
+		{"a\r\n\r\n", "a\r\nb\r\n\r\n"},
+		{"a\nb\n", "a\r\nb\r\n"},
+		{"a\r\nb", "a\r\nb\r\n"},
+		{"a\n \n", "b\n \n"},
+	} {
+		t.Run(fmt.Sprintf("%q to %q", test.oldContent, test.newContent), func(t *testing.T) {
+			r := newTestRepo(t)
+			checkLineActions(t, r, test, func(int) int { return 0 })
+			checkLineActions(t, r, test, func(count int) int { return count - 1 })
+		})
+	}
+}
+
 // New, untracked and deleted files have no content on one side of the diff.
 func TestLineActionsOnFilesMissingOnOneSide(t *testing.T) {
 	const name = "dir/my file é.txt"

@@ -247,8 +247,13 @@ func (gf *GitFiles) GetFilesDiffInfo(ctx context.Context, fileStatus FileStatus,
 		}
 	}
 
-	fileDiffLines := processGeneralGitOpsOutputIntoStringArray(gitOutput)
-	return fileDiffLines
+	// remove only the newline that ends the output: the carriage return of a CRLF file and a last
+	// line that holds only spaces are part of the file
+	diff := strings.TrimSuffix(string(gitOutput), "\n")
+	if diff == "" {
+		return []string{}
+	}
+	return strings.Split(diff, "\n")
 }
 
 // ------------------------------------
