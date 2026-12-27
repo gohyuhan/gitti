@@ -94,6 +94,7 @@ var zH_HANT = LanguageMapping{
 	Push:                                "推送",
 	FileTypeUnSupportedPreview:          "目前選擇的檔案類型不支援預覽",
 	WindowTooSmall:                      "視窗太小",
+	ShowAllPanelsHint:                   "[z] 所有面板",
 	Loading:                             "載入中...",
 	TimeAgoParseError:                   "時間解析錯誤",
 	TimeAgoJustNow:                      "剛剛",
@@ -1096,6 +1097,11 @@ var zhHantGlobalKeyBinding = []KeyBindingMappingFormat{
 	{
 		KeyBindingLine:  "A",
 		TitleOrInfoLine: "修改提交（僅修改最近一次提交）",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "z",
+		TitleOrInfoLine: "只顯示所選面板，再按一次恢復所有面板",
 		LineType:        INFO,
 	},
 	{

@@ -148,6 +148,11 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 	case "right", "l":
 		return handleNonTypingSidewaysNavigation(m, 1)
 
+	case "z":
+		if !m.ShowPopUp.Load() {
+			m.IsZoomed = !m.IsZoomed
+		}
+		return m, nil
 	case "-":
 		if !m.ShowPopUp.Load() {
 			m.WindowLeftPanelRatio = max(settings.MINLEFTPANELWIDTHRATIO, m.WindowLeftPanelRatio-0.01)

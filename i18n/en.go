@@ -94,6 +94,7 @@ var eN = LanguageMapping{
 	Push:                                "Push",
 	FileTypeUnSupportedPreview:          "The current selected file type is not supported for preview",
 	WindowTooSmall:                      "Window too small",
+	ShowAllPanelsHint:                   "[z] all panels",
 	Loading:                             "Loading...",
 	TimeAgoParseError:                   "TIME PARSE ERROR",
 	TimeAgoJustNow:                      "just now",
@@ -1094,6 +1095,11 @@ var enGlobalKeyBinding = []KeyBindingMappingFormat{
 	{
 		KeyBindingLine:  "A",
 		TitleOrInfoLine: "amend commit (modifies the latest commit)",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "z",
+		TitleOrInfoLine: "show only the selected panel, or all panels again",
 		LineType:        INFO,
 	},
 	{

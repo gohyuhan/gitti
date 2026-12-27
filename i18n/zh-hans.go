@@ -94,6 +94,7 @@ var zH_HANS = LanguageMapping{
 	Push:                                "推送",
 	FileTypeUnSupportedPreview:          "当前选择的文件类型不支持预览",
 	WindowTooSmall:                      "窗口太小",
+	ShowAllPanelsHint:                   "[z] 所有面板",
 	Loading:                             "加载中...",
 	TimeAgoParseError:                   "时间解析错误",
 	TimeAgoJustNow:                      "刚刚",
@@ -1096,6 +1097,11 @@ var zhHansGlobalKeyBinding = []KeyBindingMappingFormat{
 	{
 		KeyBindingLine:  "A",
 		TitleOrInfoLine: "修改提交（仅修改最近一次提交）",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "z",
+		TitleOrInfoLine: "只显示所选面板，再按一次恢复所有面板",
 		LineType:        INFO,
 	},
 	{

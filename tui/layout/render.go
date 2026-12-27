@@ -455,6 +455,9 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 		keys = append(pausedOperationKeys, keys...)
 	}
 
+	if m.IsZoomed && !m.ShowPopUp.Load() {
+		keys = append([]string{i18n.LANGUAGEMAPPING.ShowAllPanelsHint}, keys...)
+	}
 	return m.Drawing.Part("keys", types.DrawingInput{Width: width, Contents: [5]string{strings.Join(keys, "\x00")}}, func() string {
 		version := " " + gitticonst.APPVERSION
 		if width < minColumnsWithVersion {

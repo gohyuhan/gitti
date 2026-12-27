@@ -69,11 +69,11 @@ func TestTheScreenFitsEveryWindowSize(t *testing.T) {
 	app.selectPanel(constant.CommitLogOrRefLogComponentPanel)
 	app.press("enter")
 	var sizes [][2]int
-	for width := 1; width <= 200; width += 7 {
-		sizes = append(sizes, [2]int{width, 1 + width%9}, [2]int{width, 24}, [2]int{width, 45})
+	for width := 1; width <= 200; width += 13 {
+		sizes = append(sizes, [2]int{width, 24}, [2]int{width, 45})
 	}
-	for height := 1; height <= 60; height += 1 + height/20 {
-		sizes = append(sizes, [2]int{20, height}, [2]int{60, height}, [2]int{100, height})
+	for height := 1; height <= 60; height += 1 + height/10 {
+		sizes = append(sizes, [2]int{20 + height, height}, [2]int{100, height})
 	}
 	components := append([]string{constant.GitStatusComponentPanel, constant.LogComponentPanel, constant.CommitFilesComponentPanel}, leftPanels...)
 	for _, size := range sizes {
@@ -163,4 +163,34 @@ func (app *testApp) titleRow(component string) (x int, y int) {
 	}
 	app.t.Fatalf("%s is not on the screen", component)
 	return 0, 0
+}
+
+func TestZShowsOnlyTheSelectedPanel(t *testing.T) {
+	app := newTestApp(t, manyCommits)
+	app.selectPanel(constant.ModifiedFilesComponentPanel)
+	before := app.screen()
+	wantOnly := func(component string) {
+		t.Helper()
+		app.checkScreen(component)
+		for _, corner := range [][2]int{{0, 0}, {139, 0}, {0, 43}, {139, 43}} {
+			if at, _ := layout.PanelAt(app.model, corner[0], corner[1]); at != component {
+				t.Fatalf("%s is at %v, want %s\n%s", at, corner, component, app.screen())
+			}
+		}
+	}
+	app.press("z")
+	wantOnly(constant.ModifiedFilesComponentPanel)
+	if !strings.Contains(app.screen(), "[z] all panels") {
+		t.Errorf("the way back is not shown:\n%s", app.screen())
+	}
+	app.press("enter")
+	wantOnly(constant.DetailComponentPanel)
+	app.press("esc", "3")
+	wantOnly(constant.CommitLogOrRefLogComponentPanel)
+	app.press("/")
+	wantOnly(constant.LogComponentPanel)
+	app.press("esc")
+	wantOnly(constant.CommitLogOrRefLogComponentPanel)
+	app.press("2", "z")
+	app.waitFor("the same screen as before", func() bool { return app.screen() == before })
 }

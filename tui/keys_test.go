@@ -20,7 +20,7 @@ func TestPanelKeysAreIgnoredInAPopUp(t *testing.T) {
 	app.wantPopUp(constant.GitDiscardConfirmPromptPopUp)
 
 	popUp, screen, status := app.model.PopUpModel, app.screen(), app.git("status", "--porcelain")
-	for _, key := range []string{"?", "s", "S", "t", "L", "c", "A", "b", "p", "P", "q", "+", "1", "F", "ctrl+a", "ctrl+k", "ctrl+f"} {
+	for _, key := range []string{"?", "s", "S", "t", "L", "c", "A", "b", "p", "P", "q", "+", "z", "1", "F", "ctrl+a", "ctrl+k", "ctrl+f"} {
 		app.press(key)
 		app.wantPopUp(constant.GitDiscardConfirmPromptPopUp)
 		if app.model.PopUpModel != popUp || app.screen() != screen || app.git("status", "--porcelain") != status {

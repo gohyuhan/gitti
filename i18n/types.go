@@ -121,6 +121,7 @@ type LanguageMapping struct {
 	Push                        string
 	FileTypeUnSupportedPreview  string
 	WindowTooSmall              string
+	ShowAllPanelsHint           string
 	Loading                     string
 	TimeAgoParseError           string
 	TimeAgoJustNow              string

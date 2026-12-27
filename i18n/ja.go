@@ -94,6 +94,7 @@ var jA = LanguageMapping{
 	Push:                                "プッシュ",
 	FileTypeUnSupportedPreview:          "現在選択されているファイル形式はプレビューに対応していません",
 	WindowTooSmall:                      "ウィンドウが小さすぎます",
+	ShowAllPanelsHint:                   "[z] 全パネル",
 	Loading:                             "読み込み中...",
 	TimeAgoParseError:                   "時刻解析エラー",
 	TimeAgoJustNow:                      "たった今",
@@ -1097,6 +1098,11 @@ var jaGlobalKeyBinding = []KeyBindingMappingFormat{
 	{
 		KeyBindingLine:  "A",
 		TitleOrInfoLine: "コミットを修正（最新のコミットを更新）",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "z",
+		TitleOrInfoLine: "選択中のパネルだけを表示、もう一度で全パネルに戻る",
 		LineType:        INFO,
 	},
 	{
