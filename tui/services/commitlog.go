@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/gohyuhan/gitti/api/git"
+	"github.com/gohyuhan/gitti/tui/component/commitfiles"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -65,6 +66,45 @@ func GitRevertCommitService(m *types.GittiModel, commitHash string, parentOrder 
 	runGitOperation(m, func() error {
 		return m.GitOperations.GitCommitLog.GitRevertCommit(commitHash, parentOrder)
 	})
+}
+
+// ------------------------------------
+//
+//	Show an empty commit files panel for the commit and read its files in the background
+//
+// ------------------------------------
+func ShowCommitFilesService(m *types.GittiModel, commitHash string) {
+	m.CommitFilesCommitHash = commitHash
+	m.CommitFilesCache = nil
+	m.ListNavigationIndexPosition.CommitFilesComponent = 0
+	commitfiles.InitCommitFilesList(m)
+
+	commitLog := m.GitOperations.GitCommitLog
+	go func() {
+		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
+			Event: constant.COMMIT_FILES_READ_EVENT,
+			Data: types.CommitFilesReadEventDataStructure{
+				CommitHash: commitHash,
+				Files:      commitfiles.ReadCommitFiles(context.Background(), commitLog, commitHash),
+			},
+		}
+	}()
+}
+
+// ------------------------------------
+//
+//	Fill the commit files panel, unless it was closed or shows another commit by now
+//
+// ------------------------------------
+func UpdateCommitFiles(m *types.GittiModel, read types.CommitFilesReadEventDataStructure) {
+	if m.CommitFilesCommitHash != read.CommitHash {
+		return
+	}
+	m.CommitFilesCache = read.Files
+	commitfiles.InitCommitFilesList(m)
+	if m.CurrentSelectedComponent == constant.CommitFilesComponentPanel || m.DetailPanelParentComponent == constant.CommitFilesComponentPanel {
+		FetchDetailComponentPanelInfoService(m, true)
+	}
 }
 
 // ------------------------------------

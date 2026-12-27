@@ -122,3 +122,8 @@ type WorktreeNewWorktreeResultEventDataStructure struct {
 	Result  []string
 	Success bool
 }
+
+type CommitFilesReadEventDataStructure struct {
+	CommitHash string
+	Files      []list.Item
+}

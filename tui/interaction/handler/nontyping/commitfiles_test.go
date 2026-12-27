@@ -100,6 +100,7 @@ func setupTestModel(t *testing.T) (*types.GittiModel, string, string) {
 		WindowLeftPanelWidth:                     60,
 		CommitLogComponentPanelHeight:            20,
 		PanelFilterQuery:                         make(map[string]string),
+		TuiUpdateChannel:                         make(chan interface{}, 100),
 	}
 	m.ShowPopUp.Store(false)
 	m.IsLineEditingState.Store(false)
@@ -116,6 +117,8 @@ func TestCommitFilesDrillDownEnterAndEsc(t *testing.T) {
 	if m.CurrentSelectedComponent != constant.CommitFilesComponentPanel {
 		t.Fatalf("expected CurrentSelectedComponent to be CommitFilesComponentPanel, got %s", m.CurrentSelectedComponent)
 	}
+	read := (<-m.TuiUpdateChannel).(types.GittiTuiUpdateMsg)
+	services.UpdateCommitFiles(m, read.Data.(types.CommitFilesReadEventDataStructure))
 
 	// 2. Press Enter on commit file item -> should focus DetailComponentPanel with parent CommitFilesComponentPanel
 	m, _ = handleNonTypingEnterKeyBindingInteraction(m)

@@ -2,6 +2,7 @@ package nontyping
 
 import (
 	tea "charm.land/bubbletea/v2"
+	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/component/commitlog"
 	"github.com/gohyuhan/gitti/tui/constant"
 	commitLogPopUp "github.com/gohyuhan/gitti/tui/popup/commitlog"
@@ -27,25 +28,19 @@ func handleNonTypingCtrlrKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				selectedCommitLog := m.CurrentRepoCommitLogInfoList.SelectedItem()
 				if selectedCommitLog != nil {
 					parsedCommitLog := selectedCommitLog.(commitlog.GitCommitLogItem)
-					commitHashParentInfos := services.GetCommitHashParentInfoService(m, parsedCommitLog.Hash)
-					if commitHashParentInfos != nil {
-						if len(commitHashParentInfos) > 1 {
-							commitLogPopUp.InitGitRevertParentOptionSelectionPopUpModel(m, parsedCommitLog.Hash, commitHashParentInfos)
-							m.ShowPopUp.Store(true)
-							m.IsTyping.Store(false)
-							m.PopUpType = constant.GitRevertParentOptionSelectionPopUp
-						} else {
-							commitLogPopUp.InitGitRevertConfirmationPopUpModel(m, parsedCommitLog.Hash, 0)
-							m.ShowPopUp.Store(true)
-							m.IsTyping.Store(false)
-							m.PopUpType = constant.GitRevertConfirmationPopUp
-						}
+					var commitHashParentInfos []git.CommitHashParentInfo
+					if len(parsedCommitLog.Parents) > 1 {
+						commitHashParentInfos = services.GetCommitHashParentInfoService(m, parsedCommitLog.Hash)
+					}
+					if len(commitHashParentInfos) > 1 {
+						commitLogPopUp.InitGitRevertParentOptionSelectionPopUpModel(m, parsedCommitLog.Hash, commitHashParentInfos)
+						m.PopUpType = constant.GitRevertParentOptionSelectionPopUp
 					} else {
 						commitLogPopUp.InitGitRevertConfirmationPopUpModel(m, parsedCommitLog.Hash, 0)
-						m.ShowPopUp.Store(true)
-						m.IsTyping.Store(false)
 						m.PopUpType = constant.GitRevertConfirmationPopUp
 					}
+					m.ShowPopUp.Store(true)
+					m.IsTyping.Store(false)
 				}
 			}
 		}

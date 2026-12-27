@@ -130,7 +130,8 @@ func TestInitCommitFilesList(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	LoadCommitFiles(ctx, m, hash)
+	m.CommitFilesCommitHash = hash
+	m.CommitFilesCache = ReadCommitFiles(ctx, m.GitOperations.GitCommitLog, hash)
 	hasFiles := InitCommitFilesList(m)
 	if !hasFiles {
 		t.Fatalf("expected InitCommitFilesList to return true")

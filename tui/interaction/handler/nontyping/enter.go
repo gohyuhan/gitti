@@ -11,7 +11,6 @@ import (
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/component/branch"
-	"github.com/gohyuhan/gitti/tui/component/commitfiles"
 	"github.com/gohyuhan/gitti/tui/component/commitlog"
 	"github.com/gohyuhan/gitti/tui/component/files"
 	"github.com/gohyuhan/gitti/tui/component/remote"
@@ -68,10 +67,7 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 					commitItem, ok := selectedItem.(commitlog.GitCommitLogItem)
 					if ok {
 						m.CurrentSelectedComponent = constant.CommitFilesComponentPanel
-						commitfiles.LoadCommitFiles(context.Background(), m, commitItem.Hash)
-						m.ListNavigationIndexPosition.CommitFilesComponent = 0
-						commitfiles.InitCommitFilesList(m)
-						services.FetchDetailComponentPanelInfoService(m, true)
+						services.ShowCommitFilesService(m, commitItem.Hash)
 						return m, nil
 					}
 				}

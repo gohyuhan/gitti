@@ -13,6 +13,7 @@ import (
 	stashPopUp "github.com/gohyuhan/gitti/tui/popup/stash"
 	tagPopUp "github.com/gohyuhan/gitti/tui/popup/tag"
 	worktreePopUp "github.com/gohyuhan/gitti/tui/popup/worktree"
+	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -36,6 +37,8 @@ func GittiTuiUpdateEventHelper(m *types.GittiModel, msg types.GittiTuiUpdateMsg)
 		layout.UpdateDetailComponentViewportLayout(m)
 	case constant.DETAIL_COMPONENT_PANEL_LAYOUT_STATE_REINIT_EVENT:
 		layout.DetailComponentReinit(m)
+	case constant.COMMIT_FILES_READ_EVENT:
+		services.UpdateCommitFiles(m, updateMsg.Data.(types.CommitFilesReadEventDataStructure))
 	case constant.COMMITS_ONLY_ON_BRANCH_COUNTED_EVENT:
 		counted := updateMsg.Data.(types.CommitsOnlyOnBranchEventDataStructure)
 		popUp, ok := m.PopUpModel.(*branchPopUp.GitDeleteBranchConfirmPromptPopUpModel)

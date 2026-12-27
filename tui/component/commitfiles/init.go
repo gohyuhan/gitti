@@ -6,6 +6,7 @@ import (
 
 	"charm.land/bubbles/v2/list"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
@@ -15,22 +16,21 @@ import (
 
 // ------------------------------------
 //
-//	Load touched files for a commit into memory
+//	Read the files that a commit touched, as list items
 //
 // ------------------------------------
-func LoadCommitFiles(ctx context.Context, m *types.GittiModel, commitHash string) {
-	m.CommitFilesCommitHash = commitHash
-	touchedFiles := m.GitOperations.GitCommitLog.GetCommitTouchedFiles(ctx, commitHash)
-	m.CommitFilesCache = make([]list.Item, 0, len(touchedFiles))
-
+func ReadCommitFiles(ctx context.Context, commitLog *git.GitCommitLog, commitHash string) []list.Item {
+	touchedFiles := commitLog.GetCommitTouchedFiles(ctx, commitHash)
+	items := make([]list.Item, 0, len(touchedFiles))
 	for _, file := range touchedFiles {
-		m.CommitFilesCache = append(m.CommitFilesCache, GitCommitFileItem{
+		items = append(items, GitCommitFileItem{
 			CommitHash:   commitHash,
 			Status:       file.Status,
 			FilePathname: file.FilePathname,
 			OldPathname:  file.OldPathname,
 		})
 	}
+	return items
 }
 
 // ------------------------------------
