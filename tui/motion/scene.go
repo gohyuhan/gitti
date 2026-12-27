@@ -43,6 +43,11 @@ func (c rgb) mix(other rgb, t float64) rgb {
 	return rgb{c.r + (other.r-c.r)*t, c.g + (other.g-c.g)*t, c.b + (other.b-c.b)*t}
 }
 
+func (c rgb) isBright() bool { return 0.3*c.r+0.6*c.g+0.1*c.b > 128 }
+
+// deeper returns a color that is easier to see on a bright background.
+func (c rgb) deeper() rgb { return rgb{c.r * c.r / 255, c.g * c.g / 255, c.b * c.b / 255} }
+
 // palette has colors in the order in which an animation goes through them.
 type palette []rgb
 
@@ -161,6 +166,13 @@ func (s *scene) glyph(column int, row int, glyph string, c rgb, strength float64
 //
 // ------------------------------------
 func (s *scene) showOn(canvas *lipgloss.Canvas, left int, m *types.GittiModel) {
+	if background(m).isBright() {
+		for _, lights := range [][]light{s.pixels, s.glyphLights} {
+			for i := range lights {
+				lights[i].rgb = lights[i].deeper()
+			}
+		}
+	}
 	for i := range len(s.pixels) / 2 {
 		column, row := i%s.columns, i/s.columns
 		upper, lower := s.pixels[2*row*s.columns+column], s.pixels[(2*row+1)*s.columns+column]

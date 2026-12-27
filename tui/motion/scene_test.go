@@ -104,3 +104,20 @@ func TestTextShinesThrough(t *testing.T) {
 		}
 	}
 }
+
+func TestColorsAreDeeperOnABrightBackground(t *testing.T) {
+	m := &types.GittiModel{Width: 1, Height: 1}
+	show := func(background string) rgb {
+		m.Motion.Background = lipgloss.Color(background)
+		canvas, s := lipgloss.NewCanvas(1, 1), newScene(1, 1)
+		s.disc(0.5, 1, 9, ice[2], 1)
+		s.showOn(canvas, 0, m)
+		return rgbOf(canvas.CellAt(0, 0).Style.Fg, rgb{})
+	}
+	if got := show("#1e1e2e"); got != ice[2] {
+		t.Errorf("on a dark background: %v, want %v", got, ice[2])
+	}
+	if got := show("#eff1f5"); got.r >= ice[2].r || got.g >= ice[2].g {
+		t.Errorf("on a bright background: %v is not deeper than %v", got, ice[2])
+	}
+}
