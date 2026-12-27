@@ -467,14 +467,12 @@ func (gf *GitFiles) GitResolveConflict(filePathName string, resolveType string) 
 			gitArgs = []string{"checkout", "-m", "--", literalPathspec(filePathName)}
 		case CONFLICTACCEPTOURSCHANGES:
 			gitArgs = []string{"checkout", "--ours", "--", literalPathspec(filePathName)}
-			// "D" in the index column means our side deleted the file (DU, DD): accepting ours is removing it
-			if file.IndexState == "D" {
+			if !gf.hasConflictStage(filePathName, "2") {
 				gitArgs = []string{"rm", "--quiet", "--", literalPathspec(filePathName)}
 			}
 		case CONFLICTACCEPTTHEIRSCHANGES:
 			gitArgs = []string{"checkout", "--theirs", "--", literalPathspec(filePathName)}
-			// "D" in the worktree column means their side deleted the file (UD, DD): accepting theirs is removing it
-			if file.WorkTree == "D" {
+			if !gf.hasConflictStage(filePathName, "3") {
 				gitArgs = []string{"rm", "--quiet", "--", literalPathspec(filePathName)}
 			}
 		default:
@@ -487,4 +485,26 @@ func (gf *GitFiles) GitResolveConflict(filePathName string, resolveType string) 
 			gf.logging.RegisterNewLog(logging.RESOLVE_CONFLICT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.RESOLVE_CONFLICT_OPS, err.Error()), true)
 		}
 	}
+}
+
+// ------------------------------------
+//
+//	Report whether the index holds the given version of a conflicted file: stage 2 is ours, stage 3
+//	is theirs. A side without a version has deleted, moved or never had the file, so accepting
+//	that side removes the file.
+//
+// ------------------------------------
+func (gf *GitFiles) hasConflictStage(filePathName string, stage string) bool {
+	output, err := executor.GittiCmdExecutor.RunGitCmd([]string{"ls-files", "--unmerged", "-z", "--", literalPathspec(filePathName)}, false).Output()
+	if err != nil {
+		return true
+	}
+	// each entry is "<mode> <hash> <stage>\t<path>"
+	for entry := range strings.SplitSeq(string(output), "\x00") {
+		info, _, _ := strings.Cut(entry, "\t")
+		if strings.HasSuffix(info, " "+stage) {
+			return true
+		}
+	}
+	return false
 }
