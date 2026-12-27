@@ -1,7 +1,10 @@
 package settings
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -86,38 +89,35 @@ func getConfigPath() (string, error) {
 
 // ------------------------------------
 //
-//	Initialize or read the configuration from file, with schema validation
+//	Initialize or read the configuration from file, with schema validation.
+//	A file that cannot be read or parsed is left untouched and returned as an error.
 //
 // ------------------------------------
-func InitOrReadConfig() {
+func InitOrReadConfig() error {
 	// a copy, so updating a setting never changes the defaults
 	defaultSettings := GittiDefaultConfigSettings
 	GITTICONFIGSETTINGS = &defaultSettings
 
 	cfgPath, err := getConfigPath()
 	if err != nil {
-		return
-	}
-
-	// If config doesn't exist, create a default one
-	if _, err := os.Stat(cfgPath); os.IsNotExist(err) {
-		writeDefaultConfig(cfgPath)
-		return
+		return nil
 	}
 
 	data, err := os.ReadFile(cfgPath)
-	if err != nil {
+	if err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("cannot read the settings file %s: %w", cfgPath, err)
+	}
+	// a missing or empty file holds no setting that could be lost
+	if len(bytes.TrimSpace(data)) == 0 {
 		writeDefaultConfig(cfgPath)
-		return
+		return nil
 	}
 
 	// start from the defaults, so a field missing from the file keeps its default and a field
 	// set to false stays false
 	cfg := GittiDefaultConfigSettings
 	if err := json.Unmarshal(data, &cfg); err != nil {
-		// Bad JSON → reset
-		writeDefaultConfig(cfgPath)
-		return
+		return fmt.Errorf("cannot read the settings file %s (line %d): %w\nFix that line, or delete the file to start with the default settings", cfgPath, jsonErrorLine(data, err), err)
 	}
 
 	// Validate and fix missing or invalid fields
@@ -150,6 +150,24 @@ func InitOrReadConfig() {
 	}
 
 	GITTICONFIGSETTINGS = &cfg
+	return nil
+}
+
+// ------------------------------------
+//
+//	Return the line of data (starting at 1) a JSON decoding error points at
+//
+// ------------------------------------
+func jsonErrorLine(data []byte, err error) int {
+	offset := int64(0)
+	var syntaxErr *json.SyntaxError
+	var typeErr *json.UnmarshalTypeError
+	if errors.As(err, &syntaxErr) {
+		offset = syntaxErr.Offset
+	} else if errors.As(err, &typeErr) {
+		offset = typeErr.Offset
+	}
+	return 1 + bytes.Count(data[:min(int(offset), len(data))], []byte("\n"))
 }
 
 // ------------------------------------
@@ -207,19 +225,35 @@ func writeDefaultConfig(cfgPath string) {
 
 // ------------------------------------
 //
-//	Persist the given config settings to disk as JSON
+//	Persist the given config settings to disk as JSON. The file is replaced in one step, so a
+//	crash while saving never leaves a half-written file.
 //
 // ------------------------------------
 func saveConfig(cfgPath string, cfg GittiConfigSettings) {
-	file, err := os.Create(cfgPath)
+	// write through a symlink (e.g. into a dotfiles folder) instead of replacing it
+	if target, err := filepath.EvalSymlinks(cfgPath); err == nil {
+		cfgPath = target
+	}
+	mode := os.FileMode(0o644)
+	if info, err := os.Stat(cfgPath); err == nil {
+		mode = info.Mode().Perm()
+	}
+
+	data, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		return
 	}
-	defer file.Close()
-
-	enc := json.NewEncoder(file)
-	enc.SetIndent("", "  ")
-	_ = enc.Encode(cfg)
+	tempFile, err := os.CreateTemp(filepath.Dir(cfgPath), ".config-*.json")
+	if err != nil {
+		return
+	}
+	defer os.Remove(tempFile.Name())
+	_, writeErr := tempFile.Write(append(data, '\n'))
+	closeErr := tempFile.Close()
+	if writeErr != nil || closeErr != nil || os.Chmod(tempFile.Name(), mode) != nil {
+		return
+	}
+	_ = os.Rename(tempFile.Name(), cfgPath)
 }
 
 // ------------------------------------

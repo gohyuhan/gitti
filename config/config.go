@@ -214,11 +214,15 @@ func InitGitAndAPI(repoPath string, updateChannel chan string, gittiLogging *log
 
 // ------------------------------------
 //
-//	Load settings from config file and initialize language mapping
+//	Load settings from config file and initialize language mapping.
+//	Exits with the reason when the settings file cannot be read.
 //
 // ------------------------------------
 func InitGlobalSettingAndLanguage() {
-	settings.InitOrReadConfig()
+	if err := settings.InitOrReadConfig(); err != nil {
+		fmt.Fprintf(os.Stderr, "gitti: %v\n", err)
+		os.Exit(1)
+	}
 	i18n.InitGittiLanguageMapping(settings.GITTICONFIGSETTINGS.LanguageCode)
 }
 
