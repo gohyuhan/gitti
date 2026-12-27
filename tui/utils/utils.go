@@ -15,6 +15,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/tui/constant"
@@ -70,6 +71,28 @@ func TruncateString(s string, maxWidth int) string {
 	}
 
 	return string(result)
+}
+
+// ------------------------------------
+//
+//	Cut s from the left to maxWidth, for paths, where the end tells them apart
+//
+// ------------------------------------
+func TruncateStringLeft(s string, maxWidth int) string {
+	width := ansi.StringWidth(s)
+	if width <= maxWidth {
+		return s
+	}
+	if maxWidth < 1 {
+		return ""
+	}
+	// a wide character at the cut stays whole, so one more column can be needed
+	for cut := width - maxWidth + 1; cut < width; cut++ {
+		if truncated := ansi.TruncateLeft(s, cut, "…"); ansi.StringWidth(truncated) <= maxWidth {
+			return truncated
+		}
+	}
+	return "…"
 }
 
 // ------------------------------------
