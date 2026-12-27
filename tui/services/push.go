@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -18,7 +19,12 @@ import (
 // ------------------------------------
 func GitRemotePushService(m *types.GittiModel, target git.PushTarget, pushType string) tea.Cmd {
 	checkoutBranch := m.CheckOutBranch
+	animation := settings.AnimationForcePush
+	if pushType == git.PUSH {
+		animation = settings.AnimationPush
+	}
 	return showGitOperation(m, &outputPopUp.PopUp{
+		Animation:  animation,
 		Title:      i18n.LANGUAGEMAPPING.GitRemotePushPopUpTitle,
 		Waiting:    i18n.LANGUAGEMAPPING.GitRemotePushPopUpProcessing,
 		CanCancel:  true,

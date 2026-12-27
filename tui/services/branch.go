@@ -10,6 +10,7 @@ import (
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 
 	"github.com/gohyuhan/gitti/api/git"
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -25,8 +26,9 @@ func GitSwitchBranchService(m *types.GittiModel, branchName string, switchType s
 		switchBranch, waiting = m.GitOperations.GitBranch.GitSwitchBranchWithChanges, i18n.LANGUAGEMAPPING.SwitchBranchPopUpSwitchWithChangesProcessing
 	}
 	return showGitOperation(m, &outputPopUp.PopUp{
-		Title:   fmt.Sprintf(i18n.LANGUAGEMAPPING.SwitchBranchSwitchingToPopUpTitle, branchName),
-		Waiting: waiting,
+		Animation: settings.AnimationSwitchBranch,
+		Title:     fmt.Sprintf(i18n.LANGUAGEMAPPING.SwitchBranchSwitchingToPopUpTitle, branchName),
+		Waiting:   waiting,
 	}, func(context.Context) ([]string, bool) { return switchBranch(branchName, isTag) })
 }
 
@@ -36,7 +38,7 @@ func GitSwitchBranchService(m *types.GittiModel, branchName string, switchType s
 //
 // ------------------------------------
 func GitCreateNewBranchService(m *types.GittiModel, validBranchName string) {
-	runGitOperation(m, func() error {
+	runAnimatedGitOperation(m, settings.AnimationCreate, func() error {
 		if utf8.RuneCountInString(validBranchName) < 1 {
 			return nil
 		}
@@ -50,7 +52,7 @@ func GitCreateNewBranchService(m *types.GittiModel, validBranchName string) {
 //
 // ------------------------------------
 func GitCreateNewBranchAndSwitchService(m *types.GittiModel, validBranchName string) {
-	runGitOperation(m, func() error {
+	runAnimatedGitOperation(m, settings.AnimationCreate, func() error {
 		return m.GitOperations.GitBranch.GitCreateNewBranchAndSwitch(validBranchName)
 	})
 }
@@ -62,8 +64,9 @@ func GitCreateNewBranchAndSwitchService(m *types.GittiModel, validBranchName str
 // ------------------------------------
 func GitDeleteBranchService(m *types.GittiModel, branchName string) tea.Cmd {
 	return showGitOperation(m, &outputPopUp.PopUp{
-		Title:   i18n.LANGUAGEMAPPING.GitDeleteBranchTitle,
-		Waiting: i18n.LANGUAGEMAPPING.DeletingBranch,
+		Animation: settings.AnimationDelete,
+		Title:     i18n.LANGUAGEMAPPING.GitDeleteBranchTitle,
+		Waiting:   i18n.LANGUAGEMAPPING.DeletingBranch,
 	}, func(context.Context) ([]string, bool) { return m.GitOperations.GitBranch.DeleteLocalBranch(branchName) })
 }
 
@@ -74,8 +77,9 @@ func GitDeleteBranchService(m *types.GittiModel, branchName string) tea.Cmd {
 // ------------------------------------
 func CreateNewBranchBasedOnRemoteService(m *types.GittiModel, remoteName string, branchName string) tea.Cmd {
 	return showGitOperation(m, &outputPopUp.PopUp{
-		Title:   i18n.LANGUAGEMAPPING.CreatingNewBranchBasedOnRemoteTitle,
-		Waiting: i18n.LANGUAGEMAPPING.CreatingNewBranchBasedOnRemoteProcessing,
+		Animation: settings.AnimationCreate,
+		Title:     i18n.LANGUAGEMAPPING.CreatingNewBranchBasedOnRemoteTitle,
+		Waiting:   i18n.LANGUAGEMAPPING.CreatingNewBranchBasedOnRemoteProcessing,
 	}, func(context.Context) ([]string, bool) {
 		return m.GitOperations.GitBranch.GitCreateNewBranchBasedOnRemote(remoteName, branchName)
 	})
@@ -87,7 +91,7 @@ func CreateNewBranchBasedOnRemoteService(m *types.GittiModel, remoteName string,
 //
 // ------------------------------------
 func GitCreateNewBranchBasedOnCommitHashService(m *types.GittiModel, validBranchName string, commitHash string) {
-	runGitOperation(m, func() error {
+	runAnimatedGitOperation(m, settings.AnimationCreate, func() error {
 		if utf8.RuneCountInString(validBranchName) < 1 || utf8.RuneCountInString(commitHash) < 1 {
 			return nil
 		}
@@ -101,7 +105,7 @@ func GitCreateNewBranchBasedOnCommitHashService(m *types.GittiModel, validBranch
 //
 // ------------------------------------
 func GitCreateNewBranchBasedOnTagAndSwitchService(m *types.GittiModel, validBranchName string, tagName string) {
-	runGitOperation(m, func() error {
+	runAnimatedGitOperation(m, settings.AnimationCreate, func() error {
 		if utf8.RuneCountInString(validBranchName) < 1 || utf8.RuneCountInString(tagName) < 1 {
 			return nil
 		}
@@ -116,6 +120,7 @@ func GitCreateNewBranchBasedOnTagAndSwitchService(m *types.GittiModel, validBran
 // ------------------------------------
 func GitMergeService(m *types.GittiModel, branchesName []string) tea.Cmd {
 	return showGitOperation(m, &outputPopUp.PopUp{
+		Animation: settings.AnimationMerge,
 		Title:     i18n.LANGUAGEMAPPING.GitMergeOutputTitle,
 		Waiting:   i18n.LANGUAGEMAPPING.BranchMerging,
 		Height:    16,

@@ -103,6 +103,7 @@ const (
 	COMMITS_ONLY_ON_BRANCH_COUNTED_EVENT                     = "COMMITS_ONLY_ON_BRANCH_COUNTED_EVENT"
 	GIT_OPERATION_RESULT_EVENT                               = "GIT_OPERATION_RESULT_EVENT"
 	GIT_OPERATION_FAILED_EVENT                               = "GIT_OPERATION_FAILED_EVENT"
+	ANIMATION_EVENT                                          = "ANIMATION_EVENT"
 	GIT_ADD_REMOTE_RESULT_EVENT                              = "GIT_ADD_REMOTE_RESULT_EVENT"
 	GIT_COMMIT_RESULT_EVENT                                  = "GIT_COMMIT_RESULT_EVENT"
 	GIT_AMEND_COMMIT_RESULT_EVENT                            = "GIT_AMEND_COMMIT_RESULT_EVENT"

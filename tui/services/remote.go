@@ -1,6 +1,7 @@
 package services
 
 import (
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -10,7 +11,7 @@ import (
 //
 // ------------------------------------
 func GitRemoveRemoteService(m *types.GittiModel, remoteName string) {
-	runGitOperation(m, func() error {
+	runAnimatedGitOperation(m, settings.AnimationDelete, func() error {
 		return m.GitOperations.GitRemote.GitRemoveRemote(remoteName)
 	})
 }

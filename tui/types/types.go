@@ -177,6 +177,13 @@ type Place struct {
 	X, Y, Width, Height int
 }
 
+// Point is a cell of the screen
+type Point struct{ X, Y int }
+
+func (p Place) Center() Point {
+	return Point{X: p.X + p.Width/2, Y: p.Y + p.Height/2}
+}
+
 func (p Place) Contains(x int, y int) bool {
 	return x >= p.X && x < p.X+p.Width && y >= p.Y && y < p.Y+p.Height
 }

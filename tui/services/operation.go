@@ -4,7 +4,9 @@ import (
 	"errors"
 
 	"github.com/gohyuhan/gitti/api/git"
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/layout"
 	"github.com/gohyuhan/gitti/tui/motion"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -37,6 +39,29 @@ func runGitOperationFromInput(m *types.GittiModel, popUp types.PopUp, operation 
 			}
 		}
 	}()
+}
+
+// ------------------------------------
+//
+//	Like runGitOperation, and play an animation when the operation succeeded
+//
+// ------------------------------------
+func runAnimatedGitOperation(m *types.GittiModel, animation string, operation func() error) {
+	runGitOperation(m, animatedAfter(m, animation, operation))
+}
+
+func animatedAfter(m *types.GittiModel, animation string, operation func() error) func() error {
+	played := types.Effect{Animation: animation}
+	if animation == settings.AnimationDelete {
+		played.Origin = layout.SelectedRowCenter(m) // the row is gone when the operation ends
+	}
+	return func() error {
+		err := operation()
+		if err == nil {
+			m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{Event: constant.ANIMATION_EVENT, Data: played}
+		}
+		return err
+	}
 }
 
 // ------------------------------------

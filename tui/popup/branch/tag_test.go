@@ -67,8 +67,9 @@ func TestTypingEnter_CreateNewBranchBasedOnTag(t *testing.T) {
 	}
 
 	m := &types.GittiModel{
-		PopUp:         popUpModel,
-		GitOperations: gitOps,
+		PopUp:            popUpModel,
+		GitOperations:    gitOps,
+		TuiUpdateChannel: make(chan interface{}, 10),
 	}
 	t.Cleanup(func() { apptest.FinishBackgroundWork(t, m) })
 

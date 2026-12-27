@@ -8,6 +8,7 @@ import (
 	"github.com/gohyuhan/gitti/i18n"
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -18,9 +19,9 @@ import (
 //
 // ------------------------------------
 func CreateNewTagService(m *types.GittiModel, tagInput types.PopUp, commitHash string, tagName string, tagMessage string) {
-	runGitOperationFromInput(m, tagInput, func() error {
+	runGitOperationFromInput(m, tagInput, animatedAfter(m, settings.AnimationCreate, func() error {
 		return m.GitOperations.GitTag.CreateNewTag(commitHash, tagName, tagMessage)
-	})
+	}))
 }
 
 // ------------------------------------
@@ -30,6 +31,7 @@ func CreateNewTagService(m *types.GittiModel, tagInput types.PopUp, commitHash s
 // ------------------------------------
 func DeleteTagService(m *types.GittiModel, remoteName string, tagName string, deleteType string) tea.Cmd {
 	return showGitOperation(m, &outputPopUp.PopUp{
+		Animation: settings.AnimationDelete,
 		Title:     fmt.Sprintf(i18n.LANGUAGEMAPPING.DeleteTagOutputPopUpTitle, tagName),
 		Waiting:   i18n.LANGUAGEMAPPING.DeleteTagDeleting,
 		CanCancel: true,
@@ -45,6 +47,7 @@ func DeleteTagService(m *types.GittiModel, remoteName string, tagName string, de
 // ------------------------------------
 func GitPushTagService(m *types.GittiModel, originName string, tagName string, pushType string) tea.Cmd {
 	return showGitOperation(m, &outputPopUp.PopUp{
+		Animation:  settings.AnimationPush,
 		Title:      i18n.LANGUAGEMAPPING.PushTagOutputPopUpTitle,
 		Waiting:    i18n.LANGUAGEMAPPING.PushTagPushing,
 		CanCancel:  true,
@@ -61,6 +64,7 @@ func GitPushTagService(m *types.GittiModel, originName string, tagName string, p
 // ------------------------------------
 func GitFetchTagService(m *types.GittiModel, originName string, fetchType string) tea.Cmd {
 	return showGitOperation(m, &outputPopUp.PopUp{
+		Animation:  settings.AnimationPull,
 		Title:      i18n.LANGUAGEMAPPING.FetchTagOutputPopUpTitle,
 		Waiting:    i18n.LANGUAGEMAPPING.FetchTagFetching,
 		CanCancel:  true,

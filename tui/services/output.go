@@ -23,6 +23,12 @@ func showGitOperation(m *types.GittiModel, popUp *outputPopUp.PopUp, operation f
 			Event: constant.GIT_OPERATION_RESULT_EVENT,
 			Data:  outputPopUp.Result{PopUp: popUp, Lines: lines, Success: success},
 		}
+		if success && popUp.Animation != "" {
+			m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
+				Event: constant.ANIMATION_EVENT,
+				Data:  types.Effect{Animation: popUp.Animation},
+			}
+		}
 	}()
 	return startSpinner
 }

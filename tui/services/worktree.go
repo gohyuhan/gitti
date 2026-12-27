@@ -12,6 +12,7 @@ import (
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/logging"
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/initialize"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -23,6 +24,7 @@ import (
 // ------------------------------------
 func AddNewWorktreeService(m *types.GittiModel, newWorktreeName string, worktreeBranchName string) tea.Cmd {
 	return showGitOperation(m, &outputPopUp.PopUp{
+		Animation: settings.AnimationCreate,
 		Title:     i18n.LANGUAGEMAPPING.NewWorktreeTitle,
 		Waiting:   i18n.LANGUAGEMAPPING.AddingNewWorktree,
 		CanCancel: true,
@@ -48,7 +50,7 @@ func PruneWorktreesService(m *types.GittiModel) {
 //
 // ------------------------------------
 func RemoveWorktreeService(m *types.GittiModel, worktreePath string) {
-	runGitOperation(m, func() error {
+	runAnimatedGitOperation(m, settings.AnimationDelete, func() error {
 		return m.GitOperations.GitWorktree.RemoveWorktree(worktreePath)
 	})
 }

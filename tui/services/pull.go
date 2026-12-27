@@ -7,6 +7,7 @@ import (
 	"github.com/gohyuhan/gitti/i18n"
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -17,6 +18,7 @@ import (
 // ------------------------------------
 func GitPullService(m *types.GittiModel, pullType string) tea.Cmd {
 	return showGitOperation(m, &outputPopUp.PopUp{
+		Animation:  settings.AnimationPull,
 		Title:      i18n.LANGUAGEMAPPING.GitPullTitle,
 		Waiting:    i18n.LANGUAGEMAPPING.GitPullProcessing,
 		Height:     16,

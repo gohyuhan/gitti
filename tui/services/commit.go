@@ -1,6 +1,7 @@
 package services
 
 import (
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -10,7 +11,7 @@ import (
 //
 // ------------------------------------
 func GitResetLatestCommitService(m *types.GittiModel, resetType string) {
-	runGitOperation(m, func() error {
+	runAnimatedGitOperation(m, settings.AnimationReset, func() error {
 		return m.GitOperations.GitCommit.GitResetLatestCommit(resetType)
 	})
 }
@@ -21,7 +22,7 @@ func GitResetLatestCommitService(m *types.GittiModel, resetType string) {
 //
 // ------------------------------------
 func GitResetToSelectedCommitService(m *types.GittiModel, resetType string, commitHash string) {
-	runGitOperation(m, func() error {
+	runAnimatedGitOperation(m, settings.AnimationReset, func() error {
 		return m.GitOperations.GitCommit.GitResetToSelectedCommit(resetType, commitHash)
 	})
 }

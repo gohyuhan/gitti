@@ -8,20 +8,25 @@ import (
 
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/motion"
 	"github.com/gohyuhan/gitti/tui/popup"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
 // ------------------------------------
 //
-//	Return the text of the whole screen: the panels, the key hints below them, and the open popup
-//	in front of them
+//	Return the text of the whole screen: the panels, the key hints below them, the open popup in
+//	front of them, and the running animation in front of all
 //
 // ------------------------------------
 func GittiMainPageView(m *types.GittiModel) string {
 	if m.Width < constant.MinWidth || m.Height < constant.MinHeight {
 		return ansi.Truncate(i18n.LANGUAGEMAPPING.WindowTooSmall, m.Width, "")
 	}
+	return motion.DrawEffect(m, stillView(m))
+}
+
+func stillView(m *types.GittiModel) string {
 
 	var lists [constant.LeftPanelCount]string
 	for i, component := range constant.ComponentPanelNavigationList {

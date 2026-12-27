@@ -30,7 +30,7 @@ const defaultHeight = 10
 //
 //	PopUp shows the output of a git operation: a waiting text while it runs, then a green or red
 //	border. ReadOutput is set for an operation that prints while it runs. Without CanCancel the
-//	popup stays open until the operation ends.
+//	popup stays open until the operation ends. Animation is played when it succeeds.
 //
 // ------------------------------------
 type PopUp struct {
@@ -39,6 +39,7 @@ type PopUp struct {
 	Height     int
 	CanCancel  bool
 	ReadOutput func() []string
+	Animation  string // a name from settings, or ""
 
 	State    State
 	viewport viewport.Model

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -168,7 +169,7 @@ func TestInvalidInputChangesNothing(t *testing.T) {
 			t.Errorf("gitti %v: %+v, want code %d and %q", test.args, got, test.code, test.says)
 		}
 		reload(t)
-		if *settings.GITTICONFIGSETTINGS != before {
+		if !reflect.DeepEqual(*settings.GITTICONFIGSETTINGS, before) {
 			t.Errorf("gitti %v changed the settings", test.args)
 		}
 	}
@@ -191,6 +192,35 @@ func TestHelpListsEveryFlagInEveryLanguage(t *testing.T) {
 			if !strings.Contains(got.stdout, "--"+name+" ") {
 				t.Errorf("%s: the help does not list --%s", language, name)
 			}
+		}
+	}
+}
+
+func TestAnimationsAreTurnedOffOneByOne(t *testing.T) {
+	home := newHome(t)
+	for _, step := range []struct {
+		value string
+		code  int
+		says  string
+		isOn  bool
+		off   []string
+	}{
+		{"push=false", 0, "push is off", true, []string{"push"}},
+		{"Commit=FALSE", 0, "commit is off", true, []string{"push", "commit"}},
+		{"push=false", 0, "push is off", true, []string{"commit", "push"}},
+		{"push=true", 0, "push is on", true, []string{"commit"}},
+		{"false", 0, "Animations are off", false, []string{"commit"}},
+		{"true", 0, "Animations are on", true, []string{"commit"}},
+		{"rocket=false", 1, "force-push", true, []string{"commit"}},
+		{"push=maybe", 1, "push=false", true, []string{"commit"}},
+	} {
+		got := gitti(t, home, "--animation", step.value)
+		if got.code != step.code || !strings.Contains(got.stdout+got.stderr, step.says) {
+			t.Errorf("--animation %s: %+v, want code %d and %q", step.value, got, step.code, step.says)
+		}
+		reload(t)
+		if s := settings.GITTICONFIGSETTINGS; s.Animation != step.isOn || !reflect.DeepEqual(s.AnimationsOff, step.off) {
+			t.Errorf("after --animation %s: %v, off %v", step.value, s.Animation, s.AnimationsOff)
 		}
 	}
 }

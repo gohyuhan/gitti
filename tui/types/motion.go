@@ -21,7 +21,16 @@ type Motion struct {
 	GlowingFiles map[string]bool
 	GlowTime     time.Time
 
+	Effect Effect
+
 	NextTick time.Time
+}
+
+// Effect is the animation that is played for a git action
+type Effect struct {
+	Animation string // a name from settings
+	Origin    Point
+	Start     time.Time
 }
 
 // MotionTickMsg draws the next frame

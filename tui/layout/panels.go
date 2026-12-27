@@ -46,6 +46,27 @@ func PanelList(m *types.GittiModel, component string) (*list.Model, *int) {
 
 // ------------------------------------
 //
+//	Return the middle of the selected row of the list panel with the focus, or the zero Point
+//
+// ------------------------------------
+func SelectedRowCenter(m *types.GittiModel) types.Point {
+	for i, component := range constant.ComponentPanelNavigationList {
+		if component == constant.CommitLogOrRefLogComponentPanel {
+			component = commitPanel(m)
+		}
+		rows, _ := PanelList(m, component)
+		if component != m.CurrentSelectedComponent || rows == nil || m.Places.Left[i].Height == 0 {
+			continue
+		}
+		first, _ := rows.Paginator.GetSliceBounds(len(rows.Items()))
+		place := m.Places.Left[i]
+		return types.Point{X: place.Center().X, Y: min(place.Y+1+rows.Index()-first, place.Y+place.Height-1)}
+	}
+	return types.Point{}
+}
+
+// ------------------------------------
+//
 //	Return every list that a left panel can show
 //
 // ------------------------------------

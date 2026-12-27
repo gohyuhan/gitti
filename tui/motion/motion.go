@@ -1,5 +1,5 @@
 // Package motion answers an action on the screen: a message in the hint line, and a glow that
-// moves over what was staged or copied. Nothing moves, and no timer runs, when nothing happened.
+// moves over what was staged or copied, and an animation for a git action. Nothing moves, and no timer runs, when nothing happened.
 package motion
 
 import (
@@ -83,7 +83,7 @@ func isOn() bool {
 //
 // ------------------------------------
 func CopiedGlowStart(m *types.GittiModel, width int) int {
-	if m.Motion.CopiedTime.IsZero() || !isOn() {
+	if m.Motion.CopiedTime.IsZero() || !isAnimationOn(settings.AnimationCopy) {
 		return 0
 	}
 	return glowStart(m.Motion.CopiedTime, width)
@@ -99,7 +99,7 @@ func glowStart(since time.Time, width int) int {
 //
 // ------------------------------------
 func StageStarted(m *types.GittiModel) {
-	if isOn() {
+	if isAnimationOn(settings.AnimationStage) {
 		m.Motion.StagedTime = time.Now()
 		m.Motion.FilesBefore = m.CurrentRepoModifiedFilesInfoList.Items()
 	}
@@ -159,7 +159,7 @@ func Next(m *types.GittiModel) tea.Cmd {
 			if m.Selection.State == types.SelectionCopied {
 				m.Selection = types.Selection{}
 			}
-		case !isOn():
+		case !isAnimationOn(settings.AnimationCopy):
 			waitFor(left)
 		default:
 			waitFor(frameDuration)
@@ -170,6 +170,13 @@ func Next(m *types.GittiModel) tea.Cmd {
 			motion.GlowingFiles = nil
 		} else {
 			waitFor(frameDuration)
+		}
+	}
+	if motion.Effect.Animation != "" {
+		if effectTimeLeft(m) <= 0 {
+			motion.Effect = types.Effect{}
+		} else {
+			waitFor(effectFrameDuration)
 		}
 	}
 

@@ -1,6 +1,9 @@
 package services
 
-import "github.com/gohyuhan/gitti/tui/types"
+import (
+	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/types"
+)
 
 // ------------------------------------
 //
@@ -19,7 +22,7 @@ func GitStateUniversalUtilsContinueService(m *types.GittiModel) {
 //
 // ------------------------------------
 func GitStateUniversalUtilsAbortService(m *types.GittiModel) {
-	runGitOperation(m, func() error {
+	runAnimatedGitOperation(m, settings.AnimationReset, func() error {
 		return m.GitOperations.GitStateUniversalUtils.GitUniversalAbort()
 	})
 }

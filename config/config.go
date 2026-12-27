@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -99,14 +100,35 @@ func SetOverrideSigningUISuspend(override string) (string, error) {
 
 // ------------------------------------
 //
-//	Set the ffMerge behaviour (ff or non ff for merge ops) and persist to config
+//	Turn all animations on or off with "true" or "false", or one of them with "push=false", and
+//	persist to config
 //
 // ------------------------------------
 func SetAnimation(animation string) (string, error) {
-	return setSwitch(animation, func(s *settings.GittiConfigSettings, isOn bool) { s.Animation = isOn }, i18n.LANGUAGEMAPPING.AnimationEnabled,
-		i18n.LANGUAGEMAPPING.AnimationDisabled, i18n.LANGUAGEMAPPING.AnimationSetError)
+	text := i18n.LANGUAGEMAPPING
+	names := strings.Join(settings.AnimationNames, ", ")
+	name, value, isOne := strings.Cut(strings.ToLower(animation), "=")
+	if !isOne {
+		return setSwitch(animation, func(s *settings.GittiConfigSettings, isOn bool) { s.Animation = isOn }, text.AnimationEnabled,
+			text.AnimationDisabled, fmt.Sprintf(text.AnimationSetError, names))
+	}
+	if !slices.Contains(settings.AnimationNames, name) {
+		return "", fmt.Errorf(text.AnimationSetError, names)
+	}
+	return setSwitch(value, func(s *settings.GittiConfigSettings, isOn bool) {
+		off := slices.DeleteFunc(slices.Clone(s.AnimationsOff), func(other string) bool { return other == name })
+		if !isOn {
+			off = append(off, name)
+		}
+		s.AnimationsOff = off
+	}, fmt.Sprintf(text.OneAnimationEnabled, name), fmt.Sprintf(text.OneAnimationDisabled, name), fmt.Sprintf(text.AnimationSetError, names))
 }
 
+// ------------------------------------
+//
+//	Set the ffMerge behaviour (ff or non ff for merge ops) and persist to config
+//
+// ------------------------------------
 func SetFfMerge(ffMerge string) (string, error) {
 	return setSwitch(ffMerge, func(s *settings.GittiConfigSettings, isOn bool) { s.FfMerge = isOn }, i18n.LANGUAGEMAPPING.FfMergeEnabled,
 		i18n.LANGUAGEMAPPING.FfMergeDisabled, i18n.LANGUAGEMAPPING.FfMergeSetError)

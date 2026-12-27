@@ -47,6 +47,7 @@ type GittiConfigSettings struct {
 	OverrideSigningUISuspend        bool      `json:"override_signing_ui_suspend"`
 	FfMerge                         bool      `json:"ff_merge"`
 	Animation                       bool      `json:"animation"`
+	AnimationsOff                   []string  `json:"animations_off"`
 }
 
 var GittiDefaultConfigSettings = GittiConfigSettings{
@@ -68,6 +69,7 @@ var GittiDefaultConfigSettings = GittiConfigSettings{
 	OverrideSigningUISuspend:        false,
 	FfMerge:                         false,
 	Animation:                       true,
+	AnimationsOff:                   []string{},
 }
 
 // ------------------------------------

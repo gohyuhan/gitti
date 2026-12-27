@@ -256,9 +256,31 @@ Merge and signing:
 
 ```bash
 gitti --ff-merge true                     # Fast-forward merge, no merge commit (default: false)
-gitti --animation false                   # Turn the short animations off (default: true)
+gitti --animation false                   # Turn all animations off (default: true)
+gitti --animation push=false              # Turn one animation off; the names are in the table below (default: all on)
 gitti --override-signing-ui-suspend true  # Do not suspend the UI for signing (default: false)
 ```
+
+Animations:
+
+| Name | Played when | What you see |
+| --- | --- | --- |
+| `commit` | commit, amend, reword, cherry-pick | sparks gather and become the new commit |
+| `push` | push of a branch or a tag | a rocket takes off |
+| `force-push` | force push | a meteor hits |
+| `pull` | pull, fetch of tags | commit hashes rain down |
+| `merge` | merge | two strands become one |
+| `rebase` | rebase, fixup and squash | a wave rolls over the screen |
+| `reset` | reset, revert, abort | time runs back |
+| `switch` | switch to a branch or a tag | the stars fly past |
+| `create` | new branch, tag or worktree | a branch grows and blooms |
+| `stash` | stash | a vortex takes the changes in |
+| `pop` | pop or apply of a stash | the vortex lets them out |
+| `delete` | delete, drop or discard | an explosion |
+| `stage` | stage, unstage | a glow over the files |
+| `copy` | copied text | a glow over the text |
+
+An animation is played after the action succeeded. It never blocks a key.
 
 Only turn on `--override-signing-ui-suspend` if signing needs no passphrase or another tool enters it for you.
 

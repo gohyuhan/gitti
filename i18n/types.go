@@ -106,6 +106,8 @@ type LanguageMapping struct {
 	AnimationEnabled                 string
 	AnimationDisabled                string
 	AnimationSetError                string
+	OneAnimationEnabled              string
+	OneAnimationDisabled             string
 	// Gitti UI text
 	Branches                    string
 	ModifiedFiles               string

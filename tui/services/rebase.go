@@ -7,6 +7,7 @@ import (
 	"github.com/gohyuhan/gitti/i18n"
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -17,6 +18,7 @@ import (
 // ------------------------------------
 func GitRebaseService(m *types.GittiModel, remote string, branchName string) tea.Cmd {
 	return showGitOperation(m, &outputPopUp.PopUp{
+		Animation:  settings.AnimationRebase,
 		Title:      i18n.LANGUAGEMAPPING.GitRebaseTitle,
 		Waiting:    i18n.LANGUAGEMAPPING.GitRebaseProcessing,
 		CanCancel:  true,

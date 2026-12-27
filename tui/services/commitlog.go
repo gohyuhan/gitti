@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/gohyuhan/gitti/api/git"
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/component/commitfiles"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -17,7 +18,7 @@ import (
 //
 // ------------------------------------
 func GitCherryPickService(m *types.GittiModel, cherryPickedCommitLogs map[string]git.CherryPickedCommitLog) {
-	runGitOperation(m, func() error {
+	runAnimatedGitOperation(m, settings.AnimationCommit, func() error {
 		var sortedCherryPickedCommitLogs []git.CherryPickedCommitLog
 		// turn the hashmap into array first
 		for _, commitLogItem := range cherryPickedCommitLogs {
@@ -52,7 +53,7 @@ func GitCherryPickService(m *types.GittiModel, cherryPickedCommitLogs map[string
 //
 // ------------------------------------
 func GitCherryPickReflogHashService(m *types.GittiModel, cherryPickedRefLogHash string) {
-	runGitOperation(m, func() error {
+	runAnimatedGitOperation(m, settings.AnimationCommit, func() error {
 		return m.GitOperations.GitCommitLog.GitCherryPick([]string{cherryPickedRefLogHash})
 	})
 }
@@ -63,7 +64,7 @@ func GitCherryPickReflogHashService(m *types.GittiModel, cherryPickedRefLogHash 
 //
 // ------------------------------------
 func GitRevertCommitService(m *types.GittiModel, commitHash string, parentOrder int) {
-	runGitOperation(m, func() error {
+	runAnimatedGitOperation(m, settings.AnimationReset, func() error {
 		return m.GitOperations.GitCommitLog.GitRevertCommit(commitHash, parentOrder)
 	})
 }
@@ -133,7 +134,7 @@ func CheckoutCommitFileService(m *types.GittiModel, commitHash, filePath string)
 //
 // ------------------------------------
 func DiscardCommitFileService(m *types.GittiModel, commitHash, filePath, oldPath string) {
-	runGitOperation(m, func() error {
+	runAnimatedGitOperation(m, settings.AnimationDelete, func() error {
 		return m.GitOperations.GitCommitLog.DiscardFileFromCommit(context.Background(), commitHash, filePath, oldPath)
 	})
 }

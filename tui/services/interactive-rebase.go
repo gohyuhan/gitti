@@ -8,6 +8,7 @@ import (
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 
 	"github.com/gohyuhan/gitti/api/git"
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -18,6 +19,7 @@ import (
 // ------------------------------------
 func InteractiveRebaseFixupSquashService(m *types.GittiModel, originalRetrievedGitCommitInfo []git.CommitInfo, sortedSelectedCommits []git.CommitInfo, fixupSquashCommitMessage string, fixupSquashCommitDescription string) tea.Cmd {
 	return showGitOperation(m, &outputPopUp.PopUp{
+		Animation: settings.AnimationRebase,
 		Title:     i18n.LANGUAGEMAPPING.InteractiveRebaseFixupSquashOutputPopUpTitle,
 		Waiting:   i18n.LANGUAGEMAPPING.InteractiveRebaseFixupSquashing,
 		CanCancel: true,
@@ -40,6 +42,7 @@ func InteractiveRebaseFixupSquashService(m *types.GittiModel, originalRetrievedG
 // ------------------------------------
 func InteractiveRebaseRewordService(m *types.GittiModel, originalRetrievedGitCommitInfo []git.CommitInfo, selectedCommit git.CommitInfo, rewordCommitMessage string, rewordCommitDescription string) tea.Cmd {
 	return showGitOperation(m, &outputPopUp.PopUp{
+		Animation: settings.AnimationCommit,
 		Title:     i18n.LANGUAGEMAPPING.InteractiveRebaseRewordOutputPopUpTitle,
 		Waiting:   i18n.LANGUAGEMAPPING.InteractiveRebaseRewording,
 		CanCancel: true,
@@ -62,6 +65,7 @@ func InteractiveRebaseRewordService(m *types.GittiModel, originalRetrievedGitCom
 // ------------------------------------
 func InteractiveRebaseDropService(m *types.GittiModel, originalRetrievedGitCommitInfo []git.CommitInfo, sortedSelectedCommits []git.CommitInfo) tea.Cmd {
 	return showGitOperation(m, &outputPopUp.PopUp{
+		Animation: settings.AnimationDelete,
 		Title:     i18n.LANGUAGEMAPPING.InteractiveRebaseDropOutputPopUpTitle,
 		Waiting:   i18n.LANGUAGEMAPPING.InteractiveRebaseDropping,
 		CanCancel: true,
