@@ -1107,7 +1107,7 @@ var jaGlobalKeyBinding = []KeyBindingMappingFormat{
 	},
 	{
 		KeyBindingLine:  "- / +",
-		TitleOrInfoLine: "左パネルの幅の比率を増減",
+		TitleOrInfoLine: "左パネルの幅を狭く / 広く（次回の起動時も保持）",
 		LineType:        INFO,
 	},
 	{

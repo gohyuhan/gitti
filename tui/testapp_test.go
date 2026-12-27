@@ -41,7 +41,9 @@ type testApp struct {
 func newTestApp(t *testing.T, setup ...func(app *testApp)) *testApp {
 	t.Helper()
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	for _, name := range []string{"HOME", "USERPROFILE", "XDG_CONFIG_HOME", "AppData"} {
+		t.Setenv(name, home)
+	}
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_EDITOR", "true")

@@ -196,6 +196,11 @@ type EditorFinishedMsg struct {
 	Err error
 }
 
+// SaveLeftPanelRatioMsg asks to save the width of the left panels, unless it changed again
+type SaveLeftPanelRatioMsg struct {
+	Ratio float64
+}
+
 // sent when a background branch rename ends; IsRenamed comes from the branch refs, not git's exit code
 type BranchRenameFinishedMsg struct {
 	OldBranchName string

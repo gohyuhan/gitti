@@ -1104,7 +1104,7 @@ var enGlobalKeyBinding = []KeyBindingMappingFormat{
 	},
 	{
 		KeyBindingLine:  "- / +",
-		TitleOrInfoLine: "increase or decrease the left panel width ratio",
+		TitleOrInfoLine: "make the left panels narrower or wider (kept for the next start)",
 		LineType:        INFO,
 	},
 	{

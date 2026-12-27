@@ -1106,7 +1106,7 @@ var zhHantGlobalKeyBinding = []KeyBindingMappingFormat{
 	},
 	{
 		KeyBindingLine:  "- / +",
-		TitleOrInfoLine: "增大或減小左側面板寬度比例",
+		TitleOrInfoLine: "縮小或增大左側面板寬度（下次啟動時保留）",
 		LineType:        INFO,
 	},
 	{

@@ -11,6 +11,7 @@ const (
 // the ops type constant
 const (
 	// EXPORT logging
+	SAVE_SETTINGS_OPS    = "SAVE SETTINGS"
 	EXPORT_LOGGING_OPS   = "EXPORT LOGGING"
 	COPY_VALUE_OPS       = "COPY VALUE"
 	IGNORE_FILE_OPS      = "IGNORE FILE"

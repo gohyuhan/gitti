@@ -2,7 +2,6 @@ package nontyping
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/interaction/handler/keyutil"
 	"github.com/gohyuhan/gitti/tui/services"
@@ -154,15 +153,9 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 		}
 		return m, nil
 	case "-":
-		if !m.ShowPopUp.Load() {
-			m.WindowLeftPanelRatio = max(settings.MINLEFTPANELWIDTHRATIO, m.WindowLeftPanelRatio-0.01)
-		}
-		return m, nil
+		return changeLeftPanelRatio(m, -0.01)
 	case "+":
-		if !m.ShowPopUp.Load() {
-			m.WindowLeftPanelRatio = min(settings.MAXLEFTPANELWIDTHRATIO, m.WindowLeftPanelRatio+0.01)
-		}
-		return m, nil
+		return changeLeftPanelRatio(m, 0.01)
 	case "<":
 		return handleNonTypingLeftAngleBracketKeyBindingInteraction(m)
 

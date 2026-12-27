@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/gohyuhan/gitti/settings"
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 
 	failurePopUp "github.com/gohyuhan/gitti/tui/popup/failure"
@@ -164,6 +165,16 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return gAM, nil
 	case types.EditorFinishedMsg:
+		return gAM, nil
+	case types.SaveLeftPanelRatioMsg:
+		if msg.Ratio == m.WindowLeftPanelRatio && msg.Ratio != settings.GITTICONFIGSETTINGS.LeftPanelWidthRatio {
+			err := settings.Update(func(s *settings.GittiConfigSettings) {
+				s.LeftPanelWidthRatio, s.RightPanelWidthRatio = msg.Ratio, 1-msg.Ratio
+			})
+			if err != nil {
+				m.GittiLogger.RegisterNewLog(logging.SAVE_SETTINGS_OPS, "", logging.WARN, err.Error(), false)
+			}
+		}
 		return gAM, nil
 	case types.BranchRenameFinishedMsg:
 		// a rename that did not happen never shows up in the branch data, so forget it now;
