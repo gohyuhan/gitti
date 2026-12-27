@@ -51,7 +51,7 @@ func everyPopUp(app *testApp) []popUpCase {
 		{"CommitPopUp", commit.InitGitCommitPopUpModel},
 		{"AmendCommitPopUp", func(m *types.GittiModel) {
 			m.PopUp = nil
-			commit.ShowAmendCommit(m, m.GitOperations.GitCommit.GetLatestCommitMsgAndDesc())
+			commit.ShowAmendCommit(m, types.LatestCommitReadEventDataStructure{GitCommit: m.GitOperations.GitCommit})
 		}},
 		{"AddRemotePromptPopUp", func(m *types.GittiModel) { remote.InitAddRemotePromptPopUpModel(m, true) }},
 		{"EditRemotePromptPopUp", func(m *types.GittiModel) { remote.InitEditRemotePromptPopUpModel(m, "origin", longName) }},

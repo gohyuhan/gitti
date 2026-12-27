@@ -76,7 +76,7 @@ func UpdateInteractiveRebaseFixupSquashViewport(m *types.GittiModel) {
 // ------------------------------------
 func UpdateInteractiveRebaseFixupSquashFetchedCommitInfoList(m *types.GittiModel, updateData types.InteractiveRebaseFetchCommitInfoListEventDataStructure) {
 	popUp, ok := m.PopUp.(*InteractiveRebaseFixupSquashSelectionPopUpModel)
-	if ok {
+	if ok && popUp == updateData.PopUp {
 		popUp.OriginalRetrievedCommitList = updateData.CommitInfos
 		popUp.CommitList.SetItems(updateData.ListItems)
 		// the counter set at init points at the list before it was copied into the popup model,
@@ -100,7 +100,7 @@ func UpdateInteractiveRebaseFixupSquashFetchedCommitInfoList(m *types.GittiModel
 // ------------------------------------
 func UpdateInteractiveRebaseRewordFetchedCommitInfoList(m *types.GittiModel, updateData types.InteractiveRebaseFetchCommitInfoListEventDataStructure) {
 	popUp, ok := m.PopUp.(*InteractiveRebaseRewordSelectionPopUpModel)
-	if ok {
+	if ok && popUp == updateData.PopUp {
 		popUp.OriginalRetrievedCommitList = updateData.CommitInfos
 		popUp.CommitList.SetItems(updateData.ListItems)
 		// the counter set at init points at the list before it was copied into the popup model,
@@ -122,7 +122,7 @@ func UpdateInteractiveRebaseRewordFetchedCommitInfoList(m *types.GittiModel, upd
 // ------------------------------------
 func UpdateInteractiveRebaseDropFetchedCommitInfoList(m *types.GittiModel, updateData types.InteractiveRebaseFetchCommitInfoListEventDataStructure) {
 	popUp, ok := m.PopUp.(*InteractiveRebaseDropSelectionPopUpModel)
-	if ok {
+	if ok && popUp == updateData.PopUp {
 		popUp.OriginalRetrievedCommitList = updateData.CommitInfos
 		popUp.CommitList.SetItems(updateData.ListItems)
 		// the counter set at init points at the list before it was copied into the popup model,

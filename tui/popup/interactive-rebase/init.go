@@ -134,6 +134,7 @@ func InitInteractiveRebaseFixupSquashSelectionPopUpModel(m *types.GittiModel) {
 		}
 
 		data := types.InteractiveRebaseFetchCommitInfoListEventDataStructure{
+			PopUp:       popUpModel,
 			CommitInfos: commitInfos,
 			ListItems:   listItems,
 		}
@@ -271,6 +272,7 @@ func InitInteractiveRebaseRewordSelectionPopUpModel(m *types.GittiModel) {
 		}
 
 		data := types.InteractiveRebaseFetchCommitInfoListEventDataStructure{
+			PopUp:       popUpModel,
 			CommitInfos: commitInfos,
 			ListItems:   listItems,
 		}
@@ -376,6 +378,7 @@ func InitInteractiveRebaseDropSelectionPopUpModel(m *types.GittiModel) {
 		}
 
 		data := types.InteractiveRebaseFetchCommitInfoListEventDataStructure{
+			PopUp:       popUpModel,
 			CommitInfos: commitInfos,
 			ListItems:   listItems,
 		}

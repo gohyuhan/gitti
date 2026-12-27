@@ -109,7 +109,8 @@ func (popUp *GitCommitPopUpModel) start(m *types.GittiModel) {
 	popUp.HasError.Store(false)
 	popUp.ProcessSuccess.Store(false)
 	popUp.IsProcessing.Store(true)
-	popUp.IsCancelled.Store(false)
+	popUp.Run++
+	run := types.PopUpRun{PopUp: popUp, Run: popUp.Run}
 	message := popUp.MessageTextInput.Value()
 	description := popUp.DescriptionTextAreaInput.Value()
 
@@ -118,7 +119,8 @@ func (popUp *GitCommitPopUpModel) start(m *types.GittiModel) {
 
 		exitStatusCode := m.GitOperations.GitCommit.GitCommit(ctx, message, description, false)
 		data := types.GitCommitResultEventDataStructure{
-			Success: exitStatusCode == 0,
+			PopUpRun: run,
+			Success:  exitStatusCode == 0,
 		}
 		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
 			Event: constant.GIT_COMMIT_RESULT_EVENT,
@@ -138,7 +140,8 @@ func (popUp *GitAmendCommitPopUpModel) start(m *types.GittiModel) {
 	popUp.HasError.Store(false)
 	popUp.ProcessSuccess.Store(false)
 	popUp.IsProcessing.Store(true)
-	popUp.IsCancelled.Store(false)
+	popUp.Run++
+	run := types.PopUpRun{PopUp: popUp, Run: popUp.Run}
 	message := popUp.MessageTextInput.Value()
 	description := popUp.DescriptionTextAreaInput.Value()
 
@@ -147,7 +150,8 @@ func (popUp *GitAmendCommitPopUpModel) start(m *types.GittiModel) {
 
 		exitStatusCode := m.GitOperations.GitCommit.GitCommit(ctx, message, description, true)
 		data := types.GitAmendCommitResultEventDataStructure{
-			Success: exitStatusCode == 0,
+			PopUpRun: run,
+			Success:  exitStatusCode == 0,
 		}
 		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
 			Event: constant.GIT_AMEND_COMMIT_RESULT_EVENT,
@@ -162,7 +166,7 @@ func (popUp *GitAmendCommitPopUpModel) start(m *types.GittiModel) {
 //
 // ------------------------------------
 func (popUp *GitCommitPopUpModel) cancel(m *types.GittiModel) tea.Cmd {
-	popUp.IsCancelled.Store(true) // set cancellation flag first to prevent race condition
+	popUp.Run++ // the result of the cancelled run is ignored
 	if popUp.CancelFunc != nil {
 		popUp.CancelFunc() // Cancel the context, which terminates the command and goroutine
 	}
@@ -183,7 +187,7 @@ func (popUp *GitCommitPopUpModel) cancel(m *types.GittiModel) tea.Cmd {
 //
 // ------------------------------------
 func (popUp *GitAmendCommitPopUpModel) cancel(m *types.GittiModel) tea.Cmd {
-	popUp.IsCancelled.Store(true) // set cancellation flag first to prevent race condition
+	popUp.Run++ // the result of the cancelled run is ignored
 	if popUp.CancelFunc != nil {
 		popUp.CancelFunc() // Cancel the context, which terminates the command and goroutine
 	}

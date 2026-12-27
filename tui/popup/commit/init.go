@@ -20,7 +20,7 @@ import (
 //
 //	Initialize the git commit popup model with empty message/description text
 //	inputs, a soft-wrap output viewport, a dot spinner, and all atomic state
-//	flags (IsProcessing, IsCancelled, HasError, ProcessSuccess) set to false.
+//	flags (IsProcessing, HasError, ProcessSuccess) set to false.
 //
 // ------------------------------------
 func InitGitCommitPopUpModel(m *types.GittiModel) {
@@ -66,7 +66,6 @@ func InitGitCommitPopUpModel(m *types.GittiModel) {
 	popUpModel.IsProcessing.Store(false)
 	popUpModel.HasError.Store(false)
 	popUpModel.ProcessSuccess.Store(false)
-	popUpModel.IsCancelled.Store(false)
 	m.PopUp = popUpModel
 }
 
@@ -80,7 +79,9 @@ func OpenAmendCommit(m *types.GittiModel) {
 	go func() {
 		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
 			Event: constant.LATEST_COMMIT_MESSAGE_READ_EVENT,
-			Data:  gitCommit.GetLatestCommitMsgAndDesc(),
+			Data: types.LatestCommitReadEventDataStructure{
+				GitCommit: gitCommit, LatestCommitMsgAndDesc: gitCommit.GetLatestCommitMsgAndDesc(),
+			},
 		}
 	}()
 }
@@ -88,11 +89,11 @@ func OpenAmendCommit(m *types.GittiModel) {
 // ------------------------------------
 //
 //	Open the popup to amend the latest commit with its message in the inputs, unless another popup
-//	was opened in the meantime
+//	was opened or the worktree was switched in the meantime
 //
 // ------------------------------------
-func ShowAmendCommit(m *types.GittiModel, latest git.LatestCommitMsgAndDesc) {
-	if m.PopUp != nil {
+func ShowAmendCommit(m *types.GittiModel, latest types.LatestCommitReadEventDataStructure) {
+	if m.PopUp != nil || m.GitOperations.GitCommit != latest.GitCommit {
 		return
 	}
 	m.GitOperations.GitCommit.ClearGitCommitOutput()
@@ -139,7 +140,6 @@ func ShowAmendCommit(m *types.GittiModel, latest git.LatestCommitMsgAndDesc) {
 	popUpModel.IsProcessing.Store(false)
 	popUpModel.HasError.Store(false)
 	popUpModel.ProcessSuccess.Store(false)
-	popUpModel.IsCancelled.Store(false)
 	m.PopUp = popUpModel
 }
 

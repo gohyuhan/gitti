@@ -63,12 +63,13 @@ func UpdatePopUpAmendCommitOutputViewPort(m *types.GittiModel) {
 //
 //	Handle the async git commit result event. Clears the IsProcessing flag and
 //	resets both text inputs on success; sets HasError on failure. No-ops if the
-//	popup is not the active commit popup or the operation was cancelled.
+//	popup is not the active commit popup or the result is of an
+//	older or cancelled run.
 //
 // ------------------------------------
 func UpdateGitCommitResultEvent(m *types.GittiModel, data types.GitCommitResultEventDataStructure) {
 	popUp, ok := m.PopUp.(*GitCommitPopUpModel)
-	if !ok || popUp.IsCancelled.Load() {
+	if !ok || (types.PopUpRun{PopUp: popUp, Run: popUp.Run}) != data.PopUpRun {
 		return
 	}
 
@@ -90,12 +91,13 @@ func UpdateGitCommitResultEvent(m *types.GittiModel, data types.GitCommitResultE
 //
 //	Handle the async git amend-commit result event. Clears the IsProcessing flag
 //	and resets both text inputs on success; sets HasError on failure. No-ops if
-//	the popup is not the active amend-commit popup or the operation was cancelled.
+//	the popup is not the active amend-commit popup or the result is of an
+//	older or cancelled run.
 //
 // ------------------------------------
 func UpdateGitAmendCommitResultEvent(m *types.GittiModel, data types.GitAmendCommitResultEventDataStructure) {
 	popUp, ok := m.PopUp.(*GitAmendCommitPopUpModel)
-	if !ok || popUp.IsCancelled.Load() {
+	if !ok || (types.PopUpRun{PopUp: popUp, Run: popUp.Run}) != data.PopUpRun {
 		return
 	}
 

@@ -1,7 +1,6 @@
 package helper
 
 import (
-	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/layout"
 	"github.com/gohyuhan/gitti/tui/motion"
@@ -34,7 +33,7 @@ func GittiTuiUpdateEventHelper(m *types.GittiModel, msg types.GittiTuiUpdateMsg)
 	case constant.WORKTREE_READ_EVENT:
 		services.FinishWorktreeSwitch(m, updateMsg.Data.(types.WorktreeReadEventDataStructure))
 	case constant.LATEST_COMMIT_MESSAGE_READ_EVENT:
-		commitPopUp.ShowAmendCommit(m, updateMsg.Data.(git.LatestCommitMsgAndDesc))
+		commitPopUp.ShowAmendCommit(m, updateMsg.Data.(types.LatestCommitReadEventDataStructure))
 	case constant.COMMIT_FILES_READ_EVENT:
 		services.UpdateCommitFiles(m, updateMsg.Data.(types.CommitFilesReadEventDataStructure))
 	case constant.COMMITS_ONLY_ON_BRANCH_COUNTED_EVENT:

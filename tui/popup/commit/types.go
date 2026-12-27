@@ -16,7 +16,7 @@ import (
 //
 //	GitCommitPopUpModel holds two text inputs (message + description textarea),
 //	a soft-wrap output viewport, a dot spinner, and atomic flags (IsProcessing,
-//	HasError, ProcessSuccess, IsCancelled, InitialCommitStarted) for the git
+//	HasError, ProcessSuccess, InitialCommitStarted) for the git
 //	commit popup. CancelFunc aborts an in-flight commit operation.
 //
 // ------------------------------------
@@ -29,7 +29,7 @@ type GitCommitPopUpModel struct {
 	IsProcessing             atomic.Bool     // indicator to prevent multiple thread spawning reacting to the key binding trigger
 	HasError                 atomic.Bool     // indicate if git commit exitcode is not 0 (meaning have error)
 	ProcessSuccess           atomic.Bool     // has the process sucessfuly executed
-	IsCancelled              atomic.Bool     // flag to indicate if the operation was cancelled by user
+	Run                      int             // number of the last run, a cancelled one counts as over
 	// CancelFunc is used to cancel the git commit operation
 	CancelFunc context.CancelFunc
 }
@@ -40,7 +40,7 @@ func (p *GitCommitPopUpModel) FocusedViewport() *viewport.Model { return &p.GitC
 //
 //	GitAmendCommitPopUpModel holds two text inputs (message + description textarea)
 //	pre-filled from the latest commit, a soft-wrap output viewport, a dot spinner,
-//	and atomic flags (IsProcessing, HasError, ProcessSuccess, IsCancelled,
+//	and atomic flags (IsProcessing, HasError, ProcessSuccess,
 //	InitialCommitStarted). CancelFunc aborts an in-flight amend operation.
 //
 // ------------------------------------
@@ -53,7 +53,7 @@ type GitAmendCommitPopUpModel struct {
 	IsProcessing                 atomic.Bool     // indicator to prevent multiple thread spawning reacting to the key binding trigger
 	HasError                     atomic.Bool     // indicate if git commit exitcode is not 0 (meaning have error)
 	ProcessSuccess               atomic.Bool     // has the process sucessfuly executed
-	IsCancelled                  atomic.Bool     // flag to indicate if the operation was cancelled by user
+	Run                          int             // number of the last run, a cancelled one counts as over
 	// CancelFunc is used to cancel the git amend commit operation
 	CancelFunc context.CancelFunc
 }

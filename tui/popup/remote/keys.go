@@ -82,7 +82,8 @@ func (popUp *AddRemotePromptPopUpModel) start(m *types.GittiModel) {
 	popUp.HasError.Store(false)
 	popUp.ProcessSuccess.Store(false)
 	popUp.IsProcessing.Store(true)
-	popUp.IsCancelled.Store(false)
+	popUp.Run++
+	run := types.PopUpRun{PopUp: popUp, Run: popUp.Run}
 
 	// only an untouched input is ignored; whitespace-only values go on so git/the url check report them
 	if len(popUp.RemoteNameTextInput.Value()) < 1 || len(popUp.RemoteUrlTextInput.Value()) < 1 {
@@ -102,8 +103,9 @@ func (popUp *AddRemotePromptPopUpModel) start(m *types.GittiModel) {
 		}
 
 		data := types.GitAddRemoteResultEventDataStructure{
-			Result:  gitAddRemoteResult,
-			Success: exitStatusCode == 0,
+			PopUpRun: run,
+			Result:   gitAddRemoteResult,
+			Success:  exitStatusCode == 0,
 		}
 		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
 			Event: constant.GIT_ADD_REMOTE_RESULT_EVENT,
@@ -118,7 +120,7 @@ func (popUp *AddRemotePromptPopUpModel) start(m *types.GittiModel) {
 //
 // ------------------------------------
 func (popUp *AddRemotePromptPopUpModel) cancel(m *types.GittiModel) tea.Cmd {
-	popUp.IsCancelled.Store(true) // set cancellation flag first to prevent race condition
+	popUp.Run++ // the result of the cancelled run is ignored
 	if popUp.CancelFunc != nil {
 		popUp.CancelFunc() // Cancel the context, which terminates the command and goroutine
 	}

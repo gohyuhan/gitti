@@ -53,7 +53,6 @@ func InitAddRemotePromptPopUpModel(m *types.GittiModel, noInitialRemote bool) {
 	popUpModel.IsProcessing.Store(false)
 	popUpModel.HasError.Store(false)
 	popUpModel.ProcessSuccess.Store(false)
-	popUpModel.IsCancelled.Store(false)
 	m.PopUp = popUpModel
 }
 

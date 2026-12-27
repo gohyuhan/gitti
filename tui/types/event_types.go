@@ -29,22 +29,39 @@ type CommitsOnlyOnBranchEventDataStructure struct {
 	Err   error
 }
 
+// PopUpRun is one run of the operation of a popup that can start it several times. The popup counts
+// its runs, and a cancelled run is over.
+type PopUpRun struct {
+	PopUp PopUp
+	Run   int
+}
+
 type GitAddRemoteResultEventDataStructure struct {
+	PopUpRun
 	Result  []string
 	Success bool
 }
 
 type GitCommitResultEventDataStructure struct {
+	PopUpRun
 	Success bool
 }
 
 type GitAmendCommitResultEventDataStructure struct {
+	PopUpRun
 	Success bool
 }
 
 type InteractiveRebaseFetchCommitInfoListEventDataStructure struct {
+	PopUp       PopUp // the one that asked for the commits
 	CommitInfos []git.CommitInfo
 	ListItems   []list.Item
+}
+
+// LatestCommitReadEventDataStructure is the message of the latest commit, for the amend popup
+type LatestCommitReadEventDataStructure struct {
+	GitCommit *git.GitCommit // of the worktree that was asked
+	git.LatestCommitMsgAndDesc
 }
 
 type CommitFilesReadEventDataStructure struct {

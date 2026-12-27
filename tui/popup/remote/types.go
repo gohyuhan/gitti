@@ -29,7 +29,7 @@ type AddRemotePromptPopUpModel struct {
 	HasError                atomic.Bool     // indicate if git commit exitcode is not 0 (meaning have error)
 	ProcessSuccess          atomic.Bool     // has the process sucessfuly executed
 	NoInitialRemote         bool            // indicate if this repo has no remote yet or user just wanted to add more remote
-	IsCancelled             atomic.Bool     // flag to indicate if the operation was cancelled by user
+	Run                     int             // number of the last run, a cancelled one counts as over
 	// CancelFunc is used to cancel the git remote add operation
 	CancelFunc context.CancelFunc
 }
