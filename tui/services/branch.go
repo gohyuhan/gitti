@@ -135,15 +135,13 @@ func GitMergeService(m *types.GittiModel, branchesName []string) tea.Cmd {
 //	Count the commits that are lost with the branch in the background, for the delete confirmation
 //
 // ------------------------------------
-func CountCommitsOnlyOnBranchService(m *types.GittiModel, branchName string) {
+func CountCommitsOnlyOnBranchService(m *types.GittiModel, popUp types.PopUp, branchName string) {
+	gitBranch := m.GitOperations.GitBranch
 	go func() {
-		count, err := m.GitOperations.GitBranch.CountCommitsOnlyOnBranch(branchName)
-		if err != nil {
-			return
-		}
+		count, err := gitBranch.CountCommitsOnlyOnBranch(branchName)
 		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
 			Event: constant.COMMITS_ONLY_ON_BRANCH_COUNTED_EVENT,
-			Data:  types.CommitsOnlyOnBranchEventDataStructure{BranchName: branchName, Count: count},
+			Data:  types.CommitsOnlyOnBranchEventDataStructure{PopUp: popUp, Count: count, Err: err},
 		}
 	}()
 }

@@ -7,6 +7,7 @@ import (
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup/option"
+	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -174,6 +175,7 @@ func InitGitDeleteBranchConfirmPromptPopUpModel(m *types.GittiModel, branchName 
 		BranchName: branchName,
 	}
 	m.PopUp = popUpModel
+	services.CountCommitsOnlyOnBranchService(m, popUpModel, branchName)
 }
 
 // ------------------------------------

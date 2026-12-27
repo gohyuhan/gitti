@@ -10,6 +10,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
+	coreutils "github.com/gohyuhan/gitti/utils"
 
 	"charm.land/lipgloss/v2"
 )
@@ -94,10 +95,20 @@ func (popUp *GitDeleteBranchConfirmPromptPopUpModel) Render(m *types.GittiModel)
 	popUpWidth := utils.PopUpWidth(m)
 	deleteConfirmationPrompt := fmt.Sprintf(i18n.LANGUAGEMAPPING.GitDeleteBranchComfirmPrompt, style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.BranchName))
 
-	if popUp.CommitsOnlyOnBranch > 0 {
-		warning := fmt.Sprintf(i18n.LANGUAGEMAPPING.GitDeleteBranchLosesCommits, popUp.CommitsOnlyOnBranch)
-		deleteConfirmationPrompt += "\n\n" + style.NewStyle.Foreground(style.ColorError).Render(warning)
+	result := i18n.LANGUAGEMAPPING.GitDeleteBranchLosesNothing
+	resultStyle := style.NewStyle.Foreground(style.ColorError)
+	switch {
+	case !popUp.IsCounted:
+		result, resultStyle = i18n.LANGUAGEMAPPING.GitDeleteBranchCounting, style.NewStyle.Faint(true)
+	case popUp.CountError != nil:
+		reason := coreutils.EscapeControlCharacters(popUp.CountError.Error())
+		result = fmt.Sprintf(i18n.LANGUAGEMAPPING.GitDeleteBranchCountFailed, reason)
+	case popUp.CommitsOnlyOnBranch > 0:
+		result = fmt.Sprintf(i18n.LANGUAGEMAPPING.GitDeleteBranchLosesCommits, popUp.CommitsOnlyOnBranch)
+	default:
+		resultStyle = style.NewStyle.Faint(true)
 	}
+	deleteConfirmationPrompt += "\n\n" + resultStyle.Render(result)
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(deleteConfirmationPrompt)
 }
 
@@ -205,6 +216,9 @@ func (popUp *ChooseSwitchBranchTypePopUpModel) Hints() []string {
 }
 
 func (popUp *GitDeleteBranchConfirmPromptPopUpModel) Hints() []string {
+	if !popUp.IsCounted {
+		return i18n.LANGUAGEMAPPING.KeyBindingForGitDeleteBranchConfirmPromptPopUp[1:] // without enter
+	}
 	return i18n.LANGUAGEMAPPING.KeyBindingForGitDeleteBranchConfirmPromptPopUp
 }
 

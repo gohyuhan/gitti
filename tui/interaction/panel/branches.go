@@ -55,7 +55,6 @@ func renameBranch(m *types.GittiModel) tea.Cmd {
 func deleteBranch(m *types.GittiModel) tea.Cmd {
 	if item, ok := selected[branch.GitBranchItem](&m.CurrentRepoBranchesInfoList); ok && !item.IsCheckedOut {
 		branchPopUp.InitGitDeleteBranchConfirmPromptPopUpModel(m, item.BranchName)
-		services.CountCommitsOnlyOnBranchService(m, item.BranchName)
 	}
 	return nil
 }

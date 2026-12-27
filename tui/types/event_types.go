@@ -22,9 +22,11 @@ type DetailPanelStateAndLayoutUpdateEventDataStructure struct {
 	DiffSource git.DiffSource // zero when the content is not the diff of a changed file
 }
 
+// CommitsOnlyOnBranchEventDataStructure is the count for the delete confirmation PopUp
 type CommitsOnlyOnBranchEventDataStructure struct {
-	BranchName string
-	Count      int
+	PopUp PopUp
+	Count int
+	Err   error
 }
 
 type GitAddRemoteResultEventDataStructure struct {

@@ -12,6 +12,21 @@ import (
 
 // ------------------------------------
 //
+//	Show how many commits are lost with the branch, unless the popup that asked was closed
+//
+// ------------------------------------
+func UpdateCommitsOnlyOnBranch(m *types.GittiModel, counted types.CommitsOnlyOnBranchEventDataStructure) {
+	popUp, ok := m.PopUp.(*GitDeleteBranchConfirmPromptPopUpModel)
+	if !ok || popUp != counted.PopUp {
+		return
+	}
+	popUp.IsCounted = true
+	popUp.CommitsOnlyOnBranch = counted.Count
+	popUp.CountError = counted.Err
+}
+
+// ------------------------------------
+//
 //	Rebuild both the available-branch and selected-branch lists after a select
 //	or unselect action. Moving a branch to/from the selected list resets both
 //	list.Model instances while preserving the nearest valid cursor positions.

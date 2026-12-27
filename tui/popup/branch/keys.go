@@ -59,6 +59,9 @@ func (popUp *GitDeleteBranchConfirmPromptPopUpModel) Keys() types.Keys {
 }
 
 func (popUp *GitDeleteBranchConfirmPromptPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
+	if !popUp.IsCounted {
+		return nil
+	}
 	return services.GitDeleteBranchService(m, popUp.BranchName)
 }
 

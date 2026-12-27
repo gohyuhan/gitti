@@ -63,12 +63,15 @@ func (p *ChooseSwitchBranchTypePopUpModel) FocusedList() *list.Model { return &p
 // ------------------------------------
 //
 //	GitDeleteBranchConfirmPromptPopUpModel holds the target branch name for the
-//	deletion confirmation prompt popup.
+//	deletion confirmation prompt popup, and the commits that are lost with it. The branch
+//	cannot be deleted before they are counted and the user can see the result.
 //
 // ------------------------------------
 type GitDeleteBranchConfirmPromptPopUpModel struct {
 	BranchName          string
-	CommitsOnlyOnBranch int // lost with the branch; 0 until they are counted
+	IsCounted           bool // the count has ended, with a result or with an error
+	CommitsOnlyOnBranch int
+	CountError          error
 }
 
 // ------------------------------------
