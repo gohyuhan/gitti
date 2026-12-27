@@ -63,7 +63,7 @@ func GittiPasteInteraction(msg tea.PasteMsg, m *types.GittiModel) (*types.GittiM
 	case textview.IsTypingSearch(m):
 		return m, textview.UpdateSearch(m, tea.PasteMsg{Content: strings.TrimSpace(msg.Content)})
 	case m.IsTyping():
-		return m, pasteIntoInput(m, msg.Content)
+		return m, pasteIntoInput(m, activeInput(m), msg.Content)
 	}
 	return m, nil
 }

@@ -229,6 +229,7 @@ type CopyValueResolvedMsg struct {
 // ClipboardReadMsg is the text of the system clipboard for the inputs of a popup
 type ClipboardReadMsg struct {
 	PopUp   any
+	Input   Input // the input that had the focus
 	Content string
 	Err     error
 }

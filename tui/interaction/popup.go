@@ -66,11 +66,14 @@ func handleInputKey(m *types.GittiModel, msg tea.KeyPressMsg) tea.Cmd {
 			return nil
 		}
 	case "ctrl+p":
-		// read in the background, the text is inserted when it arrives
+		if input == nil {
+			return nil
+		}
+		// read in the background, PasteFromClipboard inserts the text when it arrives
 		popUp := m.PopUp
 		return func() tea.Msg {
 			content, err := clipboard.ReadAll()
-			return types.ClipboardReadMsg{PopUp: popUp, Content: content, Err: err}
+			return types.ClipboardReadMsg{PopUp: popUp, Input: input, Content: content, Err: err}
 		}
 	case "ctrl+y":
 		if input == nil {
@@ -155,8 +158,12 @@ func activeInput(m *types.GittiModel) types.Input {
 //
 // ------------------------------------
 func updateInput(m *types.GittiModel, msg tea.Msg) tea.Cmd {
+	return updateGivenInput(m, activeInput(m), msg)
+}
+
+func updateGivenInput(m *types.GittiModel, input types.Input, msg tea.Msg) tea.Cmd {
 	var cmd tea.Cmd
-	switch input := activeInput(m).(type) {
+	switch input := input.(type) {
 	case *textinput.Model:
 		*input, cmd = input.Update(msg)
 	case *textarea.Model:
@@ -172,14 +179,34 @@ func updateInput(m *types.GittiModel, msg tea.Msg) tea.Cmd {
 
 // ------------------------------------
 //
-//	Insert pasted text at the cursor of the active input. A line break at the end is dropped for a
+//	Insert the text of the clipboard into the input that had the focus when the user asked for it,
+//	unless its popup was closed
+//
+// ------------------------------------
+func PasteFromClipboard(m *types.GittiModel, read types.ClipboardReadMsg) tea.Cmd {
+	popUp, ok := m.PopUp.(types.InputPopUp)
+	if !ok || m.PopUp != read.PopUp || !slices.Contains(popUp.Inputs(), read.Input) {
+		return nil
+	}
+	if read.Input.Focused() {
+		return pasteIntoInput(m, read.Input, read.Content)
+	}
+	// an input takes text only while it has the focus
+	read.Input.Focus()
+	defer read.Input.Blur()
+	return pasteIntoInput(m, read.Input, read.Content)
+}
+
+// ------------------------------------
+//
+//	Insert pasted text at the cursor of an input. A line break at the end is dropped for a
 //	single line input, where it would become a space.
 //
 // ------------------------------------
-func pasteIntoInput(m *types.GittiModel, content string) tea.Cmd {
+func pasteIntoInput(m *types.GittiModel, input types.Input, content string) tea.Cmd {
 	content = strings.ReplaceAll(content, "\r\n", "\n")
-	if _, ok := activeInput(m).(*textinput.Model); ok {
+	if _, ok := input.(*textinput.Model); ok {
 		content = strings.TrimRight(content, "\r\n")
 	}
-	return updateInput(m, tea.PasteMsg{Content: content})
+	return updateGivenInput(m, input, tea.PasteMsg{Content: content})
 }

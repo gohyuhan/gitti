@@ -188,19 +188,48 @@ func TestTheTerminalGetsTheTextWithoutAClipboard(t *testing.T) {
 	}
 }
 
-func TestPastedTextGoesToThePopUpThatAskedForIt(t *testing.T) {
+func TestPastedTextGoesToTheInputThatAskedForIt(t *testing.T) {
 	app := openDiff(t)
 	app.press("c")
 	popUp := app.model.PopUp
-	value := func() string { return popUp.(types.InputPopUp).Inputs()[0].Value() }
-	app.send(types.ClipboardReadMsg{PopUp: popUp, Content: "text"})
-	if value() != "text" {
-		t.Fatalf("the input is %q", value())
+	inputs := popUp.(types.InputPopUp).Inputs()
+	title, description := inputs[0], inputs[1]
+	wantValues := func(when string, wantTitle string, wantDescription string) {
+		t.Helper()
+		if title.Value() != wantTitle || description.Value() != wantDescription {
+			t.Fatalf("%s: the title is %q and the description %q", when, title.Value(), description.Value())
+		}
 	}
-	app.send(types.ClipboardReadMsg{PopUp: popUp, Err: errors.New("no clipboard")})
+	app.send(types.ClipboardReadMsg{PopUp: popUp, Input: title, Content: "text\n"})
+	wantValues("pasted", "text", "")
+
+	app.press("tab")
+	app.send(types.ClipboardReadMsg{PopUp: popUp, Input: title, Content: " and more\n"})
+	wantValues("the focus has moved to the description", "text and more", "")
+	if title.Focused() || !description.Focused() {
+		t.Fatal("the paste moved the focus")
+	}
+	app.press("x")
+	app.send(types.ClipboardReadMsg{PopUp: popUp, Input: description, Content: "1\r\n2"})
+	wantValues("pasted into the description", "text and more", "x1\n2")
+
+	app.send(types.ClipboardReadMsg{PopUp: popUp, Input: title, Err: errors.New("no clipboard")})
 	app.press("esc")
-	app.send(types.ClipboardReadMsg{PopUp: popUp, Content: "late"})
-	if value() != "text" {
-		t.Fatalf("the closed popup got text: %q", value())
+	app.send(types.ClipboardReadMsg{PopUp: popUp, Input: title, Content: "late"})
+	wantValues("the popup is closed", "text and more", "x1\n2")
+}
+
+// ctrl+p remembers the input at the moment of the key.
+func TestCtrlPAsksForTheFocusedInput(t *testing.T) {
+	app := newTestApp(t)
+	app.press("c")
+	inputs := app.model.PopUp.(types.InputPopUp).Inputs()
+	for i, input := range inputs {
+		readClipboard := app.send(keyPress(t, "ctrl+p"))
+		app.press("tab") // before the clipboard is read
+		read, ok := resultOf(readClipboard).(types.ClipboardReadMsg)
+		if !ok || read.Input != input || read.PopUp != app.model.PopUp {
+			t.Fatalf("input %d: got %+v", i, read)
+		}
 	}
 }

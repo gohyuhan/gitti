@@ -225,12 +225,7 @@ func (gAM *GittiAppModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			services.Warn(m, logging.COPY_VALUE_OPS, reason)
 			return gAM, nil
 		}
-		if m.PopUp != msg.PopUp {
-			return gAM, nil
-		}
-		model, cmd := interaction.GittiPasteInteraction(tea.PasteMsg{Content: msg.Content}, m)
-		gAM.model = model
-		return gAM, cmd
+		return gAM, interaction.PasteFromClipboard(m, msg)
 	case types.IgnoreFinishedMsg:
 		if m.GitOperations.GitFiles != msg.GitFiles {
 			return gAM, nil
