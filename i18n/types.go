@@ -148,7 +148,6 @@ type LanguageMapping struct {
 	LogTitle                    string
 	CherryPickTitle             string
 	EditCherryPickTitle         string
-	ApplyCherryPickTitle        string
 	CherryPickOpsSelectionTitle string
 	CherryPickApplyConfirmTitle string
 	// for Key Bindings
@@ -453,9 +452,6 @@ type LanguageMapping struct {
 	GitResetLatestCommitSoftConfirmation      string
 	GitResetLatestCommitHardConfirmation      string
 	GitResetLatestCommitMixedConfirmation     string
-	GitResetToSelectedCommitSoftInfo          string
-	GitResetToSelectedCommitHardInfo          string
-	GitResetToSelectedCommitMixedInfo         string
 	GitResetToSelectedCommitSoftConfirmation  string
 	GitResetToSelectedCommitHardConfirmation  string
 	GitResetToSelectedCommitMixedConfirmation string
@@ -580,6 +576,5 @@ type LanguageMapping struct {
 	InteractiveRebaseDropBaseCommitCannotBeAMergeCommit                      string
 	InteractiveRebaseDropCommitCannotBeTheOldestCommit                       string
 	InteractiveRebaseDropPositionMismatchError                               string
-	InteractiveRebaseFeatureComingSoon                                       string
 	ChooseInteractiveRebaseOption                                            string
 }

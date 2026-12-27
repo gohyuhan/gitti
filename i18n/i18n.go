@@ -40,8 +40,5 @@ func InitGittiLanguageMapping(languageCode string) {
 //
 // ------------------------------------
 func IsLanguageCodeSupported(languageCode string) bool {
-	if utils.Contains(SUPPORTED_LANGUAGE_CODE, strings.ToUpper(languageCode)) {
-		return true
-	}
-	return false
+	return utils.Contains(SUPPORTED_LANGUAGE_CODE, strings.ToUpper(languageCode))
 }

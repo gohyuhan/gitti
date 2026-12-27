@@ -29,8 +29,7 @@ import (
 //
 // ------------------------------------
 func processGeneralGitOpsOutputIntoStringArray(dirtyGitOutput []byte) []string {
-	var cleanedStringArray []string
-	cleanedStringArray = strings.Split(strings.TrimSpace(string(dirtyGitOutput)), "\n")
+	cleanedStringArray := strings.Split(strings.TrimSpace(string(dirtyGitOutput)), "\n")
 
 	if len(cleanedStringArray) == 1 && cleanedStringArray[0] == "" {
 		return []string{}
@@ -67,10 +66,9 @@ func processGitOpsOutputForDisplay(dirtyGitOutput []byte) []string {
 //
 // ------------------------------------
 func processOutputIntoStringArrayWithCustomSeperator(dirtyGitOutput []byte, seperator string) []string {
-	var cleanedStringArray []string
 	// Trim only NUL so NUL-delimited (-z) output does not leave a trailing empty record/field
 	// from the final separator; whitespace is kept because -z paths may start or end with a space
-	cleanedStringArray = strings.Split(strings.Trim(string(dirtyGitOutput), "\x00"), seperator)
+	cleanedStringArray := strings.Split(strings.Trim(string(dirtyGitOutput), "\x00"), seperator)
 
 	if len(cleanedStringArray) == 1 && cleanedStringArray[0] == "" {
 		return []string{}

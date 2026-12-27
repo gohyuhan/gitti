@@ -49,7 +49,7 @@ func IsRepoGitInitialized(repoPath string) GitRepoPath {
 		PromptUserForGitInitConfirmation(repoPath)
 
 		// reassign again if user choose to init the repo after prompt
-		gitPathInfo, err = GetGitPathInfo(repoPath)
+		gitPathInfo, _ = GetGitPathInfo(repoPath)
 	}
 
 	return gitPathInfo

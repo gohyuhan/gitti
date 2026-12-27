@@ -57,11 +57,6 @@ func InitCommitFilesList(m *types.GittiModel) bool {
 	// Apply panel filtering if active
 	items, selectedPosition := utils.FilterListItems(items, m.PanelFilterQuery[constant.CommitFilesComponentPanel], previousSelected, previousPosition)
 
-	shortHash := m.CommitFilesCommitHash
-	if len(shortHash) > 7 {
-		shortHash = shortHash[:7]
-	}
-
 	m.CurrentRepoCommitFilesList = utils.NewPanelList(&m.CurrentRepoCommitFilesList, items, GitCommitFileItemDelegate{})
 
 	if len(items) > 0 {

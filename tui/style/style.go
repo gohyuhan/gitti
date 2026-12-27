@@ -28,7 +28,6 @@ var (
 	// list component style
 	ItemStyle         = NewStyle
 	SelectedItemStyle = NewStyle.Foreground(ColorBlueSoft)
-	PaginationStyle   = NewStyle
 
 	// Styles
 	TitleStyle                                     = NewStyle.Bold(true)
@@ -47,8 +46,6 @@ var (
 	KeyBindingKeyMappingInfoStyle                  = NewStyle.Foreground(ColorCyanSoft)
 	FeatureInfoLineStyle                           = NewStyle.Foreground(ColorCyanSoft)
 	KeyBindingAndFeatureInstructionsWarnStyle      = NewStyle.Foreground(ColorYellowWarm)
-	DiffOldLineStyle                               = NewStyle.Foreground(ColorError)
-	DiffNewLineStyle                               = NewStyle.Foreground(ColorGreenSoft)
 	StagedFileStyle                                = NewStyle.Foreground(ColorGreenSoft)
 	UnstagedFileStyle                              = NewStyle.Foreground(ColorError)
 	LocalStatusStyle                               = NewStyle.Foreground(ColorGreenSoft)
