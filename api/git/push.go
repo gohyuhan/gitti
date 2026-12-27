@@ -22,7 +22,7 @@ const MAX_LISTED_UNSEEN_COMMITS = 10
 // PushTarget is the ref on a remote that a push updates.
 type PushTarget struct {
 	Remote       string
-	Ref          string // e.g. "refs/heads/main", or "refs/for/main" for a review; "" for a mirror
+	Ref          string // e.g. "refs/heads/main", or a name as the settings have it, see possibleRefs; "" for a mirror
 	TrackingRef  string // the local copy of a remote branch, e.g. "refs/remotes/origin/main", or ""
 	SetUpstream  bool   // track the remote branch from now on
 	IsConfigured bool   // named by the setting remote.<name>.push
@@ -32,22 +32,45 @@ type PushTarget struct {
 // ------------------------------------
 //
 //	Return how git names the target: "origin/main", "origin refs/for/main" for a ref that is no
-//	branch, and the name of the remote for a mirror
+//	branch, "origin heads/main" when only the remote knows the branch, and the name of the remote
+//	for a mirror
 //
 // ------------------------------------
 func (target PushTarget) Name() string {
-	if branch, isBranch := strings.CutPrefix(target.Ref, branchRefPrefix); isBranch {
+	if target.IsMirror {
+		return target.Remote
+	}
+	refs := possibleRefs(target.Ref)
+	if branch, isBranch := strings.CutPrefix(refs[0], branchRefPrefix); isBranch && len(refs) == 1 {
 		return target.Remote + "/" + branch
 	}
-	return strings.TrimSpace(target.Remote + " " + target.Ref)
+	return target.Remote + " " + target.Ref
 }
 
 const branchRefPrefix = "refs/heads/"
 
+// ------------------------------------
+//
+//	Return the refs that a name in the settings can mean on a remote, without tags. "heads/main" is
+//	the branch "main" or a branch called "heads/main". Git decides with the refs that the remote
+//	has, so a push passes the name on unchanged.
+//
+// ------------------------------------
+func possibleRefs(name string) []string {
+	switch {
+	case strings.HasPrefix(name, "refs/"):
+		return []string{name}
+	case strings.HasPrefix(name, "heads/"):
+		return []string{"refs/" + name, branchRefPrefix + name}
+	default:
+		return []string{branchRefPrefix + name}
+	}
+}
+
 // branchUpstream is the configured upstream of a local branch.
 type branchUpstream struct {
 	remote      string
-	branch      string
+	ref         string // as the settings have it, see possibleRefs
 	trackingRef string
 }
 
@@ -74,7 +97,7 @@ func upstreamOfBranch(branchName string) (branchUpstream, bool) {
 	}
 	return branchUpstream{
 		remote:      parts[0],
-		branch:      strings.TrimPrefix(strings.TrimPrefix(parts[1], "refs/"), "heads/"), // git also accepts "heads/main" and "main"
+		ref:         parts[1],
 		trackingRef: parts[2],
 	}, true
 }
@@ -102,9 +125,15 @@ func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTar
 		var targets []PushTarget
 		for _, destination := range destinations {
 			target := PushTarget{Remote: remoteName, Ref: destination, IsConfigured: true}
-			if branch, isBranch := strings.CutPrefix(destination, branchRefPrefix); isBranch {
-				target.TrackingRef = trackingRef(remoteName, branch)
+			for _, ref := range possibleRefs(destination) {
+				branch, isBranch := strings.CutPrefix(ref, branchRefPrefix)
+				if !isBranch {
+					continue
+				}
 				target.SetUpstream = !hasUpstream
+				if target.TrackingRef == "" || !revisionExists(target.TrackingRef) {
+					target.TrackingRef = trackingRef(remoteName, branch)
+				}
 			}
 			targets = append(targets, target)
 		}
@@ -124,8 +153,8 @@ func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTar
 		return []PushTarget{sameName}
 	}
 
-	upstreamTarget := PushTarget{Remote: remoteName, Ref: branchRefPrefix + upstream.branch, TrackingRef: upstream.trackingRef}
-	if upstream.branch == branchName {
+	upstreamTarget := PushTarget{Remote: remoteName, Ref: upstream.ref, TrackingRef: upstream.trackingRef}
+	if slices.Contains(possibleRefs(upstream.ref), sameName.Ref) {
 		return []PushTarget{upstreamTarget}
 	}
 	switch readConfig("--get", "push.default") {
@@ -163,6 +192,15 @@ func trackingRef(remoteName string, branchName string) string {
 
 // ------------------------------------
 //
+//	Report whether a revision, e.g. a ref, exists in the repository
+//
+// ------------------------------------
+func revisionExists(revision string) bool {
+	return executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "--verify", "--quiet", revision}, false).Run() == nil
+}
+
+// ------------------------------------
+//
 //	Return the output of git config without the last line break, "" for a setting that is not set
 //
 // ------------------------------------
@@ -173,8 +211,9 @@ func readConfig(arguments ...string) string {
 
 // ------------------------------------
 //
-//	Return the refs that the refspecs of remote.<name>.push give the checked out branch, by the
-//	rules of git. None when they are only about other refs.
+//	Return the destinations that the refspecs of remote.<name>.push give the checked out branch, by
+//	the rules of git and as the settings have them, see possibleRefs. None when they are only about
+//	other refs.
 //
 // ------------------------------------
 func configuredDestinations(refspecs []string, branchName string) []string {
@@ -195,19 +234,23 @@ func configuredDestinations(refspecs []string, branchName string) []string {
 		default:
 			destination = strings.Replace(destination, "*", wildcard, 1)
 		}
-		if !strings.HasPrefix(destination, "refs/") {
-			destination = branchRefPrefix + strings.TrimPrefix(destination, "heads/")
-		}
 		if !slices.Contains(destinations, destination) {
 			destinations = append(destinations, destination)
 		}
 	}
 	return slices.DeleteFunc(destinations, func(destination string) bool {
-		return slices.ContainsFunc(refspecs, func(refspec string) bool {
+		refs := possibleRefs(destination)
+		for _, refspec := range refspecs {
 			excluded, isNegative := strings.CutPrefix(refspec, "^")
-			_, isMatch := matchRefPattern(excluded, destination)
-			return isNegative && isMatch
-		})
+			if !isNegative {
+				continue
+			}
+			refs = slices.DeleteFunc(refs, func(ref string) bool {
+				_, isMatch := matchRefPattern(excluded, ref)
+				return isMatch
+			})
+		}
+		return len(refs) == 0
 	})
 }
 

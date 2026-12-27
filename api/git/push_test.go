@@ -231,18 +231,17 @@ func TestPushFollowsTheConfiguredDestination(t *testing.T) {
 		{"heads/main:refs/for/main", "refs/for/main"},
 		{"+refs/heads/*:refs/heads/me/*", "refs/heads/me/main"},
 		{"refs/heads/m*n:refs/x/*/y", "refs/x/ai/y"},
-		{"main:review", "refs/heads/review"},
 		{"main", "refs/heads/main"},
 		{"HEAD", "refs/heads/main"},
 		{"refs/heads/main", "refs/heads/main"},
-		{"main:one main:two", "refs/heads/one refs/heads/two"},
-		{"main:heads/main", "refs/heads/main"},
+		{"main:refs/heads/one main:refs/heads/two", "refs/heads/one refs/heads/two"},
 		{":", ""},
 		{"refs/heads/other:refs/heads/z", ""},
 		{"refs/tags/*", ""},
 		{"refs/heads/* ^refs/heads/m*", ""},
 		{"refs/heads/*:refs/x/* ^refs/heads/main", "refs/x/main"},
 		{"refs/heads/*:refs/x/* ^refs/x/main", ""},
+		{"main:review ^refs/heads/review", ""},
 	} {
 		t.Run(test.refspecs, func(t *testing.T) {
 			r := newPushRepo(t)
@@ -279,6 +278,128 @@ func TestPushFollowsTheConfiguredDestination(t *testing.T) {
 				t.Fatalf("got %q, want %q", got, want)
 			}
 		})
+	}
+}
+
+// refsAtHead returns the refs of origin that hold the commit that is checked out.
+func (repo *pushRepo) refsAtHead() string {
+	repo.t.Helper()
+	head := repo.git("rev-parse", "HEAD")
+	var refs []string
+	for line := range strings.SplitSeq(repo.git("ls-remote", "origin", "refs/*"), "\n") {
+		if hash, ref, _ := strings.Cut(line, "\t"); hash == head {
+			refs = append(refs, ref)
+		}
+	}
+	return strings.Join(refs, " ")
+}
+
+// What a short name in the settings means depends on the refs of the remote. The expected refs are
+// the ones that "git push origin" itself uses, "" when it refuses.
+func TestPushToAShortNameGoesWhereGitSendsIt(t *testing.T) {
+	settings := map[string]func(r *pushRepo, name string){
+		"push": func(r *pushRepo, name string) { r.setRefspecs("push", "main:"+name) },
+		"upstream": func(r *pushRepo, name string) {
+			r.setRefspecs("fetch", "+"+name+":refs/remotes/origin/copy")
+			if _, err := r.gitErr("fetch", "-q"); err != nil {
+				r.t.Skip("the remote has no such ref, so it is no upstream")
+			}
+			r.git("config", "branch.main.merge", name)
+			r.git("config", "push.default", "upstream")
+		},
+	}
+	for _, test := range []struct{ name, remoteRefs, want string }{
+		{"heads/topic", "", "refs/heads/heads/topic"},
+		{"heads/topic", "refs/heads/topic", "refs/heads/topic"},
+		{"heads/topic", "refs/heads/heads/topic", "refs/heads/heads/topic"},
+		{"heads/topic", "refs/heads/topic refs/heads/heads/topic", ""}, // git refuses to choose
+		{"heads/main", "", "refs/heads/main"},
+		{"topic", "", "refs/heads/topic"},
+		{"topic", "refs/heads/topic", "refs/heads/topic"},
+		{"topic", "refs/heads/heads/topic", "refs/heads/topic"},
+		{"topic", "refs/tags/topic", ""},
+		{"tags/topic", "", "refs/heads/tags/topic"},
+		{"tags/topic", "refs/tags/topic", ""},
+		{"refs/review/topic", "refs/review/topic", "refs/review/topic"},
+	} {
+		for setting, configure := range settings {
+			t.Run(strings.Join([]string{setting, test.name, test.remoteRefs}, ","), func(t *testing.T) {
+				r := newPushRepo(t)
+				for ref := range strings.FieldsSeq(test.remoteRefs) {
+					r.git("push", "-q", "origin", "main~1:"+ref)
+				}
+				configure(r, test.name)
+				r.commit("n.txt", "n\n", "N")
+
+				output, err := r.gitErr("push", "--dry-run", "--porcelain", "origin")
+				if test.want == "" && err == nil || test.want != "" && !strings.Contains(output, "refs/heads/main:"+test.want+"\t") {
+					t.Fatalf("git itself does not push to %q: %s", test.want, output)
+				}
+				if status, output := r.push(PUSH); r.refsAtHead() != test.want || (status == 0) != (test.want != "") {
+					t.Fatalf("status %d, the push went to %q, want %q: %s", status, r.refsAtHead(), test.want, output)
+				}
+			})
+		}
+	}
+}
+
+// A safe force push finds the local copy of either branch that "heads/review" can mean.
+func TestSafeForcePushToAShortName(t *testing.T) {
+	for _, test := range []struct{ remoteRef, want string }{
+		{"", "refs/heads/heads/review"},
+		{"refs/heads/review", "refs/heads/review"},
+		{"refs/heads/heads/review", "refs/heads/heads/review"},
+	} {
+		t.Run(test.remoteRef, func(t *testing.T) {
+			r := newPushRepo(t)
+			r.git("branch", "--unset-upstream")
+			r.setRefspecs("push", "main:heads/review")
+			if test.remoteRef != "" {
+				r.git("push", "-q", "origin", "main:"+test.remoteRef)
+				r.git("fetch", "-q")
+			}
+			r.git("commit", "-q", "--amend", "-m", "B2")
+			if status, output := r.push(FORCEPUSHSAFE); status != 0 || r.refsAtHead() != test.want {
+				t.Fatalf("status %d, the push went to %q: %s", status, r.refsAtHead(), output)
+			}
+			if merge := r.git("config", "branch.main.merge"); merge != test.want {
+				t.Fatalf("main tracks %q", merge)
+			}
+
+			r.colleague.git("fetch", "-q", "origin", test.want)
+			r.colleague.git("checkout", "-q", "--detach", "FETCH_HEAD")
+			r.colleague.commit("colleague.txt", "c\n", "work of a colleague")
+			r.colleague.git("push", "-q", "origin", "HEAD:"+test.want)
+			r.git("fetch", "-q")
+			r.git("commit", "-q", "--amend", "-m", "B3")
+			before := r.git("ls-remote", "origin")
+			status, output := r.push(FORCEPUSHSAFE)
+			if status == 0 || r.git("ls-remote", "origin") != before || !strings.Contains(output, "origin heads/review has 1 commit") {
+				t.Fatalf("the commit of a colleague is not protected, status %d: %s", status, output)
+			}
+		})
+	}
+}
+
+// "^refs/heads/review" excludes only one of the two branches that "heads/review" can mean.
+func TestExcludedShortDestination(t *testing.T) {
+	got := configuredDestinations([]string{"main:heads/review", "^refs/heads/review"}, "main")
+	if !slices.Equal(got, []string{"heads/review"}) {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestPushTargetName(t *testing.T) {
+	for ref, want := range map[string]string{
+		"refs/heads/topic":       "origin/topic",
+		"refs/heads/heads/topic": "origin/heads/topic",
+		"topic":                  "origin/topic",
+		"heads/topic":            "origin heads/topic", // only the remote knows which branch it is
+		"refs/for/main":          "origin refs/for/main",
+	} {
+		if got := (PushTarget{Remote: "origin", Ref: ref}).Name(); got != want {
+			t.Errorf("%s: got %q, want %q", ref, got, want)
+		}
 	}
 }
 

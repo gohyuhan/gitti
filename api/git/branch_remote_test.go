@@ -449,7 +449,7 @@ func TestGitSetRemoteAsTrackingUpstreamWithAnotherFetchSetting(t *testing.T) {
 		if got := strings.TrimSpace(r.git("for-each-ref", "--format=%(upstream)", "refs/heads/main")); got != test.want {
 			t.Errorf("%s: the upstream is %q, want %q", test.refspec, got, test.want)
 		}
-		if targets := gitCommit.PushTargets("origin", "main"); len(targets) != 1 || targets[0].Ref != "refs/heads/main" {
+		if targets := gitCommit.PushTargets("origin", "main"); len(targets) != 1 || targets[0].Ref != test.merge {
 			t.Errorf("%s: a push goes to %+v", test.refspec, targets)
 		}
 	}
