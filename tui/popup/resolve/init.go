@@ -7,6 +7,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -44,7 +45,7 @@ func InitGitResolveConflictOptionPopUpModel(m *types.GittiModel, fileDisplayName
 	}
 
 	width := (min(constant.MaxGitResolveConflictOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	rROL := list.New(items, GitResolveConflictOptionDelegate{}, width, constant.PopUpGitResolveConflictOptionPopUpHeight)
+	rROL := list.New(items, option.Delegate{}, width, 0)
 	rROL.SetShowPagination(false)
 	rROL.SetShowStatusBar(false)
 	rROL.SetFilteringEnabled(false)

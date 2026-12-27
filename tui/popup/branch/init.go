@@ -8,6 +8,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -94,7 +95,7 @@ func InitChooseNewBranchTypePopUpModel(m *types.GittiModel) {
 		items = append(items, GitNewBranchTypeOptionItem(newBranchOption))
 	}
 	width := (min(constant.MaxChooseNewBranchTypePopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	nBTOL := list.New(items, GitNewBranchTypeOptionDelegate{}, width, constant.PopUpChooseNewBranchTypeHeight)
+	nBTOL := list.New(items, option.Delegate{}, width, 0)
 	nBTOL.SetShowPagination(false)
 	nBTOL.SetShowStatusBar(false)
 	nBTOL.SetFilteringEnabled(false)
@@ -145,7 +146,7 @@ func InitChooseSwitchBranchTypePopUpModel(m *types.GittiModel, branchName string
 	}
 
 	width := (min(constant.MaxChooseSwitchBranchTypePopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	sBTOL := list.New(items, GitSwitchBranchTypeOptionDelegate{}, width, constant.PopUpChooseSwitchBranchTypeHeight)
+	sBTOL := list.New(items, option.Delegate{}, width, 0)
 	sBTOL.SetShowPagination(false)
 	sBTOL.SetShowStatusBar(false)
 	sBTOL.SetFilteringEnabled(false)

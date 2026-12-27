@@ -8,6 +8,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -68,7 +69,7 @@ func InitChooseRemotePopUpModel(m *types.GittiModel, remoteList []git.GitRemoteI
 		items = append(items, GitRemoteItem(remote))
 	}
 	width := (min(constant.MaxChooseRemotePopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	rL := list.New(items, GitRemoteItemDelegate{}, width, constant.PopUpChooseRemoteHeight)
+	rL := list.New(items, option.Delegate{}, width, 0)
 	rL.SetShowPagination(false)
 	rL.SetShowStatusBar(false)
 	rL.SetFilteringEnabled(false)

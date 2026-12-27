@@ -8,6 +8,7 @@ import (
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/component/commitlog"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -44,7 +45,7 @@ func InitGitCherryPickOptionSelectionPopUpModel(m *types.GittiModel) {
 		items = append(items, CherryPickOpsOptionItem(newCherryPickOption))
 	}
 	width := (min(constant.MaxGitCherryPickOptionSelectionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	gCPOOL := list.New(items, CherryPickOpsOptionDelegate{}, width, constant.PopUpGitCherryPickOptionSelectionHeight)
+	gCPOOL := list.New(items, option.Delegate{}, width, 0)
 	gCPOOL.SetShowPagination(false)
 	gCPOOL.SetShowStatusBar(false)
 	gCPOOL.SetFilteringEnabled(false)
@@ -188,8 +189,7 @@ func InitGitRevertParentOptionSelectionPopUpModel(m *types.GittiModel, commitHas
 	}
 
 	width := (min(constant.MaxGitRevertParentOptionSelectionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	height := (max(constant.PopUpGitRevertParentOptionSelectionHeight, int(float64(m.Height)*0.8)) - 2)
-	gRPOL := list.New(items, GitRevertParentOptionDelegate{}, width, height)
+	gRPOL := list.New(items, option.Delegate{}, width, 0)
 	gRPOL.SetShowPagination(false)
 	gRPOL.SetShowStatusBar(false)
 	gRPOL.SetFilteringEnabled(false)

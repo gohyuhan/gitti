@@ -2,9 +2,6 @@ package tag
 
 import (
 	"context"
-	"fmt"
-	"io"
-	"strings"
 	"sync/atomic"
 
 	"charm.land/bubbles/v2/list"
@@ -12,11 +9,7 @@ import (
 	"charm.land/bubbles/v2/textarea"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
-	tea "charm.land/bubbletea/v2"
-	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
-	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -98,115 +91,42 @@ type DeleteTagOutputPopUpModel struct {
 
 // ------------------------------------
 //
-//	DeleteTagOptionDelegate renders each tag deletion scope row (name + info).
 //	DeleteTagOptionItem carries the display name, info string, and the deletion
 //	type constant (local or remote) for a single tag deletion choice.
 //
 // ------------------------------------
-type (
-	DeleteTagOptionDelegate struct{}
-	DeleteTagOptionItem     struct {
-		Name          string
-		Info          string
-		DeleteTagType string
-	}
-)
+type DeleteTagOptionItem struct {
+	Name          string
+	Info          string
+	DeleteTagType string
+}
 
 func (i DeleteTagOptionItem) FilterValue() string {
 	return i.Name
 }
 
-func (d DeleteTagOptionDelegate) Height() int                             { return 2 }
-func (d DeleteTagOptionDelegate) Spacing() int                            { return 0 }
-func (d DeleteTagOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d DeleteTagOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(DeleteTagOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	infoStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	infoStr = utils.TruncateString(infoStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(infoStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i DeleteTagOptionItem) OptionName() string        { return i.Name }
+func (i DeleteTagOptionItem) OptionDescription() string { return i.Info }
 
 // ------------------------------------
 //
-//	GitRemoteForDeleteRemoteTagItemDelegate renders each remote row (name + URL)
-//	in the remote selection list for remote tag deletion.
 //	GitRemoteForDeleteRemoteTagItem carries the remote name, URL, and fetch/push
 //	flags for a single remote entry.
 //
 // ------------------------------------
-type (
-	GitRemoteForDeleteRemoteTagItemDelegate struct{}
-	GitRemoteForDeleteRemoteTagItem         struct {
-		Name  string
-		Url   string
-		Fetch bool
-		Push  bool
-	}
-)
+type GitRemoteForDeleteRemoteTagItem struct {
+	Name  string
+	Url   string
+	Fetch bool
+	Push  bool
+}
 
 func (i GitRemoteForDeleteRemoteTagItem) FilterValue() string {
 	return i.Name
 }
 
-func (d GitRemoteForDeleteRemoteTagItemDelegate) Height() int                             { return 2 }
-func (d GitRemoteForDeleteRemoteTagItemDelegate) Spacing() int                            { return 0 }
-func (d GitRemoteForDeleteRemoteTagItemDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d GitRemoteForDeleteRemoteTagItemDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(GitRemoteForDeleteRemoteTagItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	urlStr := fmt.Sprintf("    %s", i.Url)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	urlStr = utils.TruncateString(urlStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	urlRendered := style.ItemStyle.Faint(true).Render(urlStr)
-	fullStr := nameRendered + "\n" + "  " + urlRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i GitRemoteForDeleteRemoteTagItem) OptionName() string        { return i.Name }
+func (i GitRemoteForDeleteRemoteTagItem) OptionDescription() string { return i.Url }
 
 // ------------------------------------
 //
@@ -223,59 +143,22 @@ type ChoosePushTagOptionPopUpModel struct {
 
 // ------------------------------------
 //
-//	PushTagOptionDelegate renders each push option row (name + info) in the push
-//	tag option list.
 //	PushTagOptionItem carries the display name, info string, and the push type
 //	constant for a single push action choice.
 //
 // ------------------------------------
-type (
-	PushTagOptionDelegate struct{}
-	PushTagOptionItem     struct {
-		Name        string
-		Info        string
-		PushTagType string
-	}
-)
+type PushTagOptionItem struct {
+	Name        string
+	Info        string
+	PushTagType string
+}
 
 func (i PushTagOptionItem) FilterValue() string {
 	return i.Name
 }
 
-func (d PushTagOptionDelegate) Height() int                             { return 2 }
-func (d PushTagOptionDelegate) Spacing() int                            { return 0 }
-func (d PushTagOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d PushTagOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(PushTagOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	infoStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	infoStr = utils.TruncateString(infoStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(infoStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i PushTagOptionItem) OptionName() string        { return i.Name }
+func (i PushTagOptionItem) OptionDescription() string { return i.Info }
 
 // ------------------------------------
 //
@@ -309,59 +192,22 @@ type ChooseFetchTagOptionPopUpModel struct {
 
 // ------------------------------------
 //
-//	FetchTagOptionDelegate renders each fetch option row (name + info) in the
-//	fetch tag option list.
 //	FetchTagOptionItem carries the display name, info string, and the fetch type
 //	constant for a single fetch action choice.
 //
 // ------------------------------------
-type (
-	FetchTagOptionDelegate struct{}
-	FetchTagOptionItem     struct {
-		Name         string
-		Info         string
-		FetchTagType string
-	}
-)
+type FetchTagOptionItem struct {
+	Name         string
+	Info         string
+	FetchTagType string
+}
 
 func (i FetchTagOptionItem) FilterValue() string {
 	return i.Name
 }
 
-func (d FetchTagOptionDelegate) Height() int                             { return 2 }
-func (d FetchTagOptionDelegate) Spacing() int                            { return 0 }
-func (d FetchTagOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d FetchTagOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(FetchTagOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	infoStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	infoStr = utils.TruncateString(infoStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(infoStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i FetchTagOptionItem) OptionName() string        { return i.Name }
+func (i FetchTagOptionItem) OptionDescription() string { return i.Info }
 
 // ------------------------------------
 //
@@ -394,53 +240,18 @@ type ChooseTagActionPopUpModel struct {
 
 // ------------------------------------
 //
-//	TagActionOptionDelegate renders each tag action row (name + info)
+//	TagActionOptionItem carries the display name, info string, and the action of a tag action choice.
 //
 // ------------------------------------
-type (
-	TagActionOptionDelegate struct{}
-	TagActionOptionItem     struct {
-		Name          string
-		Info          string
-		TagActionType string
-	}
-)
+type TagActionOptionItem struct {
+	Name          string
+	Info          string
+	TagActionType string
+}
 
 func (i TagActionOptionItem) FilterValue() string {
 	return i.Name
 }
 
-func (d TagActionOptionDelegate) Height() int                             { return 2 }
-func (d TagActionOptionDelegate) Spacing() int                            { return 0 }
-func (d TagActionOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d TagActionOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(TagActionOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	infoStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	infoStr = utils.TruncateString(infoStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(infoStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i TagActionOptionItem) OptionName() string        { return i.Name }
+func (i TagActionOptionItem) OptionDescription() string { return i.Info }

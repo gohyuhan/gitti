@@ -2,20 +2,12 @@ package remote
 
 import (
 	"context"
-	"fmt"
-	"io"
-	"strings"
 	"sync/atomic"
-	"unicode/utf8"
 
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
-	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
-	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -55,65 +47,33 @@ type ChooseRemotePopUpModel struct {
 // ------------------------------------
 //
 //	GitRemoteItem holds the name, URL, and fetch/push flags for one configured
-//	git remote. GitRemoteItemDelegate renders each row as a two-line entry with
-//	the remote name on the first line and the URL (faint) on the second line.
-//	Rows with empty name/URL render the "use local branch" rebase option instead.
+//	git remote.
 //
 // ------------------------------------
-type (
-	GitRemoteItemDelegate struct{}
-	GitRemoteItem         struct {
-		Name  string
-		Url   string
-		Fetch bool
-		Push  bool
-	}
-)
+type GitRemoteItem struct {
+	Name  string
+	Url   string
+	Fetch bool
+	Push  bool
+}
 
 func (i GitRemoteItem) FilterValue() string {
 	return i.Name
 }
 
-func (d GitRemoteItemDelegate) Height() int                             { return 2 }
-func (d GitRemoteItemDelegate) Spacing() int                            { return 0 }
-func (d GitRemoteItemDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d GitRemoteItemDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(GitRemoteItem)
-	if !ok {
-		return
+// OptionName and OptionDescription show an item without a name and URL as the local branch.
+func (i GitRemoteItem) OptionName() string {
+	if i.Name == "" && i.Url == "" {
+		return i18n.LANGUAGEMAPPING.GitRebaseUseLocalBranch
 	}
+	return i.Name
+}
 
-	var nameStr string
-	var urlStr string
-	if utf8.RuneCountInString(i.Name) < 1 && utf8.RuneCountInString(i.Url) < 1 {
-		nameStr = fmt.Sprintf("   %s", i18n.LANGUAGEMAPPING.GitRebaseUseLocalBranch)
-		urlStr = fmt.Sprintf("    %s", i18n.LANGUAGEMAPPING.GitRebaseUseLocalBranchDesc)
-	} else {
-		nameStr = fmt.Sprintf("   %s", i.Name)
-		urlStr = fmt.Sprintf("    %s", i.Url)
+func (i GitRemoteItem) OptionDescription() string {
+	if i.Name == "" && i.Url == "" {
+		return i18n.LANGUAGEMAPPING.GitRebaseUseLocalBranchDesc
 	}
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	urlStr = utils.TruncateString(urlStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	urlRendered := style.ItemStyle.Faint(true).Render(urlStr)
-	fullStr := nameRendered + "\n" + "  " + urlRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
+	return i.Url
 }
 
 // ------------------------------------

@@ -7,6 +7,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -44,7 +45,7 @@ func InitChooseGitPullTypePopUpModel(m *types.GittiModel) {
 	}
 
 	width := (min(constant.MaxChooseGitPullTypePopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	cGPOL := list.New(items, GitPullTypeOptionDelegate{}, width, constant.PopUpChooseGitPullTypeHeight)
+	cGPOL := list.New(items, option.Delegate{}, width, 0)
 	cGPOL.SetShowPagination(false)
 	cGPOL.SetShowStatusBar(false)
 	cGPOL.SetFilteringEnabled(false)

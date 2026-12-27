@@ -32,20 +32,15 @@ type InteractiveRebaseOptionPopUpModel struct {
 
 // ------------------------------------
 //
-//	InteractiveRebaseOptionDelegate renders each interactive rebase option row
-//	(name + info) in the operation type selection list.
 //	InteractiveRebaseOptionItem carries the display name, info string, and the
 //	interactive rebase type constant for a single operation choice.
 //
 // ------------------------------------
-type (
-	InteractiveRebaseOptionDelegate struct{}
-	InteractiveRebaseOptionItem     struct {
-		Name                  string
-		Info                  string
-		InteractiveRebaseType string
-	}
-)
+type InteractiveRebaseOptionItem struct {
+	Name                  string
+	Info                  string
+	InteractiveRebaseType string
+}
 
 // ------------------------------------
 //
@@ -61,58 +56,26 @@ func (i InteractiveRebaseOptionItem) FilterValue() string {
 //	Returns list delegate row height for interactive rebase option items
 //
 // ------------------------------------
-func (d InteractiveRebaseOptionDelegate) Height() int { return 2 }
 
 // ------------------------------------
 //
 //	Returns list delegate row spacing for interactive rebase option items
 //
 // ------------------------------------
-func (d InteractiveRebaseOptionDelegate) Spacing() int { return 0 }
 
 // ------------------------------------
 //
 //	No-op update hook for interactive rebase option list delegate
 //
 // ------------------------------------
-func (d InteractiveRebaseOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
 
 // ------------------------------------
 //
 //	Renders one interactive rebase option row with truncation and selected styling
 //
 // ------------------------------------
-func (d InteractiveRebaseOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(InteractiveRebaseOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	infoStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	infoStr = utils.TruncateString(infoStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(infoStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i InteractiveRebaseOptionItem) OptionName() string        { return i.Name }
+func (i InteractiveRebaseOptionItem) OptionDescription() string { return i.Info }
 
 // *************************************************************************************
 //                        INTERACTIVE REBASE - FIXUP / SQUASH

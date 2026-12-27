@@ -2,19 +2,12 @@ package push
 
 import (
 	"context"
-	"fmt"
-	"io"
-	"strings"
 	"sync/atomic"
 
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/viewport"
-	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/api/git"
-	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
-	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -32,61 +25,24 @@ type ChoosePushTypePopUpModel struct {
 
 // ------------------------------------
 //
-//	GitPushOptionDelegate renders each push type row (name + command info) in
-//	the choose push type option list.
 //	GitPushOptionItem carries the display name, command info string, and the
 //	push type constant for a single push mode choice, or the target for a target choice
 //	(its PushType is empty).
 //
 // ------------------------------------
-type (
-	GitPushOptionDelegate struct{}
-	GitPushOptionItem     struct {
-		Name     string
-		Info     string
-		PushType string
-		Target   git.PushTarget
-	}
-)
+type GitPushOptionItem struct {
+	Name     string
+	Info     string
+	PushType string
+	Target   git.PushTarget
+}
 
 func (i GitPushOptionItem) FilterValue() string {
 	return i.Name
 }
 
-func (d GitPushOptionDelegate) Height() int                             { return 2 }
-func (d GitPushOptionDelegate) Spacing() int                            { return 0 }
-func (d GitPushOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d GitPushOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(GitPushOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	urlStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	urlStr = utils.TruncateString(urlStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(urlStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i GitPushOptionItem) OptionName() string        { return i.Name }
+func (i GitPushOptionItem) OptionDescription() string { return i.Info }
 
 // ------------------------------------
 //

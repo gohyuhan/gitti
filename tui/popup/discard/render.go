@@ -6,6 +6,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 
@@ -23,7 +24,7 @@ func RenderGitDiscardTypeOptionPopUp(m *types.GittiModel) string {
 	if ok {
 		popUpWidth := min(constant.MaxGitDiscardTypeOptionPopUpWidth, int(float64(m.Width)*0.8))
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitDiscardTypeOptionTitle)
-		popUp.DiscardTypeOptionList.SetWidth(popUpWidth - 4)
+		option.Fit(&popUp.DiscardTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,

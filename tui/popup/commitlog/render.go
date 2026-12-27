@@ -6,6 +6,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -21,7 +22,7 @@ func RenderGitCherryPickOptionSelectionPopUp(m *types.GittiModel) string {
 	if ok {
 		popUpWidth := min(constant.MaxGitCherryPickOptionSelectionPopUpWidth, int(float64(m.Width)*0.8))
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CherryPickOpsSelectionTitle)
-		popUp.CherryPickedOpsOption.SetWidth(popUpWidth - 4)
+		option.Fit(&popUp.CherryPickedOpsOption, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
@@ -112,10 +113,8 @@ func RenderGitRevertParentOptionSelectionPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*GitRevertParentOptionSelectionPopUpModel)
 	if ok {
 		popUpWidth := min(constant.MaxGitRevertParentOptionSelectionPopUpWidth, int(float64(m.Width)*0.8))
-		popUpHeight := max(constant.PopUpGitRevertParentOptionSelectionHeight, int(float64(m.Height)*0.8))
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitRevertParentOptionSelectionTitle)
-		popUp.GitRevertParentOption.SetWidth(popUpWidth - 4)
-		popUp.GitRevertParentOption.SetHeight(popUpHeight - 2)
+		option.Fit(&popUp.GitRevertParentOption, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,

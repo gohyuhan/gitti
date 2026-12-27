@@ -102,20 +102,15 @@ type GitDeleteBranchOutputPopUpModel struct {
 
 // ------------------------------------
 //
-//	GitNewBranchTypeOptionDelegate renders each new-branch type row (name +
-//	description) in the choose new branch type option list.
 //	GitNewBranchTypeOptionItem carries the display name, description, and the
 //	new branch type constant for a single creation mode choice.
 //
 // ------------------------------------
-type (
-	GitNewBranchTypeOptionDelegate struct{}
-	GitNewBranchTypeOptionItem     struct {
-		Name          string
-		Info          string
-		NewBranchType string
-	}
-)
+type GitNewBranchTypeOptionItem struct {
+	Name          string
+	Info          string
+	NewBranchType string
+}
 
 // ------------------------------------
 //
@@ -147,96 +142,27 @@ func (i GitNewBranchTypeOptionItem) FilterValue() string {
 	return i.Name
 }
 
-func (d GitNewBranchTypeOptionDelegate) Height() int                             { return 2 }
-func (d GitNewBranchTypeOptionDelegate) Spacing() int                            { return 0 }
-func (d GitNewBranchTypeOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d GitNewBranchTypeOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(GitNewBranchTypeOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	infoStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	infoStr = utils.TruncateString(infoStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(infoStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i GitNewBranchTypeOptionItem) OptionName() string        { return i.Name }
+func (i GitNewBranchTypeOptionItem) OptionDescription() string { return i.Info }
 
 // ------------------------------------
 //
-//	GitSwitchBranchTypeOptionDelegate renders each switch type row (name +
-//	description) in the choose switch branch type option list.
 //	GitSwitchBranchTypeOptionItem carries the display name, description, and the
 //	switch branch type constant for a single switch mode choice.
 //
 // ------------------------------------
-type (
-	GitSwitchBranchTypeOptionDelegate struct{}
-	GitSwitchBranchTypeOptionItem     struct {
-		Name             string
-		Info             string
-		SwitchBranchType string
-	}
-)
+type GitSwitchBranchTypeOptionItem struct {
+	Name             string
+	Info             string
+	SwitchBranchType string
+}
 
 func (i GitSwitchBranchTypeOptionItem) FilterValue() string {
 	return i.Name
 }
 
-func (d GitSwitchBranchTypeOptionDelegate) Height() int                             { return 2 }
-func (d GitSwitchBranchTypeOptionDelegate) Spacing() int                            { return 0 }
-func (d GitSwitchBranchTypeOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d GitSwitchBranchTypeOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(GitSwitchBranchTypeOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	infoStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	infoStr = utils.TruncateString(infoStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(infoStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i GitSwitchBranchTypeOptionItem) OptionName() string        { return i.Name }
+func (i GitSwitchBranchTypeOptionItem) OptionDescription() string { return i.Info }
 
 // ------------------------------------
 //

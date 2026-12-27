@@ -3,6 +3,7 @@ package push
 import (
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 
@@ -25,7 +26,7 @@ func RenderChoosePushTypePopUp(m *types.GittiModel) string {
 			titleText = i18n.LANGUAGEMAPPING.PushTargetTitle
 		}
 		title := style.TitleStyle.Width(popUpWidth - 4).Render(titleText)
-		popUp.PushOptionList.SetWidth(popUpWidth - 4)
+		option.Fit(&popUp.PushOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,

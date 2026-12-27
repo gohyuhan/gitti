@@ -11,6 +11,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -94,7 +95,7 @@ func InitChooseDeleteTagOptionPopUpModel(m *types.GittiModel, tagName string) {
 		DeleteTagType: git.TAGDELETEREMOTE,
 	})
 	width := (min(constant.MaxChooseDeleteTagOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	dL := list.New(items, DeleteTagOptionDelegate{}, width, constant.PopUpChooseDeleteTagOptionHeight)
+	dL := list.New(items, option.Delegate{}, width, 0)
 	dL.SetShowPagination(false)
 	dL.SetShowStatusBar(false)
 	dL.SetFilteringEnabled(false)
@@ -125,7 +126,7 @@ func InitChooseRemoteForDeleteRemoteTagPopUpModel(m *types.GittiModel, remoteLis
 		items = append(items, GitRemoteForDeleteRemoteTagItem(remote))
 	}
 	width := (min(constant.MaxChooseRemoteForDeleteRemoteTagPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	rL := list.New(items, GitRemoteForDeleteRemoteTagItemDelegate{}, width, constant.PopUpChooseRemoteHeight)
+	rL := list.New(items, option.Delegate{}, width, 0)
 	rL.SetShowPagination(false)
 	rL.SetShowStatusBar(false)
 	rL.SetFilteringEnabled(false)
@@ -209,7 +210,7 @@ func InitChoosePushTagOptionPopUpModel(m *types.GittiModel, remoteName string, t
 		PushTagType: git.TAGPUSHALLFORCE,
 	})
 	width := (min(constant.MaxChoosePushTagOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	cPTOL := list.New(items, PushTagOptionDelegate{}, width, constant.PopUpChoosePushTagOptionHeight)
+	cPTOL := list.New(items, option.Delegate{}, width, 0)
 	cPTOL.SetShowPagination(false)
 	cPTOL.SetShowStatusBar(false)
 	cPTOL.SetFilteringEnabled(false)
@@ -293,7 +294,7 @@ func InitChooseFetchTagOptionPopUpModel(m *types.GittiModel, remoteName string) 
 		FetchTagType: git.TAGFETCHMIRROR,
 	})
 	width := (min(constant.MaxChooseFetchTagOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	cFTOL := list.New(items, FetchTagOptionDelegate{}, width, constant.PopUpChooseFetchTagOptionHeight)
+	cFTOL := list.New(items, option.Delegate{}, width, 0)
 	cFTOL.SetShowPagination(false)
 	cFTOL.SetShowStatusBar(false)
 	cFTOL.SetFilteringEnabled(false)
@@ -363,7 +364,7 @@ func InitChooseTagActionPopUpModel(m *types.GittiModel, tagName string) {
 		TagActionType: git.TAGACTIONCREATEBRANCH,
 	})
 	width := (min(constant.MaxChooseTagActionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	tL := list.New(items, TagActionOptionDelegate{}, width, constant.PopUpChooseTagActionHeight)
+	tL := list.New(items, option.Delegate{}, width, 0)
 	tL.SetShowPagination(false)
 	tL.SetShowStatusBar(false)
 	tL.SetFilteringEnabled(false)

@@ -10,6 +10,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -163,7 +164,7 @@ func InitGitResetLatestCommitTypeOptionPopUpModel(m *types.GittiModel) {
 	}
 
 	width := (min(constant.MaxGitResetLatestCommitTypeOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	gRLCTOL := list.New(items, GitResetLatestCommitTypeOptionDelegate{}, width, constant.PopUpGitResetLatestCommitTypeOptionHeight)
+	gRLCTOL := list.New(items, option.Delegate{}, width, 0)
 	gRLCTOL.SetShowPagination(false)
 	gRLCTOL.SetShowStatusBar(false)
 	gRLCTOL.SetFilteringEnabled(false)
@@ -228,7 +229,7 @@ func InitGitResetToSelectedCommitTypeOptionPopUpModel(m *types.GittiModel, selec
 	}
 
 	width := (min(constant.MaxGitResetToSelectedCommitTypeOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	gRSCTOL := list.New(items, GitResetToSelectedCommitTypeOptionDelegate{}, width, constant.PopUpGitResetToSelectedCommitTypeOptionHeight)
+	gRSCTOL := list.New(items, option.Delegate{}, width, 0)
 	gRSCTOL.SetShowPagination(false)
 	gRSCTOL.SetShowStatusBar(false)
 	gRSCTOL.SetFilteringEnabled(false)

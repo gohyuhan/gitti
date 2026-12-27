@@ -2,18 +2,11 @@ package pull
 
 import (
 	"context"
-	"fmt"
-	"io"
-	"strings"
 	"sync/atomic"
 
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/viewport"
-	tea "charm.land/bubbletea/v2"
-	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
-	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -48,56 +41,19 @@ type GitPullOutputPopUpModel struct {
 
 // ------------------------------------
 //
-//	GitPullTypeOptionDelegate renders each pull strategy row (name + command info)
-//	in the choose pull type option list.
 //	GitPullTypeOptionItem carries the display name, command info string, and the
 //	pull type constant for a single pull strategy choice.
 //
 // ------------------------------------
-type (
-	GitPullTypeOptionDelegate struct{}
-	GitPullTypeOptionItem     struct {
-		Name     string
-		Info     string
-		PullType string
-	}
-)
+type GitPullTypeOptionItem struct {
+	Name     string
+	Info     string
+	PullType string
+}
 
 func (i GitPullTypeOptionItem) FilterValue() string {
 	return i.Name
 }
 
-func (d GitPullTypeOptionDelegate) Height() int                             { return 2 }
-func (d GitPullTypeOptionDelegate) Spacing() int                            { return 0 }
-func (d GitPullTypeOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d GitPullTypeOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(GitPullTypeOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	infoStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	infoStr = utils.TruncateString(infoStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(infoStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i GitPullTypeOptionItem) OptionName() string        { return i.Name }
+func (i GitPullTypeOptionItem) OptionDescription() string { return i.Info }

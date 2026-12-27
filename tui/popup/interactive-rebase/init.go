@@ -12,6 +12,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -49,7 +50,7 @@ func InitInteractiveRebaseOptionPopUpModel(m *types.GittiModel) {
 	}
 
 	width := (min(constant.MaxInteractiveRebaseOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	iROL := list.New(items, InteractiveRebaseOptionDelegate{}, width, constant.PopUpInteractiveRebaseOptionHeight)
+	iROL := list.New(items, option.Delegate{}, width, 0)
 	iROL.SetShowPagination(false)
 	iROL.SetShowStatusBar(false)
 	iROL.SetFilteringEnabled(false)

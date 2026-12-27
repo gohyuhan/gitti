@@ -7,6 +7,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -26,7 +27,7 @@ func RenderChooseNewBranchTypePopUp(m *types.GittiModel) string {
 	if ok {
 		popUpWidth := min(constant.MaxChooseNewBranchTypePopUpWidth, int(float64(m.Width)*0.8))
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseNewBranchTypeTitle)
-		popUp.NewBranchTypeOptionList.SetWidth(popUpWidth - 4)
+		option.Fit(&popUp.NewBranchTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
@@ -85,7 +86,7 @@ func RenderChooseSwitchBranchTypePopUp(m *types.GittiModel) string {
 	if ok {
 		popUpWidth := min(constant.MaxChooseSwitchBranchTypePopUpWidth, int(float64(m.Width)*0.8))
 		title := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.ChooseSwitchBranchTypeTitle, popUp.BranchName))
-		popUp.SwitchTypeOptionList.SetWidth(popUpWidth - 4)
+		option.Fit(&popUp.SwitchTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,

@@ -6,6 +6,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -71,8 +72,7 @@ func RenderChooseDeleteTagOptionPopUp(m *types.GittiModel) string {
 	if ok {
 		popUpWidth := min(constant.MaxChooseDeleteTagOptionPopUpWidth, int(float64(m.Width)*0.8))
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseDeleteTagOptionTitle)
-		popUp.DeleteOptionList.SetWidth(popUpWidth - 4)
-		popUp.DeleteOptionList.SetHeight(constant.PopUpChooseDeleteTagOptionHeight)
+		option.Fit(&popUp.DeleteOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
@@ -95,8 +95,7 @@ func RenderChooseRemoteForDeleteRemoteTagPopUp(m *types.GittiModel) string {
 	if ok {
 		popUpWidth := min(constant.MaxChooseRemoteForDeleteRemoteTagPopUpWidth, int(float64(m.Width)*0.8))
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseRemoteTitle)
-		popUp.RemoteList.SetWidth(popUpWidth - 4)
-		popUp.RemoteList.SetHeight(constant.PopUpChooseRemoteForDeleteRemoteTagHeight)
+		option.Fit(&popUp.RemoteList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
@@ -168,8 +167,7 @@ func RenderPushTagOptionPopUp(m *types.GittiModel) string {
 	if ok {
 		popUpWidth := min(constant.MaxChoosePushTagOptionPopUpWidth, int(float64(m.Width)*0.8))
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChoosePushTagOptionTitle)
-		popUp.PushOptionList.SetWidth(popUpWidth - 4)
-		popUp.PushOptionList.SetHeight(constant.PopUpChoosePushTagOptionHeight)
+		option.Fit(&popUp.PushOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
@@ -241,8 +239,7 @@ func RenderFetchTagOptionPopUp(m *types.GittiModel) string {
 	if ok {
 		popUpWidth := min(constant.MaxChooseFetchTagOptionPopUpWidth, int(float64(m.Width)*0.8))
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseFetchTagOptionTitle)
-		popUp.FetchOptionList.SetWidth(popUpWidth - 4)
-		popUp.FetchOptionList.SetHeight(constant.PopUpChooseFetchTagOptionHeight)
+		option.Fit(&popUp.FetchOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
@@ -312,8 +309,7 @@ func RenderChooseTagActionPopUp(m *types.GittiModel) string {
 	if ok {
 		popUpWidth := min(constant.MaxChooseTagActionPopUpWidth, int(float64(m.Width)*0.8))
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseTagActionTitle)
-		popUp.TagActionList.SetWidth(popUpWidth - 4)
-		popUp.TagActionList.SetHeight(constant.PopUpChooseTagActionHeight)
+		option.Fit(&popUp.TagActionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,

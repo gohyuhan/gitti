@@ -3,6 +3,7 @@ package resolve
 import (
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 
@@ -22,7 +23,7 @@ func RenderGitResolveConflictOptionPopUp(m *types.GittiModel) string {
 		popUpWidth := min(constant.MaxGitResolveConflictOptionPopUpWidth, int(float64(m.Width)*0.8))
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitResolveConflictOptionTitle)
 
-		popUp.ResolveConflictOptionList.SetWidth(popUpWidth - 4)
+		option.Fit(&popUp.ResolveConflictOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,

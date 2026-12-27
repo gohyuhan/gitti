@@ -2,9 +2,6 @@ package commit
 
 import (
 	"context"
-	"fmt"
-	"io"
-	"strings"
 	"sync/atomic"
 
 	"charm.land/bubbles/v2/list"
@@ -12,10 +9,6 @@ import (
 	"charm.land/bubbles/v2/textarea"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
-	tea "charm.land/bubbletea/v2"
-	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
-	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -91,59 +84,22 @@ type GitResetLatestCommitConfirmPromptPopUpModel struct {
 
 // ------------------------------------
 //
-//	GitResetLatestCommitTypeOptionDelegate renders each reset type row (name +
-//	info) in the latest-commit reset type option list.
 //	GitResetLatestCommitTypeOptionItem carries the display name, info string, and
 //	the reset type constant for a single reset mode choice.
 //
 // ------------------------------------
-type (
-	GitResetLatestCommitTypeOptionDelegate struct{}
-	GitResetLatestCommitTypeOptionItem     struct {
-		Name      string
-		Info      string
-		ResetType string
-	}
-)
+type GitResetLatestCommitTypeOptionItem struct {
+	Name      string
+	Info      string
+	ResetType string
+}
 
 func (i GitResetLatestCommitTypeOptionItem) FilterValue() string {
 	return i.Name
 }
 
-func (d GitResetLatestCommitTypeOptionDelegate) Height() int                             { return 2 }
-func (d GitResetLatestCommitTypeOptionDelegate) Spacing() int                            { return 0 }
-func (d GitResetLatestCommitTypeOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d GitResetLatestCommitTypeOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(GitResetLatestCommitTypeOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	infoStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	infoStr = utils.TruncateString(infoStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(infoStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i GitResetLatestCommitTypeOptionItem) OptionName() string        { return i.Name }
+func (i GitResetLatestCommitTypeOptionItem) OptionDescription() string { return i.Info }
 
 // ------------------------------------
 //
@@ -175,59 +131,19 @@ type GitResetToSelectedCommitConfirmPromptPopUpModel struct {
 
 // ------------------------------------
 //
-//	GitResetToSelectedCommitTypeOptionDelegate renders each reset type row
-//	(name + info) in the selected-commit reset type option list.
 //	GitResetToSelectedCommitTypeOptionItem carries the display name, info string,
 //	and the reset type constant for a single reset mode choice.
 //
 // ------------------------------------
-type (
-	GitResetToSelectedCommitTypeOptionDelegate struct{}
-	GitResetToSelectedCommitTypeOptionItem     struct {
-		Name      string
-		Info      string
-		ResetType string
-	}
-)
+type GitResetToSelectedCommitTypeOptionItem struct {
+	Name      string
+	Info      string
+	ResetType string
+}
 
 func (i GitResetToSelectedCommitTypeOptionItem) FilterValue() string {
 	return i.Name
 }
 
-func (d GitResetToSelectedCommitTypeOptionDelegate) Height() int  { return 2 }
-func (d GitResetToSelectedCommitTypeOptionDelegate) Spacing() int { return 0 }
-func (d GitResetToSelectedCommitTypeOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd {
-	return nil
-}
-
-func (d GitResetToSelectedCommitTypeOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(GitResetToSelectedCommitTypeOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	infoStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	infoStr = utils.TruncateString(infoStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(infoStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i GitResetToSelectedCommitTypeOptionItem) OptionName() string        { return i.Name }
+func (i GitResetToSelectedCommitTypeOptionItem) OptionDescription() string { return i.Info }
