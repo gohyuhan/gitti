@@ -38,8 +38,18 @@ func TestARowShowsTheCommit(t *testing.T) {
 	if got, want := ansi.Strip(drawRow(item, 80)), "  0123456 Avd ◎─┐  fix: a thing"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
-	if got, want := ansi.Strip(drawRow(item, 24)), "  0123456 Avd ◎─┐  fix:..."; got != want {
-		t.Errorf("a narrow row is %q, want %q", got, want)
+	for width, want := range map[int]string{
+		34: "  0123456 Avd ◎─┐  fix: a thing",
+		33: "  0123456 ◎─┐  fix: a thing",
+		26: "  0123456 ◎─┐  fix: a thing",
+		25: "  ◎─┐  fix: a thing",
+		18: "  ◎─┐  fix: a thing",
+		17: "  fix: a thing",
+		8:  "  fix: ...",
+	} {
+		if got := ansi.Strip(drawRow(item, width)); got != want {
+			t.Errorf("a row of %d columns is %q, want %q", width, got, want)
+		}
 	}
 }
 

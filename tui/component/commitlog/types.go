@@ -20,6 +20,10 @@ const (
 	shortHashLength = 7
 	initialsWidth   = 3
 
+	minWidthWithInitials = 34 // a narrower row leaves out the initials, then the hash, then the graph
+	minWidthWithHash     = 26
+	minWidthWithGraph    = 18
+
 	minGraphWidth = 8 // four lines
 	moreLines     = '⋯'
 )
@@ -27,7 +31,8 @@ const (
 // ------------------------------------
 //
 //	GitCommitLogItem is one commit. GitCommitLogItemDelegate draws it as a row: the short hash in
-//	yellow, the initials of the author, the commit graph and the message.
+//	yellow, the initials of the author, the commit graph and the message. The message always has
+//	room: a narrow row leaves out the others.
 //
 // ------------------------------------
 type (
@@ -57,13 +62,21 @@ func (d GitCommitLogItemDelegate) Render(w io.Writer, m list.Model, index int, l
 
 	var row strings.Builder
 	row.Grow(256)
-	row.WriteString(hashColor.on + i.Hash[:shortHashLength] + hashColor.off + " ")
-	authorColor := graphColorOf(i.ColorID)
-	row.WriteString(authorColor.on + initialsOf(i.Author) + authorColor.off + " ")
 	width := m.Width() - constant.ListItemOrTitleWidthPad
-	graphWidth := max((width-shortHashLength-initialsWidth-2)/2, minGraphWidth) &^ 1 // whole columns
-	writeGraph(&row, fitGraph(i.Graph, graphWidth))
-	row.WriteByte(' ')
+	graphWidth := width
+	if width >= minWidthWithHash {
+		row.WriteString(hashColor.on + i.Hash[:shortHashLength] + hashColor.off + " ")
+		graphWidth -= shortHashLength + 1
+	}
+	if width >= minWidthWithInitials {
+		authorColor := graphColorOf(i.ColorID)
+		row.WriteString(authorColor.on + initialsOf(i.Author) + authorColor.off + " ")
+		graphWidth -= initialsWidth + 1
+	}
+	if width >= minWidthWithGraph {
+		writeGraph(&row, fitGraph(i.Graph, max(graphWidth/2, minGraphWidth)&^1)) // whole columns
+		row.WriteByte(' ')
+	}
 	row.WriteString(utils.EscapeControlCharacters(strings.ReplaceAll(i.Message, "\t", " ")))
 
 	content := row.String()
