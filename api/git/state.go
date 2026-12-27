@@ -141,6 +141,20 @@ func gitStateActionArgs(gitState string, action string) []string {
 
 // ------------------------------------
 //
+//	Return the git command of the paused operation without its action, e.g. "git rebase", or "" if
+//	no paused operation accepts the action ("continue", "abort" or "skip")
+//
+// ------------------------------------
+func (gSUU *GitStateUniversalUtils) PausedCommandFor(action string) string {
+	gitArgs := gitStateActionArgs(gSUU.detectGitState(), action)
+	if len(gitArgs) == 0 {
+		return ""
+	}
+	return "git " + strings.Join(gitArgs[:len(gitArgs)-1], " ")
+}
+
+// ------------------------------------
+//
 //	Run a continue / abort / skip command under the gitti lock, logging git's own message on failure
 //
 // ------------------------------------

@@ -966,6 +966,8 @@ var zH_HANT = LanguageMapping{
 	InteractiveRebaseDropDescription:                                         "從歷史記錄中刪除一個或多個提交",
 	InteractiveRebaseDropWarning:                                             "警告：drop 中最舊所選提交與 HEAD 之間的合併提交也將被刪除。",
 	InteractiveRebaseDropConfirmation:                                        "要從分支中刪除 %d 個提交嗎？之後的提交中也不再包含它們的變更。",
+	AbortConfirmation:                                                        "要中止正在進行的 %s 嗎？已解決的衝突以及開始之後所做的其他變更都會遺失。",
+	SkipConfirmation:                                                         "要跳過 %s 的目前提交嗎？該提交的變更（包括已解決的衝突）不會出現在結果中。",
 	InteractiveRebaseDropOutputPopUpTitle:                                    "Drop 結果",
 	InteractiveRebaseDropping:                                                "Drop 中...",
 	InteractiveRebaseDropMustHaveAtLeastOneSelectedError:                     "互動式變基 drop 至少需要選取 1 個提交",
@@ -2111,7 +2113,7 @@ var zhHantFeatureInstructions = []FeatureInstructionMappingFormat{
 		InstructionLines: []string{
 			"當 Git 操作暫停時（合併、變基、揀選等）:",
 			"",
-			"1. 按 `ctrl+a` 中止操作",
+			"1. 按 `ctrl+a`，再按 `enter` 確認中止操作",
 			"2. 操作的所有變更將被捨棄",
 			"3. 儲存庫返回到操作前的狀態",
 		},
@@ -2122,7 +2124,7 @@ var zhHantFeatureInstructions = []FeatureInstructionMappingFormat{
 		InstructionLines: []string{
 			"在變基、還原或揀選期間:",
 			"",
-			"1. 按 `ctrl+k` 跳過當前提交",
+			"1. 按 `ctrl+k`，再按 `enter` 確認跳過當前提交",
 			"2. 操作繼續進行下一個提交",
 		},
 		LineType: INFO,

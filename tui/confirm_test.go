@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -47,4 +48,47 @@ func TestInteractiveRebaseDropAsksFirst(t *testing.T) {
 	app.press("enter", "enter")
 	app.wantPopUp(constant.InteractiveRebaseDropOutputPopUp)
 	app.waitFor("dropped commits", func() bool { return app.git("log", "--format=%s") == "first commit" })
+}
+
+func TestAbortAndSkipAskFirst(t *testing.T) {
+	setupPausedRebase := func(app *testApp) {
+		app.git("checkout", "-q", "-b", "topic")
+		app.commit("a.txt", "topic\n", "topic commit")
+		app.git("checkout", "-q", "main")
+		app.commit("a.txt", "main\n", "main commit")
+		app.git("checkout", "-q", "topic")
+		cmd := exec.Command("git", "rebase", "main")
+		cmd.Dir = app.dir
+		if output, err := cmd.CombinedOutput(); err == nil {
+			t.Fatalf("the rebase has no conflict: %s", output)
+		}
+	}
+	isPaused := func(app *testApp) bool {
+		return app.ops.GitStateUniversalUtils.PausedCommandFor("abort") != ""
+	}
+	for _, test := range []struct{ key, question, wantSubject string }{
+		{"ctrl+a", "Abort the git rebase", "topic commit"},
+		{"ctrl+k", "Skip the current commit of the git rebase", "main commit"},
+	} {
+		t.Run(test.key, func(t *testing.T) {
+			app := newTestApp(t, setupPausedRebase)
+			app.press(test.key)
+			app.wantPopUp(constant.ConfirmPopUp)
+			if !strings.Contains(app.screen(), test.question) {
+				t.Fatalf("the question is missing:\n%s", app.screen())
+			}
+			app.press("esc")
+			app.wantPopUp(constant.NoPopUp)
+			if !isPaused(app) {
+				t.Fatal("the rebase ended without a yes")
+			}
+			app.press(test.key, "enter")
+			app.waitFor("end of the rebase", func() bool { return !isPaused(app) })
+			if subject := app.git("log", "-1", "--format=%s", "topic"); subject != test.wantSubject {
+				t.Fatalf("the last commit is %q, want %q", subject, test.wantSubject)
+			}
+			app.press(test.key)
+			app.wantPopUp(constant.NoPopUp)
+		})
+	}
 }

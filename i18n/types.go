@@ -565,6 +565,8 @@ type LanguageMapping struct {
 	InteractiveRebaseDropDescription                                         string
 	InteractiveRebaseDropWarning                                             string
 	InteractiveRebaseDropConfirmation                                        string // number of commits
+	AbortConfirmation                                                        string // git command, e.g. "git merge"
+	SkipConfirmation                                                         string // git command, e.g. "git rebase"
 	InteractiveRebaseDropOutputPopUpTitle                                    string
 	InteractiveRebaseDropping                                                string
 	InteractiveRebaseDropMustHaveAtLeastOneSelectedError                     string

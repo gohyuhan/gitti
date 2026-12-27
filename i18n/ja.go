@@ -966,6 +966,8 @@ var jA = LanguageMapping{
 	InteractiveRebaseDropDescription:                                         "1つ以上のコミットを履歴から削除する",
 	InteractiveRebaseDropWarning:                                             "警告：drop対象の最も古いコミットとHEADの間にあるマージコミットも削除されます。",
 	InteractiveRebaseDropConfirmation:                                        "%d 件のコミットをブランチから削除しますか？これらの変更は以降のコミットからも取り除かれます。",
+	AbortConfirmation:                                                        "進行中の %s を中止しますか？解決済みの競合や、開始後に加えた変更は失われます。",
+	SkipConfirmation:                                                         "%s の現在のコミットをスキップしますか？解決済みの競合を含むこのコミットの変更は、結果に含まれません。",
 	InteractiveRebaseDropOutputPopUpTitle:                                    "Drop 結果",
 	InteractiveRebaseDropping:                                                "Drop 中...",
 	InteractiveRebaseDropMustHaveAtLeastOneSelectedError:                     "インタラクティブリベースのdropには少なくとも1つのコミットを選択する必要があります",
@@ -2112,7 +2114,7 @@ var jaFeatureInstructions = []FeatureInstructionMappingFormat{
 		InstructionLines: []string{
 			"Git操作が一時停止している場合（マージ、リベース、チェリーピックなど）:",
 			"",
-			"1. `ctrl+a` を押して操作を中止",
+			"1. `ctrl+a` を押し、`enter` で確定して操作を中止",
 			"2. 操作からのすべての変更が破棄されます",
 			"3. リポジトリは操作前の状態に戻ります",
 		},
@@ -2123,7 +2125,7 @@ var jaFeatureInstructions = []FeatureInstructionMappingFormat{
 		InstructionLines: []string{
 			"リベース、リバート、またはチェリーピック中:",
 			"",
-			"1. `ctrl+k` を押して現在のコミットをスキップ",
+			"1. `ctrl+k` を押し、`enter` で確定して現在のコミットをスキップ",
 			"2. 操作は次のコミットで続行されます",
 		},
 		LineType: INFO,

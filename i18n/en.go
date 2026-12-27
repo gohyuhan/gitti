@@ -965,6 +965,8 @@ var eN = LanguageMapping{
 	InteractiveRebaseDropDescription:                                         "Remove one or more commits from history",
 	InteractiveRebaseDropWarning:                                             "Warning: Any merge commits between the oldest selected commit for drop and HEAD will also be dropped.",
 	InteractiveRebaseDropConfirmation:                                        "Drop %d commit(s) from the branch? Their changes are removed from the later commits too.",
+	AbortConfirmation:                                                        "Abort the %s that is in progress? Conflicts that you have already resolved and other changes made since it started are lost.",
+	SkipConfirmation:                                                         "Skip the current commit of the %s? Its changes, with the conflicts you have already resolved, are left out of the result.",
 	InteractiveRebaseDropOutputPopUpTitle:                                    "Drop Result",
 	InteractiveRebaseDropping:                                                "Dropping...",
 	InteractiveRebaseDropMustHaveAtLeastOneSelectedError:                     "Interactive rebase drop requires at least 1 commit to be selected",
@@ -2109,7 +2111,7 @@ var enFeatureInstructions = []FeatureInstructionMappingFormat{
 		InstructionLines: []string{
 			"When git operation is paused (merge, rebase, cherry-pick, etc.):",
 			"",
-			"1. Press `ctrl+a` to abort the operation",
+			"1. Press `ctrl+a`, then `enter` to confirm",
 			"2. All changes from the operation will be discarded",
 			"3. Repository returns to state before the operation",
 		},
@@ -2120,7 +2122,7 @@ var enFeatureInstructions = []FeatureInstructionMappingFormat{
 		InstructionLines: []string{
 			"During rebase, revert, or cherry-pick:",
 			"",
-			"1. Press `ctrl+k` to skip the current commit",
+			"1. Press `ctrl+k`, then `enter` to confirm, to skip the current commit",
 			"2. The operation continues with the next commit",
 		},
 		LineType: INFO,
