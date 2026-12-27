@@ -3,6 +3,7 @@ package git
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -161,7 +162,7 @@ func TestPushTargets(t *testing.T) {
 	targets := func(r *pushRepo, remote string, branch string) string {
 		var names []string
 		for _, target := range r.gitCommit.PushTargets(remote, branch) {
-			name := target.Remote + "/" + target.Branch
+			name := target.Name()
 			if target.SetUpstream {
 				name += " -u"
 			}
@@ -213,5 +214,126 @@ func TestPushToAnotherBranchName(t *testing.T) {
 	}
 	if upstream := r.git("rev-parse", "--abbrev-ref", "@{upstream}"); upstream != "origin/feature" {
 		t.Fatalf("the upstream is %q", upstream)
+	}
+}
+
+// The settings remote.<name>.push decide where a push goes. The expected destinations are the ones
+// that "git push origin" itself uses.
+func TestPushFollowsTheConfiguredDestination(t *testing.T) {
+	for _, test := range []struct {
+		refspecs string
+		want     string // the destinations of the branch, "" when the settings do not name one
+	}{
+		{"refs/heads/main:refs/for/main", "refs/for/main"},
+		{"HEAD:refs/for/main", "refs/for/main"},
+		{"@:refs/for/main", "refs/for/main"},
+		{"main:refs/for/main", "refs/for/main"},
+		{"heads/main:refs/for/main", "refs/for/main"},
+		{"+refs/heads/*:refs/heads/me/*", "refs/heads/me/main"},
+		{"refs/heads/m*n:refs/x/*/y", "refs/x/ai/y"},
+		{"main:review", "refs/heads/review"},
+		{"main", "refs/heads/main"},
+		{"HEAD", "refs/heads/main"},
+		{"refs/heads/main", "refs/heads/main"},
+		{"main:one main:two", "refs/heads/one refs/heads/two"},
+		{":", ""},
+		{"refs/heads/other:refs/heads/z", ""},
+		{"refs/tags/*", ""},
+		{"refs/heads/* ^refs/heads/m*", ""},
+		{"refs/heads/*:refs/x/* ^refs/heads/main", "refs/x/main"},
+		{"refs/heads/*:refs/x/* ^refs/x/main", ""},
+	} {
+		t.Run(test.refspecs, func(t *testing.T) {
+			r := newPushRepo(t)
+			r.commit("n.txt", "n\n", "N")
+			r.git("branch", "other")
+			for refspec := range strings.FieldsSeq(test.refspecs) {
+				r.git("config", "--add", "remote.origin.push", refspec)
+			}
+			var used []string
+			for line := range strings.SplitSeq(r.git("push", "--dry-run", "--porcelain", "origin"), "\n") {
+				columns := strings.Split(line, "\t")
+				if len(columns) < 2 {
+					continue
+				}
+				source, destination, _ := strings.Cut(columns[1], ":")
+				if source == "HEAD" || source == "refs/heads/main" {
+					used = append(used, destination)
+				}
+			}
+			slices.Sort(used)
+			if got := strings.Join(slices.Compact(used), " "); test.refspecs != ":" && got != test.want {
+				t.Fatalf("git itself pushes to %q, the test wants %q", got, test.want)
+			}
+
+			var got []string
+			for _, target := range r.gitCommit.PushTargets("origin", "main") {
+				got = append(got, target.Ref)
+			}
+			want := test.want
+			if want == "" {
+				want = "refs/heads/main"
+			}
+			if strings.Join(got, " ") != want {
+				t.Fatalf("got %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestPushToAReviewRef(t *testing.T) {
+	r := newPushRepo(t)
+	r.git("config", "remote.origin.push", "refs/heads/main:refs/for/main")
+	before := r.remoteLog("main")
+	r.commit("n.txt", "n\n", "N")
+	if status, output := r.push(PUSH); status != 0 {
+		t.Fatalf("the push failed: %s", output)
+	}
+	if review := r.git("ls-remote", "origin", "refs/for/main"); !strings.HasPrefix(review, r.git("rev-parse", "HEAD")) {
+		t.Fatalf("the review ref is %q", review)
+	}
+	if r.remoteLog("main") != before {
+		t.Fatal("the push went around the review")
+	}
+	if upstream := r.git("rev-parse", "--abbrev-ref", "@{upstream}"); upstream != "origin/main" {
+		t.Fatalf("the upstream is %q", upstream)
+	}
+}
+
+// A safe force push protects a configured branch like any other.
+func TestSafeForcePushToAConfiguredBranch(t *testing.T) {
+	r := newPushRepo(t)
+	r.git("config", "remote.origin.push", "refs/heads/*:refs/heads/me/*")
+	if status, output := r.push(PUSH); status != 0 {
+		t.Fatalf("the push failed: %s", output)
+	}
+	r.colleague.git("fetch", "-q")
+	r.colleague.git("checkout", "-q", "-b", "me/main", "origin/me/main")
+	r.colleague.commit("colleague.txt", "c\n", "work of a colleague")
+	r.colleague.git("push", "-q", "origin", "me/main")
+	r.git("fetch", "-q")
+	r.git("commit", "-q", "--amend", "-m", "B2")
+	before := r.remoteLog("me/main")
+	status, output := r.push(FORCEPUSHSAFE)
+	if status == 0 || r.remoteLog("me/main") != before || !strings.Contains(output, "origin/me/main has 1 commit") {
+		t.Fatalf("status %d: %s", status, output)
+	}
+}
+
+func TestPushToAMirror(t *testing.T) {
+	r := newPushRepo(t)
+	mirror := filepath.Join(t.TempDir(), "mirror.git")
+	r.git("init", "-q", "--bare", mirror)
+	r.git("remote", "add", "--mirror=push", "backup", mirror)
+	r.git("branch", "other")
+	targets := r.gitCommit.PushTargets("backup", "main")
+	if len(targets) != 1 || !targets[0].IsMirror || targets[0].Name() != "backup" {
+		t.Fatalf("got %+v", targets)
+	}
+	if status := r.gitCommit.GitPush(context.Background(), targets[0], PUSH, "main"); status != 0 {
+		t.Fatalf("the push failed: %q", r.gitCommit.GitRemotePushOutput())
+	}
+	if refs := r.git("ls-remote", "backup", "refs/heads/*"); strings.Count(refs, "\n") != 1 {
+		t.Fatalf("the mirror has the branches:\n%s", refs)
 	}
 }

@@ -757,6 +757,8 @@ var zH_HANT = LanguageMapping{
 	PushTargetTitle:                                              "上游分支的名稱不同。要推送到哪裡？",
 	PushTargetNewUpstream:                                        "推送到 %s 並追蹤它",
 	PushTargetUpstream:                                           "推送到目前的上游 %s",
+	PushTargetConfiguredTitle:                                    "此遠端的設定中有多個推送目標。要推送到哪裡？",
+	PushTargetConfigured:                                         "推送到 %s",
 	PushNotOnABranch:                                             "您目前不在任何分支上，沒有可推送的內容。請先建立或切換到一個分支。",
 	PushNoCommitYet:                                              "還沒有可推送的提交。",
 	PushSafetyCheckFailed:                                        "無法檢查遠端分支是否有新提交：%s",

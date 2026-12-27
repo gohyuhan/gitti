@@ -16,6 +16,7 @@ import (
 type ChoosePushTypePopUpModel struct {
 	PushOptionList list.Model
 	Target         git.PushTarget
+	IsConfigured   bool // the settings of the remote name the targets in the list
 }
 
 func (p *ChoosePushTypePopUpModel) FocusedList() *list.Model { return &p.PushOptionList }

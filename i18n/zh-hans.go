@@ -757,6 +757,8 @@ var zH_HANS = LanguageMapping{
 	PushTargetTitle:                                              "上游分支的名称不同。要推送到哪里？",
 	PushTargetNewUpstream:                                        "推送到 %s 并跟踪它",
 	PushTargetUpstream:                                           "推送到当前上游 %s",
+	PushTargetConfiguredTitle:                                    "此远程的设置中有多个推送目标。要推送到哪里？",
+	PushTargetConfigured:                                         "推送到 %s",
 	PushNotOnABranch:                                             "您当前不在任何分支上，没有可推送的内容。请先创建或切换到一个分支。",
 	PushNoCommitYet:                                              "还没有可推送的提交。",
 	PushSafetyCheckFailed:                                        "无法检查远程分支是否有新提交：%s",

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -18,13 +19,30 @@ import (
 // MAX_LISTED_UNSEEN_COMMITS limits how many commits are named when a safe force push is stopped.
 const MAX_LISTED_UNSEEN_COMMITS = 10
 
-// PushTarget is the branch on a remote that a push updates.
+// PushTarget is the ref on a remote that a push updates.
 type PushTarget struct {
-	Remote      string
-	Branch      string
-	TrackingRef string // the local copy of the remote branch, e.g. "refs/remotes/origin/main"
-	SetUpstream bool   // track the remote branch from now on
+	Remote       string
+	Ref          string // e.g. "refs/heads/main", or "refs/for/main" for a review; "" for a mirror
+	TrackingRef  string // the local copy of a remote branch, e.g. "refs/remotes/origin/main", or ""
+	SetUpstream  bool   // track the remote branch from now on
+	IsConfigured bool   // named by the setting remote.<name>.push
+	IsMirror     bool   // the remote gets a copy of every ref of the repository
 }
+
+// ------------------------------------
+//
+//	Return how git names the target: "origin/main", "origin refs/for/main" for a ref that is no
+//	branch, and the name of the remote for a mirror
+//
+// ------------------------------------
+func (target PushTarget) Name() string {
+	if branch, isBranch := strings.CutPrefix(target.Ref, branchRefPrefix); isBranch {
+		return target.Remote + "/" + branch
+	}
+	return strings.TrimSpace(target.Remote + " " + target.Ref)
+}
+
+const branchRefPrefix = "refs/heads/"
 
 // branchUpstream is the configured upstream of a local branch.
 type branchUpstream struct {
@@ -40,7 +58,7 @@ type branchUpstream struct {
 //
 // ------------------------------------
 func upstreamOfBranch(branchName string) (branchUpstream, bool) {
-	gitArgs := []string{"for-each-ref", "--format=%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream)", "refs/heads/" + branchName}
+	gitArgs := []string{"for-each-ref", "--format=%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream)", branchRefPrefix + branchName}
 	output, err := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false).Output()
 	if err != nil {
 		return branchUpstream{}, false
@@ -56,7 +74,7 @@ func upstreamOfBranch(branchName string) (branchUpstream, bool) {
 	}
 	return branchUpstream{
 		remote:      parts[0],
-		branch:      strings.TrimPrefix(parts[1], "refs/heads/"),
+		branch:      strings.TrimPrefix(parts[1], branchRefPrefix),
 		trackingRef: parts[2],
 	}, true
 }
@@ -70,14 +88,34 @@ func upstreamOfBranch(branchName string) (branchUpstream, bool) {
 //	so does gitti: the targets are the branch of the same name and the upstream. With
 //	push.default=upstream the user has already chosen the upstream.
 //
+//	A destination in the settings of the remote comes before all of this, as it does for git.
+//
 // ------------------------------------
 func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTarget {
-	sameName := PushTarget{
-		Remote:      remoteName,
-		Branch:      branchName,
-		TrackingRef: "refs/remotes/" + remoteName + "/" + branchName,
+	if readConfig("--type=bool", "--get", "remote."+remoteName+".mirror") == "true" {
+		return []PushTarget{{Remote: remoteName, IsMirror: true}}
 	}
 	upstream, hasUpstream := upstreamOfBranch(branchName)
+
+	refspecs := strings.Split(readConfig("--get-all", "remote."+remoteName+".push"), "\n")
+	if destinations := configuredDestinations(refspecs, branchName); len(destinations) > 0 {
+		var targets []PushTarget
+		for _, destination := range destinations {
+			target := PushTarget{Remote: remoteName, Ref: destination, IsConfigured: true}
+			if branch, isBranch := strings.CutPrefix(destination, branchRefPrefix); isBranch {
+				target.TrackingRef = "refs/remotes/" + remoteName + "/" + branch
+				target.SetUpstream = !hasUpstream
+			}
+			targets = append(targets, target)
+		}
+		return targets
+	}
+
+	sameName := PushTarget{
+		Remote:      remoteName,
+		Ref:         branchRefPrefix + branchName,
+		TrackingRef: "refs/remotes/" + remoteName + "/" + branchName,
+	}
 	if !hasUpstream {
 		sameName.SetUpstream = true
 		return []PushTarget{sameName}
@@ -86,12 +124,11 @@ func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTar
 		return []PushTarget{sameName}
 	}
 
-	upstreamTarget := PushTarget{Remote: remoteName, Branch: upstream.branch, TrackingRef: upstream.trackingRef}
+	upstreamTarget := PushTarget{Remote: remoteName, Ref: branchRefPrefix + upstream.branch, TrackingRef: upstream.trackingRef}
 	if upstream.branch == branchName {
 		return []PushTarget{upstreamTarget}
 	}
-	pushDefault, _ := executor.GittiCmdExecutor.RunGitCmd([]string{"config", "--get", "push.default"}, false).Output()
-	switch strings.TrimSpace(string(pushDefault)) {
+	switch readConfig("--get", "push.default") {
 	case "upstream", "tracking":
 		return []PushTarget{upstreamTarget}
 	}
@@ -101,11 +138,79 @@ func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTar
 
 // ------------------------------------
 //
+//	Return the output of git config without the last line break, "" for a setting that is not set
+//
+// ------------------------------------
+func readConfig(arguments ...string) string {
+	output, _ := executor.GittiCmdExecutor.RunGitCmd(append([]string{"config"}, arguments...), false).Output()
+	return strings.TrimSpace(string(output))
+}
+
+// ------------------------------------
+//
+//	Return the refs that the refspecs of remote.<name>.push give the checked out branch, by the
+//	rules of git. None when they are only about other refs.
+//
+// ------------------------------------
+func configuredDestinations(refspecs []string, branchName string) []string {
+	branchRef := branchRefPrefix + branchName
+	var destinations []string
+	for _, refspec := range refspecs {
+		source, destination, hasDestination := strings.Cut(strings.TrimPrefix(refspec, "+"), ":")
+		switch source {
+		case "HEAD", "@", branchName, "heads/" + branchName:
+			source = branchRef
+		}
+		wildcard, isMatch := matchRefPattern(source, branchRef)
+		switch {
+		case !isMatch:
+			continue
+		case !hasDestination:
+			destination = branchRef
+		default:
+			destination = strings.Replace(destination, "*", wildcard, 1)
+		}
+		if !strings.HasPrefix(destination, "refs/") {
+			destination = branchRefPrefix + destination
+		}
+		if !slices.Contains(destinations, destination) {
+			destinations = append(destinations, destination)
+		}
+	}
+	return slices.DeleteFunc(destinations, func(destination string) bool {
+		return slices.ContainsFunc(refspecs, func(refspec string) bool {
+			excluded, isNegative := strings.CutPrefix(refspec, "^")
+			_, isMatch := matchRefPattern(excluded, destination)
+			return isNegative && isMatch
+		})
+	})
+}
+
+// ------------------------------------
+//
+//	Report whether a pattern with at most one "*" matches a ref, and return what the "*" stands for
+//
+// ------------------------------------
+func matchRefPattern(pattern string, ref string) (wildcard string, isMatch bool) {
+	before, after, hasWildcard := strings.Cut(pattern, "*")
+	if !hasWildcard {
+		return "", pattern == ref
+	}
+	rest, hasStart := strings.CutPrefix(ref, before)
+	wildcard, hasEnd := strings.CutSuffix(rest, after)
+	return wildcard, hasStart && hasEnd
+}
+
+// ------------------------------------
+//
 //	Build the git push arguments. When the push must not run, the reason is returned instead, as
 //	lines for the user.
 //
 // ------------------------------------
 func (gc *GitCommit) preparePush(target PushTarget, pushType string, branchName string) (gitArgs []string, problem []string) {
+	if target.IsMirror {
+		return []string{"push", "--mirror", "--progress", target.Remote}, nil
+	}
 	gitArgs = []string{"push"}
 	if target.SetUpstream {
 		gitArgs = append(gitArgs, "-u")
@@ -124,13 +229,13 @@ func (gc *GitCommit) preparePush(target PushTarget, pushType string, branchName 
 		}
 		// git refuses the push if the remote branch is not at this commit any more; without a
 		// commit, if the remote branch exists at all
-		gitArgs = append(gitArgs, "--force-with-lease=refs/heads/"+target.Branch+":"+remoteTip)
+		gitArgs = append(gitArgs, "--force-with-lease="+target.Ref+":"+remoteTip)
 	case FORCEPUSHDANGEROUS:
 		gitArgs = append(gitArgs, "--force")
 	}
 
 	// full ref names: a tag could have the same name
-	return append(gitArgs, target.Remote, "refs/heads/"+branchName+":refs/heads/"+target.Branch), nil
+	return append(gitArgs, target.Remote, branchRefPrefix+branchName+":"+target.Ref), nil
 }
 
 // ------------------------------------
@@ -144,7 +249,7 @@ func (gc *GitCommit) preparePush(target PushTarget, pushType string, branchName 
 // ------------------------------------
 func (gc *GitCommit) unseenRemoteCommits(target PushTarget, remoteTip string, branchName string) []string {
 	// a branch without reflog fails here and counts as one that contained only its own commits
-	reflog, _ := executor.GittiCmdExecutor.RunGitCmd([]string{"reflog", "show", "--no-show-signature", "--format=%H", "refs/heads/" + branchName, "--"}, false).Output()
+	reflog, _ := executor.GittiCmdExecutor.RunGitCmd([]string{"reflog", "show", "--no-show-signature", "--format=%H", branchRefPrefix + branchName, "--"}, false).Output()
 
 	var revisions strings.Builder
 	fmt.Fprintf(&revisions, "%s\n^refs/heads/%s\n", remoteTip, branchName)
@@ -162,8 +267,7 @@ func (gc *GitCommit) unseenRemoteCommits(target PushTarget, remoteTip string, br
 		return nil
 	}
 
-	remoteBranch := target.Remote + "/" + target.Branch
-	problem := []string{fmt.Sprintf(i18n.LANGUAGEMAPPING.PushStoppedUnseenCommits, remoteBranch, len(commits)), ""}
+	problem := []string{fmt.Sprintf(i18n.LANGUAGEMAPPING.PushStoppedUnseenCommits, target.Name(), len(commits)), ""}
 	for _, commit := range commits[:min(len(commits), MAX_LISTED_UNSEEN_COMMITS)] {
 		problem = append(problem, "  "+commit)
 	}

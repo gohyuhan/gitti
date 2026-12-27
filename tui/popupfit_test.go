@@ -63,7 +63,7 @@ func everyPopUp(app *testApp) []popUpCase {
 			remote.InitRemoteAsTrackingUpstreamConfirmationPopUpModel(m, longName, longName)
 		}},
 		{"ChoosePushTypePopUp", func(m *types.GittiModel) {
-			push.InitChoosePushTypePopUpModel(m, []git.PushTarget{{Remote: "origin", Branch: longName}})
+			push.InitChoosePushTypePopUpModel(m, []git.PushTarget{{Remote: "origin", Ref: "refs/heads/" + longName}})
 		}},
 		{"ChooseGitPullTypePopUp", pull.InitChooseGitPullTypePopUpModel},
 		{"ChooseNewBranchTypePopUp", branch.InitChooseNewBranchTypePopUpModel},

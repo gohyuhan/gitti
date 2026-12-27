@@ -757,6 +757,8 @@ var jA = LanguageMapping{
 	PushTargetTitle:                                              "上流ブランチの名前が異なります。どこにプッシュしますか？",
 	PushTargetNewUpstream:                                        "%s にプッシュして追跡する",
 	PushTargetUpstream:                                           "現在の上流 %s にプッシュ",
+	PushTargetConfiguredTitle:                                    "このリモートの設定には複数のプッシュ先があります。どこにプッシュしますか？",
+	PushTargetConfigured:                                         "%s にプッシュ",
 	PushNotOnABranch:                                             "ブランチ上にいないため、プッシュするものがありません。先にブランチを作成するか、切り替えてください。",
 	PushNoCommitYet:                                              "プッシュするコミットがまだありません。",
 	PushSafetyCheckFailed:                                        "リモートブランチに新しいコミットがあるか確認できませんでした: %s",

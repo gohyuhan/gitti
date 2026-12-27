@@ -335,6 +335,8 @@ type LanguageMapping struct {
 	PushTargetTitle                string
 	PushTargetNewUpstream          string // remote branch
 	PushTargetUpstream             string // remote branch
+	PushTargetConfiguredTitle      string
+	PushTargetConfigured           string
 	PushNotOnABranch               string
 	PushNoCommitYet                string
 	PushSafetyCheckFailed          string // error

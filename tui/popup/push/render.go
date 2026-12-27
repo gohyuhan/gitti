@@ -20,7 +20,10 @@ import (
 func (popUp *ChoosePushTypePopUpModel) Render(m *types.GittiModel) string {
 	popUpWidth := utils.PopUpWidth(m)
 	titleText := i18n.LANGUAGEMAPPING.GitRemotePushOptionTitle
-	if popUp.Target.Remote == "" {
+	switch {
+	case popUp.IsConfigured:
+		titleText = i18n.LANGUAGEMAPPING.PushTargetConfiguredTitle
+	case popUp.Target.Remote == "":
 		titleText = i18n.LANGUAGEMAPPING.PushTargetTitle
 	}
 	title := style.TitleStyle.Width(popUpWidth - 4).Render(titleText)

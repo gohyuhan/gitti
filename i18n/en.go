@@ -756,6 +756,8 @@ var eN = LanguageMapping{
 	PushTargetTitle:                                              "The upstream branch has another name. Where do you want to push?",
 	PushTargetNewUpstream:                                        "Push to %s and track it",
 	PushTargetUpstream:                                           "Push to %s, the current upstream",
+	PushTargetConfiguredTitle:                                    "The settings of this remote name several destinations. Where do you want to push?",
+	PushTargetConfigured:                                         "Push to %s",
 	PushNotOnABranch:                                             "You are not on a branch, so there is nothing to push. Create or switch to a branch first.",
 	PushNoCommitYet:                                              "There is no commit to push yet.",
 	PushSafetyCheckFailed:                                        "Could not check the remote branch for new commits: %s",

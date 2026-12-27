@@ -2,6 +2,7 @@ package push
 
 import (
 	"fmt"
+	"strings"
 
 	"charm.land/bubbles/v2/list"
 	"github.com/gohyuhan/gitti/api/git"
@@ -25,7 +26,7 @@ func InitChoosePushTypePopUpModel(m *types.GittiModel, targets []git.PushTarget)
 	var chosenTarget git.PushTarget
 	if len(targets) == 1 {
 		chosenTarget = targets[0]
-		remoteBranch := " (" + chosenTarget.Remote + "/" + chosenTarget.Branch + ")"
+		remoteBranch := " (" + chosenTarget.Name() + ")"
 		pushTypeOption = []GitPushOptionItem{
 			{
 				Name:     i18n.LANGUAGEMAPPING.NormalPush,
@@ -43,16 +44,24 @@ func InitChoosePushTypePopUpModel(m *types.GittiModel, targets []git.PushTarget)
 				PushType: git.FORCEPUSHDANGEROUS,
 			},
 		}
+		if chosenTarget.IsMirror {
+			// a mirror gets every ref, and git always forces that
+			pushTypeOption = pushTypeOption[:1]
+			pushTypeOption[0].Info = "git push --mirror" + remoteBranch
+		}
 	}
 	if len(targets) > 1 {
 		for _, target := range targets {
 			name, command := i18n.LANGUAGEMAPPING.PushTargetUpstream, "git push "
-			if target.SetUpstream {
+			switch {
+			case target.SetUpstream:
 				name, command = i18n.LANGUAGEMAPPING.PushTargetNewUpstream, "git push -u "
+			case target.IsConfigured:
+				name = i18n.LANGUAGEMAPPING.PushTargetConfigured
 			}
 			pushTypeOption = append(pushTypeOption, GitPushOptionItem{
-				Name:   fmt.Sprintf(name, target.Remote+"/"+target.Branch),
-				Info:   command + target.Remote + " " + m.CheckOutBranch + ":" + target.Branch,
+				Name:   fmt.Sprintf(name, target.Name()),
+				Info:   command + target.Remote + " " + m.CheckOutBranch + ":" + strings.TrimPrefix(target.Ref, "refs/heads/"),
 				Target: target,
 			})
 		}
@@ -78,5 +87,6 @@ func InitChoosePushTypePopUpModel(m *types.GittiModel, targets []git.PushTarget)
 	m.PopUp = &ChoosePushTypePopUpModel{
 		PushOptionList: pOL,
 		Target:         chosenTarget,
+		IsConfigured:   len(targets) > 1 && targets[0].IsConfigured,
 	}
 }
