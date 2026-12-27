@@ -17,7 +17,7 @@ import (
 //	were typed in, is opened again after a failure.
 //
 // ------------------------------------
-func CreateNewTagService(m *types.GittiModel, tagInput types.PopUpState, commitHash string, tagName string, tagMessage string) {
+func CreateNewTagService(m *types.GittiModel, tagInput types.PopUp, commitHash string, tagName string, tagMessage string) {
 	runGitOperationFromInput(m, tagInput, func() error {
 		return m.GitOperations.GitTag.CreateNewTag(commitHash, tagName, tagMessage)
 	})

@@ -18,7 +18,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingCKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		if m.GitCommitRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
 			gitArgs := m.GitOperations.GitStateUniversalUtils.GitUniversalContinueWithSigning()
 			if len(gitArgs) < 1 {

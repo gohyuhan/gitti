@@ -10,7 +10,7 @@ import (
 )
 
 func handleNonTypingoKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		switch m.CurrentSelectedComponent {
 		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
 			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
@@ -25,9 +25,6 @@ func handleNonTypingoKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 					if parsedSelectedWorktree.IsLocked {
 						services.UnlockWorktreeService(m, parsedSelectedWorktree.WorktreePath)
 					} else {
-						m.PopUpType = constant.WorktreeLockReasonInputPopUp
-						m.IsTyping.Store(true)
-						m.ShowPopUp.Store(true)
 						worktreePopUp.InitWorktreeLockReasonInputPopUpModel(m, parsedSelectedWorktree.WorktreePath)
 					}
 				}

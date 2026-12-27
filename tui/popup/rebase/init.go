@@ -21,7 +21,7 @@ func InitGitRebaseBranchInputPopUpModel(m *types.GittiModel, remoteName string) 
 	rebaseBranchNameInput.SetVirtualCursor(true)
 
 	rebaseBranchNameInput.SetWidth(utils.PopUpWidth(m) - 6)
-	m.PopUpModel = &GitRebaseBranchInputPopUpModel{
+	m.PopUp = &GitRebaseBranchInputPopUpModel{
 		BranchNameInput: rebaseBranchNameInput,
 		Remote:          remoteName,
 	}

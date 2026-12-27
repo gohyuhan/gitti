@@ -16,18 +16,18 @@ import (
 //	(merge, rebase, fast-forward only) for the user to choose before pulling.
 //
 // ------------------------------------
-func RenderChooseGitPullTypePopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*ChooseGitPullTypePopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChoosePullOptionPrompt)
-		option.Fit(&popUp.PullTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.PullTypeOptionList),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *ChooseGitPullTypePopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChoosePullOptionPrompt)
+	option.Fit(&popUp.PullTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.PullTypeOptionList),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+}
+
+func (popUp *ChooseGitPullTypePopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForChooseGitPullTypePopUp
 }

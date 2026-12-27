@@ -53,7 +53,7 @@ func InitAddRemotePromptPopUpModel(m *types.GittiModel, noInitialRemote bool) {
 	popUpModel.HasError.Store(false)
 	popUpModel.ProcessSuccess.Store(false)
 	popUpModel.IsCancelled.Store(false)
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -75,7 +75,7 @@ func InitChooseRemotePopUpModel(m *types.GittiModel, remoteList []git.GitRemoteI
 	rL.SetShowHelp(false)
 	rL.SetShowTitle(false)
 
-	m.PopUpModel = &ChooseRemotePopUpModel{
+	m.PopUp = &ChooseRemotePopUpModel{
 		RemoteList: rL,
 		Action:     action,
 	}
@@ -88,7 +88,7 @@ func InitChooseRemotePopUpModel(m *types.GittiModel, remoteList []git.GitRemoteI
 //
 // ------------------------------------
 func InitRemoveRemoteConfirmationPopUpModel(m *types.GittiModel, name string, url string, fetch bool, push bool) {
-	m.PopUpModel = &RemoveRemoteConfirmationPopUpModel{
+	m.PopUp = &RemoveRemoteConfirmationPopUpModel{
 		RemoteName: name,
 		RemoteUrl:  url,
 		Fetch:      fetch,
@@ -104,7 +104,7 @@ func InitRemoveRemoteConfirmationPopUpModel(m *types.GittiModel, name string, ur
 //
 // ------------------------------------
 func InitRemoteAsTrackingUpstreamConfirmationPopUpModel(m *types.GittiModel, name string, url string) {
-	m.PopUpModel = &RemoteAsTrackingUpstreamConfirmationPopUpModel{
+	m.PopUp = &RemoteAsTrackingUpstreamConfirmationPopUpModel{
 		RemoteName: name,
 		RemoteUrl:  url,
 	}
@@ -134,5 +134,5 @@ func InitEditRemotePromptPopUpModel(m *types.GittiModel, oldRemoteName string, o
 		NewRemoteNameTextInput: RemoteNameTextInput,
 		NewRemoteUrlTextInput:  RemoteUrlTextInput,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

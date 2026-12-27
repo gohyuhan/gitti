@@ -21,66 +21,62 @@ import (
 //	error or green on success.
 //
 // ------------------------------------
-func RenderGitCommitPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitCommitPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		popUp.MessageTextInput.SetWidth(popUpWidth - 6)
-		popUp.DescriptionTextAreaInput.SetWidth(popUpWidth - 6)
+func (popUp *GitCommitPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	popUp.MessageTextInput.SetWidth(popUpWidth - 6)
+	popUp.DescriptionTextAreaInput.SetWidth(popUpWidth - 6)
 
-		// Rendered content
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CommitPopUpMessageTitle)
-		inputView := utils.PopUpPart(m, &popUp.MessageTextInput)
-		descLabel := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CommitPopUpDescriptionTitle)
-		descView := utils.PopUpPart(m, &popUp.DescriptionTextAreaInput)
+	// Rendered content
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CommitPopUpMessageTitle)
+	inputView := utils.PopUpPart(m, &popUp.MessageTextInput)
+	descLabel := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CommitPopUpDescriptionTitle)
+	descView := utils.PopUpPart(m, &popUp.DescriptionTextAreaInput)
 
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			inputView,
-			descLabel,
-			descView,
-		)
-		if popUp.InitialCommitStarted.Load() {
-			logViewPortStyle := style.PanelBorderStyle.
-				Width(popUpWidth - 2)
-			if popUp.HasError.Load() {
-				logViewPortStyle = style.PanelBorderStyle.
-					BorderForeground(style.ColorError)
-			} else if popUp.ProcessSuccess.Load() {
-				logViewPortStyle = style.PanelBorderStyle.
-					BorderForeground(style.ColorGreenSoft)
-			}
-			popUp.GitCommitOutputViewport.SetWidth(popUpWidth - 4)
-			logViewPort := logViewPortStyle.Render(utils.PopUpPart(m, &popUp.GitCommitOutputViewport))
-
-			// Show spinner above viewport when processing
-			if popUp.IsProcessing.Load() {
-				processingText := style.SpinnerStyle.Render(popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.CommitPopUpProcessing)
-				content = lipgloss.JoinVertical(
-					lipgloss.Left,
-					title,
-					inputView,
-					descLabel,
-					descView,
-					"",
-					processingText,
-					logViewPort,
-				)
-			} else {
-				content = lipgloss.JoinVertical(
-					lipgloss.Left,
-					title,
-					inputView,
-					descLabel,
-					descView,
-					logViewPort,
-				)
-			}
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		inputView,
+		descLabel,
+		descView,
+	)
+	if popUp.InitialCommitStarted.Load() {
+		logViewPortStyle := style.PanelBorderStyle.
+			Width(popUpWidth - 2)
+		if popUp.HasError.Load() {
+			logViewPortStyle = style.PanelBorderStyle.
+				BorderForeground(style.ColorError)
+		} else if popUp.ProcessSuccess.Load() {
+			logViewPortStyle = style.PanelBorderStyle.
+				BorderForeground(style.ColorGreenSoft)
 		}
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+		popUp.GitCommitOutputViewport.SetWidth(popUpWidth - 4)
+		logViewPort := logViewPortStyle.Render(utils.PopUpPart(m, &popUp.GitCommitOutputViewport))
+
+		// Show spinner above viewport when processing
+		if popUp.IsProcessing.Load() {
+			processingText := style.SpinnerStyle.Render(popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.CommitPopUpProcessing)
+			content = lipgloss.JoinVertical(
+				lipgloss.Left,
+				title,
+				inputView,
+				descLabel,
+				descView,
+				"",
+				processingText,
+				logViewPort,
+			)
+		} else {
+			content = lipgloss.JoinVertical(
+				lipgloss.Left,
+				title,
+				inputView,
+				descLabel,
+				descView,
+				logViewPort,
+			)
+		}
 	}
-	return ""
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -91,66 +87,62 @@ func RenderGitCommitPopUp(m *types.GittiModel) string {
 //	error or green on success.
 //
 // ------------------------------------
-func RenderGitAmendCommitPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitAmendCommitPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		popUp.MessageTextInput.SetWidth(popUpWidth - 6)
-		popUp.DescriptionTextAreaInput.SetWidth(popUpWidth - 6)
+func (popUp *GitAmendCommitPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	popUp.MessageTextInput.SetWidth(popUpWidth - 6)
+	popUp.DescriptionTextAreaInput.SetWidth(popUpWidth - 6)
 
-		// Rendered content
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CommitPopUpMessageTitleAmendVersion)
-		inputView := utils.PopUpPart(m, &popUp.MessageTextInput)
-		descLabel := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CommitPopUpDescriptionTitleAmendVersion)
-		descView := utils.PopUpPart(m, &popUp.DescriptionTextAreaInput)
+	// Rendered content
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CommitPopUpMessageTitleAmendVersion)
+	inputView := utils.PopUpPart(m, &popUp.MessageTextInput)
+	descLabel := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CommitPopUpDescriptionTitleAmendVersion)
+	descView := utils.PopUpPart(m, &popUp.DescriptionTextAreaInput)
 
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			inputView,
-			descLabel,
-			descView,
-		)
-		if popUp.InitialCommitStarted.Load() {
-			logViewPortStyle := style.PanelBorderStyle.
-				Width(popUpWidth - 2)
-			if popUp.HasError.Load() {
-				logViewPortStyle = style.PanelBorderStyle.
-					BorderForeground(style.ColorError)
-			} else if popUp.ProcessSuccess.Load() {
-				logViewPortStyle = style.PanelBorderStyle.
-					BorderForeground(style.ColorGreenSoft)
-			}
-			popUp.GitAmendCommitOutputViewport.SetWidth(popUpWidth - 4)
-			logViewPort := logViewPortStyle.Render(utils.PopUpPart(m, &popUp.GitAmendCommitOutputViewport))
-
-			// Show spinner above viewport when processing
-			if popUp.IsProcessing.Load() {
-				processingText := style.SpinnerStyle.Render(popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.CommitPopUpProcessing)
-				content = lipgloss.JoinVertical(
-					lipgloss.Left,
-					title,
-					inputView,
-					descLabel,
-					descView,
-					"",
-					processingText,
-					logViewPort,
-				)
-			} else {
-				content = lipgloss.JoinVertical(
-					lipgloss.Left,
-					title,
-					inputView,
-					descLabel,
-					descView,
-					logViewPort,
-				)
-			}
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		inputView,
+		descLabel,
+		descView,
+	)
+	if popUp.InitialCommitStarted.Load() {
+		logViewPortStyle := style.PanelBorderStyle.
+			Width(popUpWidth - 2)
+		if popUp.HasError.Load() {
+			logViewPortStyle = style.PanelBorderStyle.
+				BorderForeground(style.ColorError)
+		} else if popUp.ProcessSuccess.Load() {
+			logViewPortStyle = style.PanelBorderStyle.
+				BorderForeground(style.ColorGreenSoft)
 		}
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+		popUp.GitAmendCommitOutputViewport.SetWidth(popUpWidth - 4)
+		logViewPort := logViewPortStyle.Render(utils.PopUpPart(m, &popUp.GitAmendCommitOutputViewport))
+
+		// Show spinner above viewport when processing
+		if popUp.IsProcessing.Load() {
+			processingText := style.SpinnerStyle.Render(popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.CommitPopUpProcessing)
+			content = lipgloss.JoinVertical(
+				lipgloss.Left,
+				title,
+				inputView,
+				descLabel,
+				descView,
+				"",
+				processingText,
+				logViewPort,
+			)
+		} else {
+			content = lipgloss.JoinVertical(
+				lipgloss.Left,
+				title,
+				inputView,
+				descLabel,
+				descView,
+				logViewPort,
+			)
+		}
 	}
-	return ""
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -159,20 +151,16 @@ func RenderGitAmendCommitPopUp(m *types.GittiModel) string {
 //	of soft/hard/mixed reset options for the user to choose from.
 //
 // ------------------------------------
-func RenderGitResetLatestCommitTypeOptionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitResetLatestCommitTypeOptionPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitResetLatestCommitTypeOptionTitle)
-		option.Fit(&popUp.ResetLatestCommitTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.ResetLatestCommitTypeOptionList),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *GitResetLatestCommitTypeOptionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitResetLatestCommitTypeOptionTitle)
+	option.Fit(&popUp.ResetLatestCommitTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.ResetLatestCommitTypeOptionList),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -181,22 +169,18 @@ func RenderGitResetLatestCommitTypeOptionPopUp(m *types.GittiModel) string {
 //	confirmation message that matches the chosen reset type (soft/hard/mixed).
 //
 // ------------------------------------
-func RenderGitResetLatestCommitConfirmPromptPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitResetLatestCommitConfirmPromptPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		var content string
-		switch popUp.GitResetLatestCommitType {
-		case git.RESETSOFT:
-			content = style.NewStyle.Render(i18n.LANGUAGEMAPPING.GitResetLatestCommitSoftConfirmation)
-		case git.RESETHARD:
-			content = style.NewStyle.Render(i18n.LANGUAGEMAPPING.GitResetLatestCommitHardConfirmation)
-		case git.RESETMIXED:
-			content = style.NewStyle.Render(i18n.LANGUAGEMAPPING.GitResetLatestCommitMixedConfirmation)
-		}
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+func (popUp *GitResetLatestCommitConfirmPromptPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	var content string
+	switch popUp.GitResetLatestCommitType {
+	case git.RESETSOFT:
+		content = style.NewStyle.Render(i18n.LANGUAGEMAPPING.GitResetLatestCommitSoftConfirmation)
+	case git.RESETHARD:
+		content = style.NewStyle.Render(i18n.LANGUAGEMAPPING.GitResetLatestCommitHardConfirmation)
+	case git.RESETMIXED:
+		content = style.NewStyle.Render(i18n.LANGUAGEMAPPING.GitResetLatestCommitMixedConfirmation)
 	}
-	return ""
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -205,20 +189,16 @@ func RenderGitResetLatestCommitConfirmPromptPopUp(m *types.GittiModel) string {
 //	commit hash in the title alongside a soft/hard/mixed option list.
 //
 // ------------------------------------
-func RenderGitResetToSelectedCommitTypeOptionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitResetToSelectedCommitTypeOptionPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.GitResetToSelectedCommitTypeOptionTitle, popUp.SelectedCommitHash))
-		option.Fit(&popUp.ResetToSelectedCommitTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.ResetToSelectedCommitTypeOptionList),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *GitResetToSelectedCommitTypeOptionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.GitResetToSelectedCommitTypeOptionTitle, popUp.SelectedCommitHash))
+	option.Fit(&popUp.ResetToSelectedCommitTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.ResetToSelectedCommitTypeOptionList),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -228,40 +208,60 @@ func RenderGitResetToSelectedCommitTypeOptionPopUp(m *types.GittiModel) string {
 //	author, and message displayed below when available.
 //
 // ------------------------------------
-func RenderGitResetToSelectedCommitConfirmPromptPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitResetToSelectedCommitConfirmPromptPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		var content string
-		var title string
-		switch popUp.GitResetToSelectedCommitType {
-		case git.RESETSOFT:
-			title = style.NewStyle.Render(i18n.LANGUAGEMAPPING.GitResetToSelectedCommitSoftConfirmation)
-		case git.RESETHARD:
-			title = style.NewStyle.Render(i18n.LANGUAGEMAPPING.GitResetToSelectedCommitHardConfirmation)
-		case git.RESETMIXED:
-			title = style.NewStyle.Render(i18n.LANGUAGEMAPPING.GitResetToSelectedCommitMixedConfirmation)
-		}
-
-		if popUp.CommitInfoAuthor == "" || popUp.CommitInfoMessage == "" {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				"",
-				style.NewStyle.Foreground(style.ColorPurpleVibrant).Render(popUp.SelectedCommitHash),
-			)
-		} else {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				"",
-				style.NewStyle.Foreground(style.ColorPurpleVibrant).Render(popUp.SelectedCommitHash),
-				style.NewStyle.Foreground(style.ColorYellowSoft).Render(popUp.CommitInfoAuthor),
-				style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.CommitInfoMessage),
-			)
-		}
-
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+func (popUp *GitResetToSelectedCommitConfirmPromptPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	var content string
+	var title string
+	switch popUp.GitResetToSelectedCommitType {
+	case git.RESETSOFT:
+		title = style.NewStyle.Render(i18n.LANGUAGEMAPPING.GitResetToSelectedCommitSoftConfirmation)
+	case git.RESETHARD:
+		title = style.NewStyle.Render(i18n.LANGUAGEMAPPING.GitResetToSelectedCommitHardConfirmation)
+	case git.RESETMIXED:
+		title = style.NewStyle.Render(i18n.LANGUAGEMAPPING.GitResetToSelectedCommitMixedConfirmation)
 	}
-	return ""
+
+	if popUp.CommitInfoAuthor == "" || popUp.CommitInfoMessage == "" {
+		content = lipgloss.JoinVertical(
+			lipgloss.Left,
+			title,
+			"",
+			style.NewStyle.Foreground(style.ColorPurpleVibrant).Render(popUp.SelectedCommitHash),
+		)
+	} else {
+		content = lipgloss.JoinVertical(
+			lipgloss.Left,
+			title,
+			"",
+			style.NewStyle.Foreground(style.ColorPurpleVibrant).Render(popUp.SelectedCommitHash),
+			style.NewStyle.Foreground(style.ColorYellowSoft).Render(popUp.CommitInfoAuthor),
+			style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.CommitInfoMessage),
+		)
+	}
+
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+}
+
+func (popUp *GitCommitPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForCommitPopUp
+}
+
+func (popUp *GitAmendCommitPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForAmendCommitPopUp
+}
+
+func (popUp *GitResetLatestCommitTypeOptionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitResetLatestCommitTypeOptionPopUp
+}
+
+func (popUp *GitResetLatestCommitConfirmPromptPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitResetLatestCommitConfirmPromptPopUp
+}
+
+func (popUp *GitResetToSelectedCommitTypeOptionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitResetToSelectedCommitTypeOptionPopUp
+}
+
+func (popUp *GitResetToSelectedCommitConfirmPromptPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitResetToSelectedCommitConfirmPromptPopUp
 }

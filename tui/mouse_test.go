@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
+
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -40,7 +42,7 @@ func TestAClickSelectsTheRowUnderItInEveryPopUp(t *testing.T) {
 	for _, popUp := range everyPopUp(app) {
 		app.resize(140, 45)
 		app.open(popUp)
-		if _, hasList := app.model.PopUpModel.(types.ListPopUp); !hasList {
+		if _, hasList := app.model.PopUp.(types.ListPopUp); !hasList {
 			continue
 		}
 		for _, size := range [][2]int{{140, 45}, {60, 16}, {30, 9}} {
@@ -84,7 +86,7 @@ func TestAClickSelectsTheRowUnderItInEveryPopUp(t *testing.T) {
 					if size[1] > 20 && rows.Index() != index {
 						t.Fatalf("%s at %v: a click on item %d selects %d\n%s", popUp.name, size, index, rows.Index(), app.screen())
 					}
-					if focused := app.model.PopUpModel.(types.ListPopUp).FocusedList(); focused != rows {
+					if focused := app.model.PopUp.(types.ListPopUp).FocusedList(); focused != rows {
 						t.Fatalf("%s: the clicked list has not got the focus", popUp.name)
 					}
 				}
@@ -112,7 +114,7 @@ func TestAClickMovesTheFocusBetweenInputs(t *testing.T) {
 	app := newTestApp(t, func(app *testApp) { app.write("a.txt", "changed\n") })
 	app.press("c")
 	app.screen()
-	inputs := app.model.PopUpModel.(types.InputPopUp).Inputs()
+	inputs := app.model.PopUp.(types.InputPopUp).Inputs()
 	for _, i := range []int{1, 0} {
 		place := app.model.PopUpParts[i].Place
 		app.click(app.model.PopUpPlace.X+place.X+4, app.model.PopUpPlace.Y+place.Y)
@@ -166,31 +168,32 @@ func TestADoubleClickIsTheEnterKey(t *testing.T) {
 	app.click(5, place.Y+2)
 	app.model.Mouse.LastRow.Time = time.Now().Add(-time.Second)
 	app.click(5, place.Y+2)
-	if app.model.ShowPopUp.Load() {
+	if app.model.PopUp != nil {
 		t.Fatal("two slow clicks are a double click")
 	}
 	app.click(5, place.Y+1)
 	app.click(5, place.Y+2)
-	if app.model.ShowPopUp.Load() {
+	if app.model.PopUp != nil {
 		t.Fatal("clicks on two rows are a double click")
 	}
 	app.click(5, place.Y+2)
-	app.wantPopUp(constant.ChooseSwitchBranchTypePopUp)
+	app.wantPopUp((*branchPopUp.ChooseSwitchBranchTypePopUpModel)(nil))
 }
 
 func TestADoubleClickPicksACommit(t *testing.T) {
 	app := newTestApp(t, manyCommits)
 	for _, popUp := range everyPopUp(app) {
-		if popUp.name != constant.InteractiveRebaseDropSelectionPopUp {
+		if popUp.name != "InteractiveRebaseDropSelectionPopUp" {
 			continue
 		}
 		app.open(popUp)
+		opened := app.model.PopUp
 		app.screen()
 		place := app.model.PopUpParts[0].Place
 		x, y := app.model.PopUpPlace.X+place.X+5, app.model.PopUpPlace.Y+place.Y
 		app.click(x, y)
 		app.click(x, y)
-		app.wantPopUp(popUp.name)
+		app.wantPopUp(opened)
 		if picked := strings.Count(app.screen(), "[X]") + strings.Count(app.screen(), "[x]") + strings.Count(app.screen(), "✓"); picked != 1 {
 			t.Fatalf("%d commits are picked\n%s", picked, app.screen())
 		}

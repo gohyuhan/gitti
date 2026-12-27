@@ -9,7 +9,7 @@ import (
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -68,7 +68,7 @@ func Open(m *types.GittiModel, popUp *PopUp) (context.Context, tea.Cmd) {
 
 	var ctx context.Context
 	ctx, popUp.cancel = context.WithCancel(context.Background())
-	utils.RestorePopUp(m, types.PopUpState{Type: constant.OutputPopUp, Model: popUp})
+	m.PopUp = popUp
 	return ctx, popUp.spinner.Tick
 }
 
@@ -90,12 +90,12 @@ func OpenFailed(m *types.GittiModel, title string, reason []string) {
 //
 // ------------------------------------
 func Close(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*PopUp)
+	popUp, ok := m.PopUp.(*PopUp)
 	if !ok || (popUp.State == Running && !popUp.CanCancel) {
 		return
 	}
 	popUp.cancel()
-	utils.RestorePopUp(m, types.PopUpState{Type: constant.NoPopUp})
+	m.PopUp = nil
 }
 
 // ------------------------------------
@@ -104,7 +104,7 @@ func Close(m *types.GittiModel) {
 //
 // ------------------------------------
 func UpdateOutput(m *types.GittiModel) {
-	if popUp, ok := m.PopUpModel.(*PopUp); ok && popUp.ReadOutput != nil {
+	if popUp, ok := m.PopUp.(*PopUp); ok && popUp.ReadOutput != nil {
 		popUp.showLines(popUp.ReadOutput())
 	}
 }
@@ -115,7 +115,7 @@ func UpdateOutput(m *types.GittiModel) {
 //
 // ------------------------------------
 func ShowResult(m *types.GittiModel, result Result) {
-	if m.PopUpModel != result.PopUp {
+	if m.PopUp != result.PopUp {
 		return
 	}
 	lines := result.Lines
@@ -145,7 +145,7 @@ func (p *PopUp) showLines(lines []string) {
 //
 // ------------------------------------
 func UpdateSpinner(m *types.GittiModel, msg tea.Msg) tea.Cmd {
-	popUp, ok := m.PopUpModel.(*PopUp)
+	popUp, ok := m.PopUp.(*PopUp)
 	if !ok || popUp.State != Running {
 		return nil
 	}
@@ -159,11 +159,7 @@ func UpdateSpinner(m *types.GittiModel, msg tea.Msg) tea.Cmd {
 //	Render the title, the waiting text while the operation runs, and the output
 //
 // ------------------------------------
-func Render(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*PopUp)
-	if !ok {
-		return ""
-	}
+func (popUp *PopUp) Render(m *types.GittiModel) string {
 	popUpWidth := utils.PopUpWidth(m)
 	popUp.viewport.SetWidth(popUpWidth - 4)
 
@@ -180,4 +176,14 @@ func Render(m *types.GittiModel) string {
 	}
 	parts = append(parts, border.Render(utils.PopUpPart(m, &popUp.viewport)))
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(lipgloss.JoinVertical(lipgloss.Left, parts...))
+}
+
+func (popUp *PopUp) Hints() []string {
+	switch {
+	case popUp.State != Running:
+		return i18n.LANGUAGEMAPPING.KeyBindingForOutputPopUp
+	case popUp.CanCancel:
+		return i18n.LANGUAGEMAPPING.KeyBindingForCancellableOutputPopUp
+	}
+	return []string{"..."}
 }

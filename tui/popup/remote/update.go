@@ -13,7 +13,7 @@ import (
 //
 // ------------------------------------
 func UpdateAddRemoteResultEvent(m *types.GittiModel, updateData types.GitAddRemoteResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*AddRemotePromptPopUpModel)
+	popUp, ok := m.PopUp.(*AddRemotePromptPopUpModel)
 	if !ok || popUp.IsCancelled.Load() {
 		return
 	}

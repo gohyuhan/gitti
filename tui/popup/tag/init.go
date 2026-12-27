@@ -49,7 +49,7 @@ func InitCreateTagPopUpModel(m *types.GittiModel, commitHash string, commitMessa
 		CommitHash:              commitHash,
 		CommitMessage:           commitMessage,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -59,7 +59,7 @@ func InitCreateTagPopUpModel(m *types.GittiModel, commitHash string, commitMessa
 //	these fields to build the localized confirmation string.
 //
 // ------------------------------------
-func InitCreateTagConfirmationPopUpModel(m *types.GittiModel, input types.PopUpState, tagName string, tagMessage string, commitHash string, commitMessage string) {
+func InitCreateTagConfirmationPopUpModel(m *types.GittiModel, input types.PopUp, tagName string, tagMessage string, commitHash string, commitMessage string) {
 	popUpModel := &CreateTagConfirmationPopUpModel{
 		Input:         input,
 		TagName:       tagName,
@@ -67,7 +67,7 @@ func InitCreateTagConfirmationPopUpModel(m *types.GittiModel, input types.PopUpS
 		CommitHash:    commitHash,
 		CommitMessage: commitMessage,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -102,7 +102,7 @@ func InitChooseDeleteTagOptionPopUpModel(m *types.GittiModel, tagName string) {
 	dL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
 	dL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &dL)
 
-	m.PopUpModel = &ChooseDeleteTagOptionPopUpModel{
+	m.PopUp = &ChooseDeleteTagOptionPopUpModel{
 		TagName:          tagName,
 		DeleteOptionList: dL,
 	}
@@ -133,7 +133,7 @@ func InitChooseRemoteForDeleteRemoteTagPopUpModel(m *types.GittiModel, remoteLis
 	rL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
 	rL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &rL)
 
-	m.PopUpModel = &ChooseRemoteForDeleteRemoteTagPopUpModel{
+	m.PopUp = &ChooseRemoteForDeleteRemoteTagPopUpModel{
 		RemoteList:       rL,
 		TagName:          tagName,
 		DeleteOptionType: deleteOptionType,
@@ -182,7 +182,7 @@ func InitChoosePushTagOptionPopUpModel(m *types.GittiModel, remoteName string, t
 	cPTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
 	cPTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cPTOL)
 
-	m.PopUpModel = &ChoosePushTagOptionPopUpModel{
+	m.PopUp = &ChoosePushTagOptionPopUpModel{
 		TagName:        tagName,
 		RemoteName:     remoteName,
 		PushOptionList: cPTOL,
@@ -232,7 +232,7 @@ func InitChooseFetchTagOptionPopUpModel(m *types.GittiModel, remoteName string) 
 	cFTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
 	cFTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cFTOL)
 
-	m.PopUpModel = &ChooseFetchTagOptionPopUpModel{
+	m.PopUp = &ChooseFetchTagOptionPopUpModel{
 		RemoteName:      remoteName,
 		FetchOptionList: cFTOL,
 	}
@@ -268,7 +268,7 @@ func InitChooseTagActionPopUpModel(m *types.GittiModel, tagName string) {
 	tL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
 	tL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &tL)
 
-	m.PopUpModel = &ChooseTagActionPopUpModel{
+	m.PopUp = &ChooseTagActionPopUpModel{
 		TagName:       tagName,
 		TagActionList: tL,
 	}

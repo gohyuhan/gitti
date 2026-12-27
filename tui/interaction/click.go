@@ -21,14 +21,6 @@ import (
 
 const doubleClickTime = 500 * time.Millisecond
 
-// a double click picks a row in these popups, and enter confirms all picked rows
-var popUpsWithPicks = []string{
-	constant.GitCherryPickPopUp,
-	constant.ChooseBranchOptionForMergePopUp,
-	constant.InteractiveRebaseFixupSquashSelectionPopUp,
-	constant.InteractiveRebaseDropSelectionPopUp,
-}
-
 // ------------------------------------
 //
 //	Handle a left mouse click: focus the clicked panel, show the clicked tab and select the clicked
@@ -42,7 +34,7 @@ func handleLeftMouseClick(msg tea.MouseClickMsg, m *types.GittiModel) (*types.Gi
 	if textview.IsTypingSearch(m) {
 		textview.KeepSearch(m)
 	}
-	if m.ShowPopUp.Load() {
+	if m.PopUp != nil {
 		return clickPopUp(m, mouse)
 	}
 	if layout.IsDivider(m, mouse.X, mouse.Y) {
@@ -145,12 +137,12 @@ func clickPopUp(m *types.GittiModel, mouse tea.Mouse) (*types.GittiModel, tea.Cm
 		if !part.Place.Contains(x, y) {
 			continue
 		}
-		if popUp, ok := m.PopUpModel.(types.MultiPartPopUp); ok {
+		if popUp, ok := m.PopUp.(types.MultiPartPopUp); ok {
 			popUp.FocusPart(part.View)
 		}
 		switch view := part.View.(type) {
 		case types.Input:
-			if popUp, ok := m.PopUpModel.(types.InputPopUp); ok {
+			if popUp, ok := m.PopUp.(types.InputPopUp); ok {
 				handler.FocusInput(popUp, view)
 			}
 		case *viewport.Model:
@@ -164,7 +156,7 @@ func clickPopUp(m *types.GittiModel, mouse tea.Mouse) (*types.GittiModel, tea.Cm
 			}
 			if isDoubleClick(m, view, index) {
 				key := tea.KeyPressMsg{Code: tea.KeyEnter}
-				if slices.Contains(popUpsWithPicks, m.PopUpType) {
+				if _, ok := m.PopUp.(types.PickPopUp); ok {
 					key = tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
 				}
 				return GittiKeyInteraction(key, m)

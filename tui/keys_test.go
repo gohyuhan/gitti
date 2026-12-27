@@ -3,6 +3,9 @@ package tui
 import (
 	"testing"
 
+	discardPopUp "github.com/gohyuhan/gitti/tui/popup/discard"
+	keybindingPopUp "github.com/gohyuhan/gitti/tui/popup/keybinding"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/constant"
 	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
@@ -17,18 +20,18 @@ func TestPanelKeysAreIgnoredInAPopUp(t *testing.T) {
 	})
 	app.selectPanel(constant.ModifiedFilesComponentPanel)
 	app.press("d")
-	app.wantPopUp(constant.GitDiscardConfirmPromptPopUp)
+	app.wantPopUp((*discardPopUp.GitDiscardConfirmPromptPopUpModel)(nil))
 
-	popUp, screen, status := app.model.PopUpModel, app.screen(), app.git("status", "--porcelain")
+	popUp, screen, status := app.model.PopUp, app.screen(), app.git("status", "--porcelain")
 	for _, key := range []string{"?", "s", "S", "t", "L", "c", "A", "b", "p", "P", "q", "+", "z", "1", "F", "ctrl+a", "ctrl+k", "ctrl+f"} {
 		app.press(key)
-		app.wantPopUp(constant.GitDiscardConfirmPromptPopUp)
-		if app.model.PopUpModel != popUp || app.screen() != screen || app.git("status", "--porcelain") != status {
+		app.wantPopUp((*discardPopUp.GitDiscardConfirmPromptPopUpModel)(nil))
+		if app.model.PopUp != popUp || app.screen() != screen || app.git("status", "--porcelain") != status {
 			t.Fatalf("the key %q acted behind the popup:\n%s", key, app.screen())
 		}
 	}
 	app.press("esc")
-	app.wantPopUp(constant.NoPopUp)
+	app.wantNoPopUp()
 }
 
 // The panel shortcuts with ctrl must reach the text input as editing keys while the user types.
@@ -50,9 +53,9 @@ func TestShortcutsDoNotActWhileTyping(t *testing.T) {
 	t.Run("commit message", func(t *testing.T) {
 		app := newApp(t)
 		app.press("c", "w", "i", "p", "ctrl+s")
-		app.wantPopUp(constant.CommitPopUp)
+		app.wantPopUp((*commitPopUp.GitCommitPopUpModel)(nil))
 		wantStatus(app, unstaged)
-		popUp := app.model.PopUpModel.(*commitPopUp.GitCommitPopUpModel)
+		popUp := app.model.PopUp.(*commitPopUp.GitCommitPopUpModel)
 		if got := popUp.MessageTextInput.Value(); got != "wip" {
 			t.Fatalf("the message is %q", got)
 		}
@@ -70,7 +73,7 @@ func TestShortcutsDoNotActWhileTyping(t *testing.T) {
 	t.Run("popup without an input", func(t *testing.T) {
 		app := newApp(t)
 		app.press("?")
-		app.wantPopUp(constant.KeybindingAndFeatureInstructionsPopUp)
+		app.wantPopUp((*keybindingPopUp.KeybindingAndFeatureInstructionsPopUpModel)(nil))
 		app.press("ctrl+s")
 		wantStatus(app, "M  a.txt\nA  new.txt")
 		app.refresh()
@@ -93,8 +96,8 @@ func TestPasteGoesToTheActiveInput(t *testing.T) {
 	paste(app, "pasted title\n")
 	app.press("tab")
 	paste(app, "line 1\r\nline 2")
-	app.wantPopUp(constant.CommitPopUp)
-	commit := app.model.PopUpModel.(*commitPopUp.GitCommitPopUpModel)
+	app.wantPopUp((*commitPopUp.GitCommitPopUpModel)(nil))
+	commit := app.model.PopUp.(*commitPopUp.GitCommitPopUpModel)
 	if got := commit.MessageTextInput.Value(); got != "pasted title" {
 		t.Errorf("the title is %q", got)
 	}
@@ -105,7 +108,7 @@ func TestPasteGoesToTheActiveInput(t *testing.T) {
 
 	app.press("b")
 	paste(app, "a.t")
-	blame := app.model.PopUpModel.(*blamePopUp.BlamePopUpModel)
+	blame := app.model.PopUp.(*blamePopUp.BlamePopUpModel)
 	if got := blame.CurrentGitTrackedFilesPathList.FilterValue(); got != "a.t" {
 		t.Errorf("the filter of the blame file list is %q", got)
 	}
@@ -121,7 +124,7 @@ func TestPasteGoesToTheActiveInput(t *testing.T) {
 
 	status := app.git("status", "--porcelain")
 	paste(app, "dq")
-	app.wantPopUp(constant.NoPopUp)
+	app.wantNoPopUp()
 	if got := app.git("status", "--porcelain"); got != status {
 		t.Errorf("the paste ran as keys, the status is %q", got)
 	}

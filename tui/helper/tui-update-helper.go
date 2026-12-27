@@ -38,7 +38,7 @@ func GittiTuiUpdateEventHelper(m *types.GittiModel, msg types.GittiTuiUpdateMsg)
 		services.UpdateCommitFiles(m, updateMsg.Data.(types.CommitFilesReadEventDataStructure))
 	case constant.COMMITS_ONLY_ON_BRANCH_COUNTED_EVENT:
 		counted := updateMsg.Data.(types.CommitsOnlyOnBranchEventDataStructure)
-		popUp, ok := m.PopUpModel.(*branchPopUp.GitDeleteBranchConfirmPromptPopUpModel)
+		popUp, ok := m.PopUp.(*branchPopUp.GitDeleteBranchConfirmPromptPopUpModel)
 		if ok && popUp.BranchName == counted.BranchName {
 			popUp.CommitsOnlyOnBranch = counted.Count
 		}

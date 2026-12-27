@@ -75,7 +75,7 @@ func InitChoosePushTypePopUpModel(m *types.GittiModel, targets []git.PushTarget)
 	pOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
 	pOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &pOL)
 
-	m.PopUpModel = &ChoosePushTypePopUpModel{
+	m.PopUp = &ChoosePushTypePopUpModel{
 		PushOptionList: pOL,
 		Target:         chosenTarget,
 	}

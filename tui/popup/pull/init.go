@@ -58,5 +58,5 @@ func InitChooseGitPullTypePopUpModel(m *types.GittiModel) {
 		PullTypeOptionList: cGPOL,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

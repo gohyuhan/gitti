@@ -19,7 +19,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingLeftAngleBracketKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		switch m.CurrentSelectedComponent {
 		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
 			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
@@ -45,9 +45,9 @@ func handleNonTypingLeftAngleBracketKeyBindingInteraction(m *types.GittiModel) (
 			}
 		}
 	} else {
-		switch m.PopUpType {
-		case constant.InteractiveRebaseFixupSquashSelectionPopUp:
-			popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseFixupSquashSelectionPopUpModel)
+		switch m.PopUp.(type) {
+		case *interactiverebasePopUp.InteractiveRebaseFixupSquashSelectionPopUpModel:
+			popUp, ok := m.PopUp.(*interactiverebasePopUp.InteractiveRebaseFixupSquashSelectionPopUpModel)
 			if ok {
 				popUp.IsCommitListSelected = true
 				popUp.IsCommitFixupSquashViewportSelected = false

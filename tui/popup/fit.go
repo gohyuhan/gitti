@@ -39,7 +39,7 @@ func Fit(m *types.GittiModel, width int, height int) (lines []string) {
 
 	draw := func() {
 		m.PopUpParts = m.PopUpParts[:0]
-		lines = utils.PlacePopUpParts(m, RenderPopUpComponent(m))
+		lines = utils.PlacePopUpParts(m, m.PopUp.Render(m))
 	}
 	draw()
 	if excess := len(lines) - height; excess > 0 {
@@ -104,8 +104,8 @@ func endScrollsPastText(parts []types.PopUpPart) bool {
 // ------------------------------------
 func cropRows(m *types.GittiModel, lines []string, height int) []string {
 	fit := &m.PopUpFit
-	if fit.TextOf != m.PopUpModel {
-		fit.TextOf, fit.TextRow = m.PopUpModel, 0
+	if fit.TextOf != m.PopUp {
+		fit.TextOf, fit.TextRow = m.PopUp, 0
 	}
 	if len(lines) <= height || height < 3 {
 		fit.TextRow = 0
@@ -158,7 +158,7 @@ func focusedRows(m *types.GittiModel, lines []string) (top int, bottom int, ok b
 				return row, row + 1, true
 			}
 		case *list.Model:
-			if popUp, isList := m.PopUpModel.(types.ListPopUp); isList && popUp.FocusedList() == view {
+			if popUp, isList := m.PopUp.(types.ListPopUp); isList && popUp.FocusedList() == view {
 				for row := top; row < bottom; row++ {
 					if strings.Contains(ansi.Cut(lines[row], part.Place.X, part.Place.X+3), selectionMark) {
 						return row, min(bottom, row+2), true
@@ -167,7 +167,7 @@ func focusedRows(m *types.GittiModel, lines []string) (top int, bottom int, ok b
 				return top, bottom, true
 			}
 		case *viewport.Model:
-			if popUp, isText := m.PopUpModel.(types.ViewportPopUp); isText && popUp.FocusedViewport() == view {
+			if popUp, isText := m.PopUp.(types.ViewportPopUp); isText && popUp.FocusedViewport() == view {
 				return top, bottom, true
 			}
 		}

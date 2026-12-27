@@ -20,7 +20,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingCtrlrKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		switch m.CurrentSelectedComponent {
 		case constant.CommitLogOrRefLogComponentPanel:
 			switch m.CurrentCommitLogOrRefLogComponentShowing {
@@ -34,13 +34,9 @@ func handleNonTypingCtrlrKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 					}
 					if len(commitHashParentInfos) > 1 {
 						commitLogPopUp.InitGitRevertParentOptionSelectionPopUpModel(m, parsedCommitLog.Hash, commitHashParentInfos)
-						m.PopUpType = constant.GitRevertParentOptionSelectionPopUp
 					} else {
 						commitLogPopUp.InitGitRevertConfirmationPopUpModel(m, parsedCommitLog.Hash, 0)
-						m.PopUpType = constant.GitRevertConfirmationPopUp
 					}
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
 				}
 			}
 		}

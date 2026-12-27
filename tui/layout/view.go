@@ -43,7 +43,7 @@ func GittiMainPageView(m *types.GittiModel) string {
 	}
 	mainView := joinRows(panels, renderKeyBindingComponentPanel(m.Width, m))
 
-	if m.ShowPopUp.Load() {
+	if m.PopUp != nil {
 		lines := popup.Fit(m, m.Width, m.Height-hintRows)
 		popUp := strings.Join(lines, "\n")
 		width := lipgloss.Width(popUp)

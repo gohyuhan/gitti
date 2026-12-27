@@ -2,7 +2,7 @@ package nontyping
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/gohyuhan/gitti/tui/constant"
+	commitlogPopUp "github.com/gohyuhan/gitti/tui/popup/commitlog"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -15,13 +15,10 @@ import (
 //
 // ------------------------------------
 func handleNonTypingaKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.ShowPopUp.Load() {
-		switch m.PopUpType {
-		case constant.GitCherryPickPopUp, constant.GitEditCherryPickPopUp:
-			m.ShowPopUp.Store(true)
-			m.PopUpType = constant.GitCherryPickApplyConfirmPopUp
-			m.PopUpModel = nil // we don't need to initialize the pop up model, as we are just showing the pop up and we don't need to hold any state or info
-			m.IsTyping.Store(false)
+	if m.PopUp != nil {
+		switch m.PopUp.(type) {
+		case *commitlogPopUp.GitCherryPickPopUpModel, *commitlogPopUp.GitEditCherryPickPopUpModel:
+			m.PopUp = &commitlogPopUp.GitCherryPickApplyConfirmPopUpModel{}
 		}
 	}
 	return m, nil

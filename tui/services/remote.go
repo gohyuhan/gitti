@@ -17,7 +17,7 @@ import (
 //
 // ------------------------------------
 func GitAddRemoteService(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*remotePopUp.AddRemotePromptPopUpModel)
+	popUp, ok := m.PopUp.(*remotePopUp.AddRemotePromptPopUpModel)
 	if ok {
 		ctx, cancel := context.WithCancel(context.Background())
 		popUp.CancelFunc = cancel
@@ -63,7 +63,7 @@ func GitAddRemoteService(m *types.GittiModel) {
 //
 // ------------------------------------
 func GitAddRemoteCancelService(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*remotePopUp.AddRemotePromptPopUpModel)
+	popUp, ok := m.PopUp.(*remotePopUp.AddRemotePromptPopUpModel)
 	if ok {
 		popUp.IsCancelled.Store(true) // set cancellation flag first to prevent race condition
 		if popUp.CancelFunc != nil {
@@ -71,10 +71,9 @@ func GitAddRemoteCancelService(m *types.GittiModel) {
 		}
 	}
 
-	m.ShowPopUp.Store(false) // close the pop up
-	m.IsTyping.Store(false)  // reset typing mode
-	m.PopUpType = constant.NoPopUp
+	m.PopUp = nil
 	if ok {
+		m.AddRemoteDraft = popUp
 		popUp.AddRemoteOutputViewport.SetContent("") // set the git commit output viewport to nothing
 		popUp.IsProcessing.Store(false)
 		popUp.HasError.Store(false)

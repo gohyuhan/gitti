@@ -17,19 +17,19 @@ import (
 //	theirs.
 //
 // ------------------------------------
-func RenderGitResolveConflictOptionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitResolveConflictOptionPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitResolveConflictOptionTitle)
+func (popUp *GitResolveConflictOptionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitResolveConflictOptionTitle)
 
-		option.Fit(&popUp.ResolveConflictOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.ResolveConflictOptionList),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+	option.Fit(&popUp.ResolveConflictOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.ResolveConflictOptionList),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+}
+
+func (popUp *GitResolveConflictOptionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitResolveConflictOptionPopUp
 }

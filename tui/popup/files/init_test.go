@@ -19,7 +19,7 @@ func TestInitGitDiscardFileLineChangeConfirmPopUpModel_TabLineKeepsHeight(t *tes
 
 	InitGitDiscardFileLineChangeConfirmPopUpModel(m)
 
-	popUp := m.PopUpModel.(*GitDiscardFileLineChangeConfirmPopUpModel)
+	popUp := m.PopUp.(*GitDiscardFileLineChangeConfirmPopUpModel)
 	lines := strings.Split(popUp.DiscardFileLineChangeViewport.View(), "\n")
 	if len(lines) != constant.PopUpGitDiscardFileLineChangeViewportHeight {
 		t.Errorf("expected %d rendered lines, got %d", constant.PopUpGitDiscardFileLineChangeViewportHeight, len(lines))

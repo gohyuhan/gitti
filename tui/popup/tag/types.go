@@ -29,7 +29,7 @@ type CreateTagPopUpModel struct {
 //
 // ------------------------------------
 type CreateTagConfirmationPopUpModel struct {
-	Input         types.PopUpState // the popup the tag was typed in
+	Input         types.PopUp // the popup the tag was typed in
 	TagName       string
 	TagMessage    string
 	CommitHash    string

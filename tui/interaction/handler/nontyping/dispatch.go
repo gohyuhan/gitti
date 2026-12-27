@@ -17,7 +17,7 @@ import (
 //
 // ------------------------------------
 func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.ShowPopUp.Load() && !isPopUpKey(msg.String()) {
+	if m.PopUp != nil && !isPopUpKey(msg.String()) {
 		return m, nil
 	}
 	if move, ok := keyutil.MoveOfKey(msg.String()); ok {
@@ -148,7 +148,7 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 		return handleNonTypingSidewaysNavigation(m, 1)
 
 	case "z":
-		if !m.ShowPopUp.Load() {
+		if m.PopUp == nil {
 			m.IsZoomed = !m.IsZoomed
 		}
 		return m, nil

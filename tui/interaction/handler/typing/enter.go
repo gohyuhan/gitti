@@ -11,7 +11,6 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
-	"github.com/gohyuhan/gitti/tui/constant"
 	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	rebasePopUp "github.com/gohyuhan/gitti/tui/popup/rebase"
@@ -32,9 +31,9 @@ import (
 //
 // ------------------------------------
 func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPressMsg) (*types.GittiModel, tea.Cmd) {
-	switch m.PopUpType {
-	case constant.AddRemotePromptPopUp:
-		popUp, ok := m.PopUpModel.(*remotePopUp.AddRemotePromptPopUpModel)
+	switch m.PopUp.(type) {
+	case *remotePopUp.AddRemotePromptPopUpModel:
+		popUp, ok := m.PopUp.(*remotePopUp.AddRemotePromptPopUpModel)
 		if ok {
 			// once they start for commit process, reinit the input focus
 			FocusInput(popUp, &popUp.RemoteNameTextInput)
@@ -44,21 +43,18 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 				services.GitAddRemoteService(m)
 			}
 		}
-	case constant.EditRemotePromptPopUp:
-		popUp, ok := m.PopUpModel.(*remotePopUp.EditRemotePromptPopUpModel)
+	case *remotePopUp.EditRemotePromptPopUpModel:
+		popUp, ok := m.PopUp.(*remotePopUp.EditRemotePromptPopUpModel)
 		if ok {
 			// trimmed so "origin " is treated as an unchanged "origin" instead of a rename
 			newRemoteName := strings.TrimSpace(popUp.NewRemoteNameTextInput.Value())
 			newRemoteUrl := strings.TrimSpace(popUp.NewRemoteUrlTextInput.Value())
 
 			services.GitEditRemoteNameAndUrlService(m, popUp.OldRemoteName, newRemoteName, popUp.OldRemoteUrl, newRemoteUrl)
-			m.ShowPopUp.Store(false)
-			m.IsTyping.Store(false)
-			m.PopUpType = constant.NoPopUp
-			m.PopUpModel = nil
+			m.PopUp = nil
 		}
-	case constant.CreateNewBranchPopUp:
-		popUp, ok := m.PopUpModel.(*branchPopUp.CreateNewBranchPopUpModel)
+	case *branchPopUp.CreateNewBranchPopUpModel:
+		popUp, ok := m.PopUp.(*branchPopUp.CreateNewBranchPopUpModel)
 		if ok {
 			// we direclty close the pop up and trigger the branch creation operation
 			validBranchName, _ := api.IsBranchNameValid(popUp.NewBranchNameInput.Value())
@@ -89,28 +85,25 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 					newBranchName := validBranchName
 					gitBranch := m.GitOperations.GitBranch // read the model here, never from the background command
 					m.PendingBranchRename = types.RenamedBranchInfo{OldBranchName: oldBranchName, NewBranchName: newBranchName}
-					renamePopUp := utils.CurrentPopUp(m)
+					renamePopUp := m.PopUp
 					renameBranchCmd = func() tea.Msg {
 						isRenamed, err := gitBranch.GitRenameBranch(oldBranchName, newBranchName)
 						return types.BranchRenameFinishedMsg{OldBranchName: oldBranchName, NewBranchName: newBranchName, IsRenamed: isRenamed, Err: err, PopUp: renamePopUp}
 					}
 				}
-				m.ShowPopUp.Store(false)
-				m.IsTyping.Store(false)
-				m.PopUpType = constant.NoPopUp
-				m.PopUpModel = nil
+				m.PopUp = nil
 				return m, renameBranchCmd
 			}
 		}
 
-	case constant.GitStashMessagePopUp:
-		popUp, ok := m.PopUpModel.(*stashPopUp.GitStashMessagePopUpModel)
+	case *stashPopUp.GitStashMessagePopUpModel:
+		popUp, ok := m.PopUp.(*stashPopUp.GitStashMessagePopUpModel)
 		if ok {
 			return services.StartGitStashOperation(m, popUp.StashType, popUp.FilePathName, "", popUp.StashMessageInput.Value())
 		}
 
-	case constant.CreateBranchBasedOnRemotePopUp:
-		popUp, ok := m.PopUpModel.(*branchPopUp.CreateBranchBasedOnRemotePopUpModel)
+	case *branchPopUp.CreateBranchBasedOnRemotePopUpModel:
+		popUp, ok := m.PopUp.(*branchPopUp.CreateBranchBasedOnRemotePopUpModel)
 		if ok {
 			// we direclty close the pop up and trigger the branch creation operation
 			validBranchName, _ := api.IsBranchNameValid(popUp.RemoteBranchNameInput.Value())
@@ -120,8 +113,8 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 			}
 		}
 
-	case constant.ChooseRemoteBranchOptionPopUp:
-		popUp, ok := m.PopUpModel.(*branchPopUp.ChooseRemoteBranchOptionPopUpModel)
+	case *branchPopUp.ChooseRemoteBranchOptionPopUpModel:
+		popUp, ok := m.PopUp.(*branchPopUp.ChooseRemoteBranchOptionPopUpModel)
 		if ok {
 			selectedRemoteBranch := popUp.RemoteBranchOptionList.SelectedItem()
 			if selectedRemoteBranch != nil {
@@ -132,8 +125,8 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 			}
 		}
 
-	case constant.GitRebaseBranchInputPopUp:
-		popUp, ok := m.PopUpModel.(*rebasePopUp.GitRebaseBranchInputPopUpModel)
+	case *rebasePopUp.GitRebaseBranchInputPopUpModel:
+		popUp, ok := m.PopUp.(*rebasePopUp.GitRebaseBranchInputPopUpModel)
 		if ok {
 			// we direclty close the pop up and trigger the branch creation operation
 			validBranchName, _ := api.IsBranchNameValid(popUp.BranchNameInput.Value())
@@ -146,8 +139,8 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 				return m, services.GitRebaseService(m, remoteOrigin, validBranchName)
 			}
 		}
-	case constant.WorktreeAddNewWorktreePopUp:
-		popUp, ok := m.PopUpModel.(*worktreePopUp.WorktreeAddNewWorktreePopUpModel)
+	case *worktreePopUp.WorktreeAddNewWorktreePopUpModel:
+		popUp, ok := m.PopUp.(*worktreePopUp.WorktreeAddNewWorktreePopUpModel)
 		if ok {
 			// we directly close the pop up and trigger the new worktree creation operation
 			newWorktreeName := popUp.WorktreeNameTextInput.Value()
@@ -156,18 +149,16 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 				return m, services.AddNewWorktreeService(m, newWorktreeName, checkoutWorktreeBranchName)
 			}
 		}
-	case constant.WorktreeLockReasonInputPopUp:
-		popUp, ok := m.PopUpModel.(*worktreePopUp.WorktreeLockReasonInputPopUpModel)
+	case *worktreePopUp.WorktreeLockReasonInputPopUpModel:
+		popUp, ok := m.PopUp.(*worktreePopUp.WorktreeLockReasonInputPopUpModel)
 		if ok {
 			lockReason := popUp.WorktreeLockReasonTextInput.Value()
 			services.LockWorktreeService(m, popUp.WorktreePath, lockReason)
-			m.ShowPopUp.Store(false)
-			m.IsTyping.Store(false)
-			m.PopUpType = constant.NoPopUp
+			m.PopUp = nil
 		}
 
-	case constant.BlamePopUp:
-		popUp, ok := m.PopUpModel.(*blamePopUp.BlamePopUpModel)
+	case *blamePopUp.BlamePopUpModel:
+		popUp, ok := m.PopUp.(*blamePopUp.BlamePopUpModel)
 		if ok {
 			selectedFilepath := popUp.CurrentGitTrackedFilesPathList.SelectedItem()
 			if selectedFilepath == nil {

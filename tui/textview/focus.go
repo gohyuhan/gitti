@@ -14,8 +14,8 @@ import (
 //
 // ------------------------------------
 func Focused(m *types.GittiModel) (text *viewport.Model, line int) {
-	if m.ShowPopUp.Load() {
-		if popUp, ok := m.PopUpModel.(types.ViewportPopUp); ok {
+	if m.PopUp != nil {
+		if popUp, ok := m.PopUp.(types.ViewportPopUp); ok {
 			text = popUp.FocusedViewport()
 		}
 	} else {

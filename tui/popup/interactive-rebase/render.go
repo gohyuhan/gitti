@@ -15,20 +15,16 @@ import (
 //	titled list of options (fixup/squash, reword, drop) for the user to choose.
 //
 // ------------------------------------
-func RenderInteractiveRebaseOptionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseOptionPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseInteractiveRebaseOption)
-		option.Fit(&popUp.InteractiveRebaseOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.InteractiveRebaseOptionList),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *InteractiveRebaseOptionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseInteractiveRebaseOption)
+	option.Fit(&popUp.InteractiveRebaseOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.InteractiveRebaseOptionList),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // *************************************************************************************
@@ -42,49 +38,45 @@ func RenderInteractiveRebaseOptionPopUp(m *types.GittiModel) string {
 //	commits. The active pane is highlighted with the selected border style.
 //
 // ------------------------------------
-func RenderInteractiveRebaseFixupSquashSelectionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseFixupSquashSelectionPopUpModel)
-	if ok {
-		popUpWidth := int(float64(m.Width) * 0.9)
-		innerWidth := popUpWidth - 2
-		listWidth := int(float64(innerWidth) * 0.65)
-		vpWidth := innerWidth - listWidth
-		height := int(float64(m.Height)*0.8) - 2
+func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := int(float64(m.Width) * 0.9)
+	innerWidth := popUpWidth - 2
+	listWidth := int(float64(innerWidth) * 0.65)
+	vpWidth := innerWidth - listWidth
+	height := int(float64(m.Height)*0.8) - 2
 
-		popUp.CommitList.SetWidth(listWidth - 2)
-		popUp.CommitFixupSquashViewport.SetWidth(vpWidth - 2)
-		popUp.CommitList.SetHeight(height)
-		popUp.CommitFixupSquashViewport.SetHeight(height)
+	popUp.CommitList.SetWidth(listWidth - 2)
+	popUp.CommitFixupSquashViewport.SetWidth(vpWidth - 2)
+	popUp.CommitList.SetHeight(height)
+	popUp.CommitFixupSquashViewport.SetHeight(height)
 
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseFixupSquash)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseFixupSquash)
 
-		var commitSelectionView string
-		var commitViewportView string
+	var commitSelectionView string
+	var commitViewportView string
 
-		if popUp.IsCommitListSelected && !popUp.IsCommitFixupSquashViewportSelected {
-			commitSelectionView = style.SelectedBorderStyle.Width(listWidth).Render(utils.PopUpPart(m, &popUp.CommitList))
-			commitViewportView = style.PanelBorderStyle.Width(vpWidth).Render(utils.PopUpPart(m, &popUp.CommitFixupSquashViewport))
-		} else if !popUp.IsCommitListSelected && popUp.IsCommitFixupSquashViewportSelected {
-			commitSelectionView = style.PanelBorderStyle.Width(listWidth).Render(utils.PopUpPart(m, &popUp.CommitList))
-			commitViewportView = style.SelectedBorderStyle.Width(vpWidth).Render(utils.PopUpPart(m, &popUp.CommitFixupSquashViewport))
-		}
-
-		innerContent := lipgloss.JoinHorizontal(
-			lipgloss.Top,
-			commitSelectionView,
-			commitViewportView,
-		)
-
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			innerContent,
-			style.NewStyle.Faint(true).Render(i18n.LANGUAGEMAPPING.InteractiveRebaseFixupSquashWarning),
-		)
-
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+	if popUp.IsCommitListSelected && !popUp.IsCommitFixupSquashViewportSelected {
+		commitSelectionView = style.SelectedBorderStyle.Width(listWidth).Render(utils.PopUpPart(m, &popUp.CommitList))
+		commitViewportView = style.PanelBorderStyle.Width(vpWidth).Render(utils.PopUpPart(m, &popUp.CommitFixupSquashViewport))
+	} else if !popUp.IsCommitListSelected && popUp.IsCommitFixupSquashViewportSelected {
+		commitSelectionView = style.PanelBorderStyle.Width(listWidth).Render(utils.PopUpPart(m, &popUp.CommitList))
+		commitViewportView = style.SelectedBorderStyle.Width(vpWidth).Render(utils.PopUpPart(m, &popUp.CommitFixupSquashViewport))
 	}
-	return ""
+
+	innerContent := lipgloss.JoinHorizontal(
+		lipgloss.Top,
+		commitSelectionView,
+		commitViewportView,
+	)
+
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		innerContent,
+		style.NewStyle.Faint(true).Render(i18n.LANGUAGEMAPPING.InteractiveRebaseFixupSquashWarning),
+	)
+
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -94,22 +86,18 @@ func RenderInteractiveRebaseFixupSquashSelectionPopUp(m *types.GittiModel) strin
 //	from all selected commits.
 //
 // ------------------------------------
-func RenderInteractiveRebaseFixupSquashCommitPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseFixupSquashCommitPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		popUp.MessageTextInput.SetWidth(popUpWidth - 6)
-		popUp.DescriptionTextAreaInput.SetWidth(popUpWidth - 6)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseFixupSquashCommitMessageTitle),
-			utils.PopUpPart(m, &popUp.MessageTextInput),
-			style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseFixupSquashCommitDescriptionTitle),
-			utils.PopUpPart(m, &popUp.DescriptionTextAreaInput),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *InteractiveRebaseFixupSquashCommitPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	popUp.MessageTextInput.SetWidth(popUpWidth - 6)
+	popUp.DescriptionTextAreaInput.SetWidth(popUpWidth - 6)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseFixupSquashCommitMessageTitle),
+		utils.PopUpPart(m, &popUp.MessageTextInput),
+		style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseFixupSquashCommitDescriptionTitle),
+		utils.PopUpPart(m, &popUp.DescriptionTextAreaInput),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // *************************************************************************************
@@ -125,38 +113,34 @@ func RenderInteractiveRebaseFixupSquashCommitPopUp(m *types.GittiModel) string {
 //	otherwise the reword warning hint is shown.
 //
 // ------------------------------------
-func RenderInteractiveRebaseRewordSelectionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseRewordSelectionPopUpModel)
-	if ok {
-		popUpWidth := int(float64(m.Width) * 0.9)
-		listWidth := popUpWidth - 2
-		height := int(float64(m.Height)*0.8) - 2
+func (popUp *InteractiveRebaseRewordSelectionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := int(float64(m.Width) * 0.9)
+	listWidth := popUpWidth - 2
+	height := int(float64(m.Height)*0.8) - 2
 
-		popUp.CommitList.SetWidth(listWidth)
-		popUp.CommitList.SetHeight(height)
+	popUp.CommitList.SetWidth(listWidth)
+	popUp.CommitList.SetHeight(height)
 
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseReword)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseReword)
 
-		var content string
-		if popUp.SelectionError != nil {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				utils.PopUpPart(m, &popUp.CommitList),
-				style.NewStyle.Foreground(style.ColorError).Render(popUp.SelectionError.Error()),
-			)
-		} else {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				utils.PopUpPart(m, &popUp.CommitList),
-				style.NewStyle.Faint(true).Render(i18n.LANGUAGEMAPPING.InteractiveRebaseRewordWarning),
-			)
-		}
-
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+	var content string
+	if popUp.SelectionError != nil {
+		content = lipgloss.JoinVertical(
+			lipgloss.Left,
+			title,
+			utils.PopUpPart(m, &popUp.CommitList),
+			style.NewStyle.Foreground(style.ColorError).Render(popUp.SelectionError.Error()),
+		)
+	} else {
+		content = lipgloss.JoinVertical(
+			lipgloss.Left,
+			title,
+			utils.PopUpPart(m, &popUp.CommitList),
+			style.NewStyle.Faint(true).Render(i18n.LANGUAGEMAPPING.InteractiveRebaseRewordWarning),
+		)
 	}
-	return ""
+
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -165,22 +149,18 @@ func RenderInteractiveRebaseRewordSelectionPopUp(m *types.GittiModel) string {
 //	and a description textarea pre-filled with the selected commit's existing message.
 //
 // ------------------------------------
-func RenderInteractiveRebaseRewordCommitPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseRewordCommitPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		popUp.MessageTextInput.SetWidth(popUpWidth - 6)
-		popUp.DescriptionTextAreaInput.SetWidth(popUpWidth - 6)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseRewordCommitMessageTitle),
-			utils.PopUpPart(m, &popUp.MessageTextInput),
-			style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseRewordCommitDescriptionTitle),
-			utils.PopUpPart(m, &popUp.DescriptionTextAreaInput),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *InteractiveRebaseRewordCommitPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	popUp.MessageTextInput.SetWidth(popUpWidth - 6)
+	popUp.DescriptionTextAreaInput.SetWidth(popUpWidth - 6)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseRewordCommitMessageTitle),
+		utils.PopUpPart(m, &popUp.MessageTextInput),
+		style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseRewordCommitDescriptionTitle),
+		utils.PopUpPart(m, &popUp.DescriptionTextAreaInput),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // *************************************************************************************
@@ -195,36 +175,56 @@ func RenderInteractiveRebaseRewordCommitPopUp(m *types.GittiModel) string {
 //	selection state, and inline validation error or warning message
 //
 // ------------------------------------
-func RenderInteractiveRebaseDropSelectionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseDropSelectionPopUpModel)
-	if ok {
-		popUpWidth := int(float64(m.Width) * 0.9)
-		listWidth := popUpWidth - 2
-		height := int(float64(m.Height)*0.8) - 2
+func (popUp *InteractiveRebaseDropSelectionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := int(float64(m.Width) * 0.9)
+	listWidth := popUpWidth - 2
+	height := int(float64(m.Height)*0.8) - 2
 
-		popUp.CommitList.SetWidth(listWidth)
-		popUp.CommitList.SetHeight(height)
+	popUp.CommitList.SetWidth(listWidth)
+	popUp.CommitList.SetHeight(height)
 
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseDrop)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseDrop)
 
-		var content string
-		if popUp.SelectionError != nil {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				utils.PopUpPart(m, &popUp.CommitList),
-				style.NewStyle.Foreground(style.ColorError).Render(popUp.SelectionError.Error()),
-			)
-		} else {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				utils.PopUpPart(m, &popUp.CommitList),
-				style.NewStyle.Faint(true).Render(i18n.LANGUAGEMAPPING.InteractiveRebaseDropWarning),
-			)
-		}
-
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+	var content string
+	if popUp.SelectionError != nil {
+		content = lipgloss.JoinVertical(
+			lipgloss.Left,
+			title,
+			utils.PopUpPart(m, &popUp.CommitList),
+			style.NewStyle.Foreground(style.ColorError).Render(popUp.SelectionError.Error()),
+		)
+	} else {
+		content = lipgloss.JoinVertical(
+			lipgloss.Left,
+			title,
+			utils.PopUpPart(m, &popUp.CommitList),
+			style.NewStyle.Faint(true).Render(i18n.LANGUAGEMAPPING.InteractiveRebaseDropWarning),
+		)
 	}
-	return ""
+
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+}
+
+func (popUp *InteractiveRebaseOptionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseOptionPopUp
+}
+
+func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp
+}
+
+func (popUp *InteractiveRebaseFixupSquashCommitPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseFixupSquashCommitPopUp
+}
+
+func (popUp *InteractiveRebaseRewordSelectionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseRewordSelectionPopUp
+}
+
+func (popUp *InteractiveRebaseRewordCommitPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseRewordCommitPopUp
+}
+
+func (popUp *InteractiveRebaseDropSelectionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseDropSelectionPopUp
 }

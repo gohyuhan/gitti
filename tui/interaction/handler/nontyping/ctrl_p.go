@@ -23,26 +23,17 @@ import (
 //
 // ------------------------------------
 func handleNonTypingCtrlpKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.ShowPopUp.Load() {
-		switch m.PopUpType {
-		case constant.GitEditCherryPickPopUp, constant.GitCherryPickApplyConfirmPopUp:
-			m.PopUpType = constant.GitCherryPickPopUp
+	if m.PopUp != nil {
+		switch m.PopUp.(type) {
+		case *commitLogPopUp.GitEditCherryPickPopUpModel, *commitLogPopUp.GitCherryPickApplyConfirmPopUpModel:
 			commitLogPopUp.InitGitCherryPickPopUpModel(m, m.CheckOutBranch)
-			m.ShowPopUp.Store(true)
-			m.IsTyping.Store(false)
 		}
 	} else {
 		if (m.CurrentSelectedComponent == constant.CommitLogOrRefLogComponentPanel || m.DetailPanelParentComponent == constant.CommitLogOrRefLogComponentPanel) &&
 			len(m.CurrentRepoCommitLogInfoList.Items()) > 0 && m.CurrentCommitLogOrRefLogComponentShowing == constant.SHOW_COMMITLOG {
 			if len(m.CherryPickedCommitInfo.CherryPickedCommitMap) < 1 {
-				m.ShowPopUp.Store(true)
-				m.PopUpType = constant.GitCherryPickPopUp
-				m.IsTyping.Store(false)
 				commitLogPopUp.InitGitCherryPickPopUpModel(m, m.CheckOutBranch)
 			} else {
-				m.ShowPopUp.Store(true)
-				m.PopUpType = constant.GitCherryPickOptionSelectionPopUp
-				m.IsTyping.Store(false)
 				commitLogPopUp.InitGitCherryPickOptionSelectionPopUpModel(m)
 			}
 		} else if (m.CurrentSelectedComponent == constant.CommitLogOrRefLogComponentPanel || m.DetailPanelParentComponent == constant.CommitLogOrRefLogComponentPanel) &&
@@ -50,9 +41,6 @@ func handleNonTypingCtrlpKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 			selectedReflog := m.CurrentRepoRefLogInfoList.SelectedItem()
 			if selectedReflog != nil {
 				parsedSelectedReflog := selectedReflog.(reflog.GitRefLogItem)
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(false)
-				m.PopUpType = constant.GitCherryPickFromRefLogApplyConfirmationPopUp
 				reflogPopUp.InitGitCherryPickFromRefLogApplyConfirmationPopUpModel(m, parsedSelectedReflog.Hash, parsedSelectedReflog.Head, parsedSelectedReflog.Action, parsedSelectedReflog.ActionInfo)
 			}
 		} else if (m.CurrentSelectedComponent == constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel || m.DetailPanelParentComponent == constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel) &&
@@ -65,16 +53,12 @@ func handleNonTypingCtrlpKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				// if no remote found, we add one
 				showAddRemotePromptPopUp(m)
 			} else {
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(false)
 				remotes := m.GitOperations.GitRemote.PushRemote()
 				if len(remotes) == 1 {
-					m.PopUpType = constant.ChoosePushTagOptionPopUp
 					// only one remote found so, we will default to that remote
 					tagPopUp.InitChoosePushTagOptionPopUpModel(m, remotes[0].Name, selectedTag.(tag.GitTagItem).TagName)
 				} else if len(remotes) > 1 {
 					// if remote is more than 1 let user choose which remote
-					m.PopUpType = constant.ChooseRemotePopUp
 					remotePopUp.InitChooseRemotePopUpModel(m, remotes, constant.TAGPUSHACTION)
 				}
 			}

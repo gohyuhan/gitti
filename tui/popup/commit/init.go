@@ -68,7 +68,7 @@ func InitGitCommitPopUpModel(m *types.GittiModel) {
 	popUpModel.HasError.Store(false)
 	popUpModel.ProcessSuccess.Store(false)
 	popUpModel.IsCancelled.Store(false)
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -93,7 +93,7 @@ func OpenAmendCommit(m *types.GittiModel) {
 //
 // ------------------------------------
 func ShowAmendCommit(m *types.GittiModel, latest git.LatestCommitMsgAndDesc) {
-	if m.ShowPopUp.Load() {
+	if m.PopUp != nil {
 		return
 	}
 	m.GitOperations.GitCommit.ClearGitCommitOutput()
@@ -142,7 +142,7 @@ func ShowAmendCommit(m *types.GittiModel, latest git.LatestCommitMsgAndDesc) {
 	popUpModel.HasError.Store(false)
 	popUpModel.ProcessSuccess.Store(false)
 	popUpModel.IsCancelled.Store(false)
-	utils.RestorePopUp(m, types.PopUpState{Type: constant.AmendCommitPopUp, Model: popUpModel, IsTyping: true})
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -193,7 +193,7 @@ func InitGitResetLatestCommitTypeOptionPopUpModel(m *types.GittiModel) {
 		ResetLatestCommitTypeOptionList: gRLCTOL,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -207,7 +207,7 @@ func InitGitResetLatestCommitConfirmPromptPopUpModel(m *types.GittiModel, resetT
 	popUpModel := &GitResetLatestCommitConfirmPromptPopUpModel{
 		GitResetLatestCommitType: resetType,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -261,7 +261,7 @@ func InitGitResetToSelectedCommitTypeOptionPopUpModel(m *types.GittiModel, selec
 		CommitInfoAuthor:                    commitInfoAuthor,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -278,5 +278,5 @@ func InitGitResetToSelectedCommitConfirmPromptPopUpModel(m *types.GittiModel, re
 		CommitInfoMessage:            commitInfoMessage,
 		CommitInfoAuthor:             commitInfoAuthor,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

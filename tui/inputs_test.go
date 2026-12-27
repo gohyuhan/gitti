@@ -3,7 +3,8 @@ package tui
 import (
 	"testing"
 
-	"github.com/gohyuhan/gitti/tui/constant"
+	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
+
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -11,10 +12,7 @@ func TestTabMovesThroughTheInputsOfEveryPopUp(t *testing.T) {
 	app := newTestApp(t, manyCommits)
 	for _, popUp := range everyPopUp(app) {
 		app.open(popUp)
-		model, hasInputs := app.model.PopUpModel.(types.InputPopUp)
-		if hasInputs != popUp.isTyping {
-			t.Fatalf("%s: typing is %t, has inputs is %t", popUp.name, popUp.isTyping, hasInputs)
-		}
+		model, hasInputs := app.model.PopUp.(types.InputPopUp)
 		if !hasInputs {
 			continue
 		}
@@ -51,8 +49,8 @@ func TestAmendShowsTheLatestCommit(t *testing.T) {
 		app.commit("b.txt", "b\n", "the title\n\nthe description")
 	})
 	app.press("A")
-	app.wantPopUp(constant.AmendCommitPopUp)
-	inputs := app.model.PopUpModel.(types.InputPopUp).Inputs()
+	app.wantPopUp((*commitPopUp.GitAmendCommitPopUpModel)(nil))
+	inputs := app.model.PopUp.(types.InputPopUp).Inputs()
 	if inputs[0].Value() != "the title" || inputs[1].Value() != "the description" {
 		t.Fatalf("the inputs are %q and %q", inputs[0].Value(), inputs[1].Value())
 	}
@@ -62,5 +60,15 @@ func TestAmendShowsTheLatestCommit(t *testing.T) {
 	app.send(keyPress(t, "A"))
 	app.send(keyPress(t, "c"))
 	app.settle()
-	app.wantPopUp(constant.CommitPopUp)
+	app.wantPopUp((*commitPopUp.GitCommitPopUpModel)(nil))
+}
+
+func TestAClosedCommitPopUpKeepsItsText(t *testing.T) {
+	app := newTestApp(t)
+	app.press("c")
+	app.typeText("half a title")
+	app.press("esc", "?", "esc", "c")
+	if got := app.model.PopUp.(types.InputPopUp).Inputs()[0].Value(); got != "half a title" {
+		t.Fatalf("the title is %q", got)
+	}
 }

@@ -17,16 +17,13 @@ import (
 //
 // ------------------------------------
 func handleNonTypingRKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		switch m.CurrentSelectedComponent {
 		case constant.CommitLogOrRefLogComponentPanel:
 			switch m.CurrentCommitLogOrRefLogComponentShowing {
 			case constant.SHOW_COMMITLOG:
 				if len(m.CurrentRepoCommitLogInfoList.Items()) > 1 {
 					commitPopUp.InitGitResetLatestCommitTypeOptionPopUpModel(m)
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
-					m.PopUpType = constant.GitResetLatestCommitTypeOptionPopUp
 				}
 			}
 		}

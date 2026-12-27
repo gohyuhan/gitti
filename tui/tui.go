@@ -193,7 +193,7 @@ func (gAM *GittiAppModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.Err != nil {
 			failure := types.GitOperationFailure{Err: msg.Err, PopUp: msg.PopUp}
 			if msg.IsRenamed {
-				failure.PopUp = types.PopUpState{Type: constant.NoPopUp}
+				failure.PopUp = nil
 			}
 			m.UnseenGitOperationFailures = append(m.UnseenGitOperationFailures, failure)
 		}
@@ -204,12 +204,10 @@ func (gAM *GittiAppModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return gAM, nil
 	case types.CopyValueResolvedMsg:
-		if m.PopUpType == constant.ChooseCopyValuePopUp {
-			if popUp, ok := m.PopUpModel.(*copypopup.Model); ok && popUp.ID == msg.PopupID {
-				popUp.Resolve(msg.Kind, msg.Value, msg.Err)
-				if msg.Err != nil {
-					services.Warn(m, logging.COPY_VALUE_OPS, fmt.Sprintf(i18n.LANGUAGEMAPPING.CopyLookupFailed, coreutils.EscapeControlCharacters(msg.Err.Error())))
-				}
+		if popUp, ok := m.PopUp.(*copypopup.Model); ok && popUp.ID == msg.PopupID {
+			popUp.Resolve(msg.Kind, msg.Value, msg.Err)
+			if msg.Err != nil {
+				services.Warn(m, logging.COPY_VALUE_OPS, fmt.Sprintf(i18n.LANGUAGEMAPPING.CopyLookupFailed, coreutils.EscapeControlCharacters(msg.Err.Error())))
 			}
 		}
 		return gAM, nil
@@ -222,7 +220,7 @@ func (gAM *GittiAppModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			services.Warn(m, logging.COPY_VALUE_OPS, reason)
 			return gAM, nil
 		}
-		if m.PopUpModel != msg.PopUp {
+		if m.PopUp != msg.PopUp {
 			return gAM, nil
 		}
 		model, cmd := interaction.GittiPasteInteraction(tea.PasteMsg{Content: msg.Content}, m)
@@ -267,11 +265,11 @@ func (gAM *GittiAppModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.Err != nil {
 			m.GittiLogger.RegisterNewLog(msg.GitOperationOpsTypeForLogging, "", logging.ERROR, fmt.Sprintf("[%s ERROR] %s", msg.GitOperationOpsTypeForLogging, msg.Err.Error()), false)
 			if msg.GitOperationOpsTypeForLogging != logging.COMMIT_WITH_SIGNING_OPS && msg.GitOperationOpsTypeForLogging != logging.AMEND_COMMIT_WITH_SIGNING_OPS {
-				utils.ResetPopUpModelStateForGitSigningOps(m)
+				m.PopUp = nil
 				utils.ReinitCherryPickedCommitInfo(m)
 			}
 		} else {
-			utils.ResetPopUpModelStateForGitSigningOps(m)
+			m.PopUp = nil
 			utils.ReinitCherryPickedCommitInfo(m)
 		}
 

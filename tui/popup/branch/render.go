@@ -21,20 +21,16 @@ import (
 //	create-based-on-remote-selection.
 //
 // ------------------------------------
-func RenderChooseNewBranchTypePopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*ChooseNewBranchTypeOptionPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseNewBranchTypeTitle)
-		option.Fit(&popUp.NewBranchTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.NewBranchTypeOptionList),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *ChooseNewBranchTypeOptionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseNewBranchTypeTitle)
+	option.Fit(&popUp.NewBranchTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.NewBranchTypeOptionList),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -43,35 +39,31 @@ func RenderChooseNewBranchTypePopUp(m *types.GittiModel) string {
 //	inline warning if the current input value is not a valid branch name.
 //
 // ------------------------------------
-func RenderCreateNewBranchPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*CreateNewBranchPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		titleText := i18n.LANGUAGEMAPPING.CreateNewBranchTitle
-		if popUp.CreateType == git.RENAMEBRANCH {
-			titleText = fmt.Sprintf(i18n.LANGUAGEMAPPING.RenameBranchTitle, popUp.OldBranchName)
-		} else if popUp.CreateType == git.NEWBRANCHBASEDONTAG {
-			titleText = fmt.Sprintf(i18n.LANGUAGEMAPPING.CreateNewBranchBasedOnTagTitle, popUp.BasedOnTagName)
-		}
-		title := style.TitleStyle.Render(titleText)
-		popUp.NewBranchNameInput.SetWidth(popUpWidth - 6)
-		content := lipgloss.JoinVertical(
+func (popUp *CreateNewBranchPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	titleText := i18n.LANGUAGEMAPPING.CreateNewBranchTitle
+	if popUp.CreateType == git.RENAMEBRANCH {
+		titleText = fmt.Sprintf(i18n.LANGUAGEMAPPING.RenameBranchTitle, popUp.OldBranchName)
+	} else if popUp.CreateType == git.NEWBRANCHBASEDONTAG {
+		titleText = fmt.Sprintf(i18n.LANGUAGEMAPPING.CreateNewBranchBasedOnTagTitle, popUp.BasedOnTagName)
+	}
+	title := style.TitleStyle.Render(titleText)
+	popUp.NewBranchNameInput.SetWidth(popUpWidth - 6)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.NewBranchNameInput),
+	)
+	modifiedBranchName, isValid := api.IsBranchNameValid(popUp.NewBranchNameInput.Value())
+	if !isValid {
+		content = lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
 			utils.PopUpPart(m, &popUp.NewBranchNameInput),
+			style.BranchInvalidWarningStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.NewBranchInvalidWarning, modifiedBranchName)),
 		)
-		modifiedBranchName, isValid := api.IsBranchNameValid(popUp.NewBranchNameInput.Value())
-		if !isValid {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				utils.PopUpPart(m, &popUp.NewBranchNameInput),
-				style.BranchInvalidWarningStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.NewBranchInvalidWarning, modifiedBranchName)),
-			)
-		}
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
-	return ""
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -80,20 +72,16 @@ func RenderCreateNewBranchPopUp(m *types.GittiModel) string {
 //	switch options (switch clean, switch-with-changes) for the target branch.
 //
 // ------------------------------------
-func RenderChooseSwitchBranchTypePopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*ChooseSwitchBranchTypePopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.ChooseSwitchBranchTypeTitle, popUp.BranchName))
-		option.Fit(&popUp.SwitchTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.SwitchTypeOptionList),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *ChooseSwitchBranchTypePopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.ChooseSwitchBranchTypeTitle, popUp.BranchName))
+	option.Fit(&popUp.SwitchTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.SwitchTypeOptionList),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -102,20 +90,15 @@ func RenderChooseSwitchBranchTypePopUp(m *types.GittiModel) string {
 //	with the target branch name highlighted in yellow.
 //
 // ------------------------------------
-func RenderGitDeleteBranchConfirmPromptPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitDeleteBranchConfirmPromptPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		deleteConfirmationPrompt := fmt.Sprintf(i18n.LANGUAGEMAPPING.GitDeleteBranchComfirmPrompt, style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.BranchName))
+func (popUp *GitDeleteBranchConfirmPromptPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	deleteConfirmationPrompt := fmt.Sprintf(i18n.LANGUAGEMAPPING.GitDeleteBranchComfirmPrompt, style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.BranchName))
 
-		if popUp.CommitsOnlyOnBranch > 0 {
-			warning := fmt.Sprintf(i18n.LANGUAGEMAPPING.GitDeleteBranchLosesCommits, popUp.CommitsOnlyOnBranch)
-			deleteConfirmationPrompt += "\n\n" + style.NewStyle.Foreground(style.ColorError).Render(warning)
-		}
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(deleteConfirmationPrompt)
+	if popUp.CommitsOnlyOnBranch > 0 {
+		warning := fmt.Sprintf(i18n.LANGUAGEMAPPING.GitDeleteBranchLosesCommits, popUp.CommitsOnlyOnBranch)
+		deleteConfirmationPrompt += "\n\n" + style.NewStyle.Foreground(style.ColorError).Render(warning)
 	}
-
-	return ""
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(deleteConfirmationPrompt)
 }
 
 // ------------------------------------
@@ -125,13 +108,22 @@ func RenderGitDeleteBranchConfirmPromptPopUp(m *types.GittiModel) string {
 //	current input value is not a valid branch name.
 //
 // ------------------------------------
-func RenderCreateBranchBasedOnRemotePopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*CreateBranchBasedOnRemotePopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CreateNewBranchBasedOnRemoteUserInputTitle)
-		popUp.RemoteBranchNameInput.SetWidth(popUpWidth - 6)
-		content := lipgloss.JoinVertical(
+func (popUp *CreateBranchBasedOnRemotePopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CreateNewBranchBasedOnRemoteUserInputTitle)
+	popUp.RemoteBranchNameInput.SetWidth(popUpWidth - 6)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		"",
+		i18n.LANGUAGEMAPPING.RemoteOriginTitle,
+		fmt.Sprintf(" %s", popUp.RemoteOrigin),
+		i18n.LANGUAGEMAPPING.EnterRemoteBranchTitle,
+		utils.PopUpPart(m, &popUp.RemoteBranchNameInput),
+	)
+	modifiedBranchName, isValid := api.IsBranchNameValid(popUp.RemoteBranchNameInput.Value())
+	if !isValid {
+		content = lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
 			"",
@@ -139,23 +131,10 @@ func RenderCreateBranchBasedOnRemotePopUp(m *types.GittiModel) string {
 			fmt.Sprintf(" %s", popUp.RemoteOrigin),
 			i18n.LANGUAGEMAPPING.EnterRemoteBranchTitle,
 			utils.PopUpPart(m, &popUp.RemoteBranchNameInput),
+			style.BranchInvalidWarningStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.NewBranchInvalidWarning, modifiedBranchName)),
 		)
-		modifiedBranchName, isValid := api.IsBranchNameValid(popUp.RemoteBranchNameInput.Value())
-		if !isValid {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				"",
-				i18n.LANGUAGEMAPPING.RemoteOriginTitle,
-				fmt.Sprintf(" %s", popUp.RemoteOrigin),
-				i18n.LANGUAGEMAPPING.EnterRemoteBranchTitle,
-				utils.PopUpPart(m, &popUp.RemoteBranchNameInput),
-				style.BranchInvalidWarningStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.NewBranchInvalidWarning, modifiedBranchName)),
-			)
-		}
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
-	return ""
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -164,21 +143,17 @@ func RenderCreateBranchBasedOnRemotePopUp(m *types.GittiModel) string {
 //	remote branches the user can choose to track locally.
 //
 // ------------------------------------
-func RenderChooseRemoteBranchOptionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*ChooseRemoteBranchOptionPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseRemoteBranchOptionTitle)
-		popUp.RemoteBranchOptionList.SetWidth(popUpWidth - 4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.RemoteBranchOptionList),
-			utils.ListCounterWithFilterInput(&popUp.RemoteBranchOptionList, &popUp.FilteringInput, popUpWidth),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *ChooseRemoteBranchOptionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseRemoteBranchOptionTitle)
+	popUp.RemoteBranchOptionList.SetWidth(popUpWidth - 4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.RemoteBranchOptionList),
+		utils.ListCounterWithFilterInput(&popUp.RemoteBranchOptionList, &popUp.FilteringInput, popUpWidth),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -189,34 +164,58 @@ func RenderChooseRemoteBranchOptionPopUp(m *types.GittiModel) string {
 //	border; the inactive panel uses the default panel border.
 //
 // ------------------------------------
-func RenderChooseBranchOptionForMergePopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*ChooseBranchOptionForMergePopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		branchOptionTitle := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.ChooseBranchOptionForGitMergeTitle, style.NewStyle.Foreground(style.ColorYellowWarm).Render(m.CheckOutBranch)))
-		selectedBranchOptionTitle := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.SelectedBranchOptionForGitMergeTitle)
-		popUp.BranchOptionList.SetWidth(popUpWidth - 4)
-		popUp.SelectedBranchList.SetWidth(popUpWidth - 4)
+func (popUp *ChooseBranchOptionForMergePopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	branchOptionTitle := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.ChooseBranchOptionForGitMergeTitle, style.NewStyle.Foreground(style.ColorYellowWarm).Render(m.CheckOutBranch)))
+	selectedBranchOptionTitle := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.SelectedBranchOptionForGitMergeTitle)
+	popUp.BranchOptionList.SetWidth(popUpWidth - 4)
+	popUp.SelectedBranchList.SetWidth(popUpWidth - 4)
 
-		var branchOptionListView, selectedBranchList string
-		borderWidth := popUpWidth - 2
+	var branchOptionListView, selectedBranchList string
+	borderWidth := popUpWidth - 2
 
-		if popUp.BranchOptionSectionSelected.Load() {
-			branchOptionListView = style.SelectedBorderStyle.Width(borderWidth).Render(utils.PopUpPart(m, &popUp.BranchOptionList))
-			selectedBranchList = style.PanelBorderStyle.Width(borderWidth).Render(utils.PopUpPart(m, &popUp.SelectedBranchList))
-		} else if popUp.SelectedBranchSectionSelected.Load() {
-			branchOptionListView = style.PanelBorderStyle.Width(borderWidth).Render(utils.PopUpPart(m, &popUp.BranchOptionList))
-			selectedBranchList = style.SelectedBorderStyle.Width(borderWidth).Render(utils.PopUpPart(m, &popUp.SelectedBranchList))
-		}
-
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			branchOptionTitle,
-			branchOptionListView,
-			selectedBranchOptionTitle,
-			selectedBranchList,
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+	if popUp.BranchOptionSectionSelected.Load() {
+		branchOptionListView = style.SelectedBorderStyle.Width(borderWidth).Render(utils.PopUpPart(m, &popUp.BranchOptionList))
+		selectedBranchList = style.PanelBorderStyle.Width(borderWidth).Render(utils.PopUpPart(m, &popUp.SelectedBranchList))
+	} else if popUp.SelectedBranchSectionSelected.Load() {
+		branchOptionListView = style.PanelBorderStyle.Width(borderWidth).Render(utils.PopUpPart(m, &popUp.BranchOptionList))
+		selectedBranchList = style.SelectedBorderStyle.Width(borderWidth).Render(utils.PopUpPart(m, &popUp.SelectedBranchList))
 	}
-	return ""
+
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		branchOptionTitle,
+		branchOptionListView,
+		selectedBranchOptionTitle,
+		selectedBranchList,
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+}
+
+func (popUp *ChooseNewBranchTypeOptionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForChooseNewBranchTypePopUp
+}
+
+func (popUp *CreateNewBranchPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForCreateNewBranchPopUp
+}
+
+func (popUp *ChooseSwitchBranchTypePopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForChooseSwitchBranchTypePopUp
+}
+
+func (popUp *GitDeleteBranchConfirmPromptPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitDeleteBranchConfirmPromptPopUp
+}
+
+func (popUp *CreateBranchBasedOnRemotePopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForCreateBranchBasedOnRemotePopUp
+}
+
+func (popUp *ChooseRemoteBranchOptionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForChooseRemoteBranchOptionPopUp
+}
+
+func (popUp *ChooseBranchOptionForMergePopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForChooseBranchOptionForMergePopUp
 }

@@ -16,7 +16,7 @@ import (
 //
 // ------------------------------------
 func handleNonTyping1KeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		if m.CurrentSelectedComponent != constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel {
 			m.CurrentSelectedComponent = constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel
 			m.CurrentSelectedComponentIndex = 1

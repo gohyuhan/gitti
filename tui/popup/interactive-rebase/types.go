@@ -507,3 +507,7 @@ func (p *InteractiveRebaseFixupSquashSelectionPopUpModel) FocusPart(part types.P
 	p.IsCommitListSelected = part == &p.CommitList
 	p.IsCommitFixupSquashViewportSelected = part == &p.CommitFixupSquashViewport
 }
+
+func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) PicksSeveral() {}
+
+func (popUp *InteractiveRebaseDropSelectionPopUpModel) PicksSeveral() {}

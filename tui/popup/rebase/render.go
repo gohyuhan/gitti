@@ -19,32 +19,32 @@ import (
 //	warning if the current input value is not a valid branch name.
 //
 // ------------------------------------
-func RenderGitRebaseBranchInputPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitRebaseBranchInputPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		popUp.BranchNameInput.SetWidth(popUpWidth - 6)
-		var title string
-		if utf8.RuneCountInString(popUp.Remote) > 0 {
-			title = style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.GitRebaseBranchInputPopUpTitleForRemoteBranch, popUp.Remote))
-		} else {
-			title = style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitRebaseBranchInputPopUpTitleForLocalBranch)
-		}
-		content := lipgloss.JoinVertical(
+func (popUp *GitRebaseBranchInputPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	popUp.BranchNameInput.SetWidth(popUpWidth - 6)
+	var title string
+	if utf8.RuneCountInString(popUp.Remote) > 0 {
+		title = style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.GitRebaseBranchInputPopUpTitleForRemoteBranch, popUp.Remote))
+	} else {
+		title = style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitRebaseBranchInputPopUpTitleForLocalBranch)
+	}
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.BranchNameInput),
+	)
+	modifiedBranchName, isValid := api.IsBranchNameValid(popUp.BranchNameInput.Value())
+	if !isValid {
+		content = lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
 			utils.PopUpPart(m, &popUp.BranchNameInput),
+			style.BranchInvalidWarningStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.NewBranchInvalidWarning, modifiedBranchName)),
 		)
-		modifiedBranchName, isValid := api.IsBranchNameValid(popUp.BranchNameInput.Value())
-		if !isValid {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				utils.PopUpPart(m, &popUp.BranchNameInput),
-				style.BranchInvalidWarningStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.NewBranchInvalidWarning, modifiedBranchName)),
-			)
-		}
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
-	return ""
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+}
+
+func (popUp *GitRebaseBranchInputPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitRebaseBranchInputPopUp
 }

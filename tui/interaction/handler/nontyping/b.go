@@ -2,7 +2,6 @@ package nontyping
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/gohyuhan/gitti/tui/constant"
 	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -15,13 +14,10 @@ import (
 //
 // ------------------------------------
 func handleNonTypingbKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
-		m.ShowPopUp.Store(true)
-		m.PopUpType = constant.BlamePopUp
+	if m.PopUp == nil {
 
 		blamePopUp.InitBlamePopUpModel(m)
 
-		m.IsTyping.Store(true)
 	}
 	return m, nil
 }

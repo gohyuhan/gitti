@@ -3,6 +3,8 @@ package nontyping
 import (
 	"testing"
 
+	worktreePopUp "github.com/gohyuhan/gitti/tui/popup/worktree"
+
 	"charm.land/bubbles/v2/list"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/component/worktree"
@@ -19,8 +21,6 @@ func newWorktreePanelModel(item worktree.GitWorktreeItem) *types.GittiModel {
 		Width:                                                     120,
 		Height:                                                    40,
 	}
-	m.ShowPopUp.Store(false)
-	m.IsTyping.Store(false)
 	return m
 }
 
@@ -31,13 +31,13 @@ func TestBackspaceDoesNotRemoveMainOrCurrentWorktree(t *testing.T) {
 		"current": {WorktreePath: "/repo-wt", IsInCurrentWorktree: true},
 	} {
 		m, _ := handleNonTypingBackspaceKeyBindingInteraction(newWorktreePanelModel(item))
-		if m.ShowPopUp.Load() || m.PopUpType == constant.WorktreeRemoveWorktreeConfirmationPopUp {
+		if m.PopUp != nil {
 			t.Errorf("%s worktree: expected no remove confirmation popup", name)
 		}
 	}
 
 	m, _ := handleNonTypingBackspaceKeyBindingInteraction(newWorktreePanelModel(worktree.GitWorktreeItem{WorktreePath: "/other-wt"}))
-	if m.PopUpType != constant.WorktreeRemoveWorktreeConfirmationPopUp {
-		t.Errorf("expected remove confirmation popup for another worktree, got %q", m.PopUpType)
+	if _, ok := m.PopUp.(*worktreePopUp.WorktreeRemoveWorktreeConfirmationPopUpModel); !ok {
+		t.Errorf("expected remove confirmation popup for another worktree, got %T", m.PopUp)
 	}
 }

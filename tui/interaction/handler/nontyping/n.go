@@ -22,39 +22,25 @@ import (
 //
 // ------------------------------------
 func handleNonTypingnKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		switch m.CurrentSelectedComponent {
 		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
 			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
 			case constant.SHOW_LOCAL_BRANCH:
-				m.PopUpType = constant.ChooseNewBranchTypePopUp
-				m.IsTyping.Store(false)
-				m.ShowPopUp.Store(true)
-				if _, ok := m.PopUpModel.(*branchPopUp.ChooseNewBranchTypeOptionPopUpModel); !ok {
-					branchPopUp.InitChooseNewBranchTypePopUpModel(m)
-				}
+				branchPopUp.InitChooseNewBranchTypePopUpModel(m)
 			case constant.SHOW_TAG:
 				selectedTag := m.CurrentRepoTagInfoList.SelectedItem()
 				if selectedTag != nil {
 					parsedTag := selectedTag.(tag.GitTagItem)
-					m.PopUpType = constant.CreateNewBranchPopUp
-					m.IsTyping.Store(true)
-					m.ShowPopUp.Store(true)
 					branchPopUp.InitCreateNewBranchBasedOnTagPopUpModel(m, parsedTag.TagName)
 				}
 			case constant.SHOW_REMOTE:
-				m.PopUpType = constant.AddRemotePromptPopUp
-				m.IsTyping.Store(true)
-				m.ShowPopUp.Store(true)
 				if m.GitOperations.GitRemote.CheckRemoteExist(false) {
 					remotePopUp.InitAddRemotePromptPopUpModel(m, false)
 				} else {
 					remotePopUp.InitAddRemotePromptPopUpModel(m, true)
 				}
 			case constant.SHOW_WORKTREE:
-				m.PopUpType = constant.WorktreeAddNewWorktreePopUp
-				m.IsTyping.Store(true)
-				m.ShowPopUp.Store(true)
 				worktreePopUp.InitWorktreeAddNewWorktreePopUpModel(m)
 			}
 		case constant.CommitLogOrRefLogComponentPanel:
@@ -63,9 +49,6 @@ func handleNonTypingnKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 				selectedReflog := m.CurrentRepoRefLogInfoList.SelectedItem()
 				if selectedReflog != nil {
 					parsedReflog := selectedReflog.(reflog.GitRefLogItem)
-					m.PopUpType = constant.CreateNewBranchPopUp
-					m.IsTyping.Store(true)
-					m.ShowPopUp.Store(true)
 					branchPopUp.InitCreateNewBranchPopUpModel(m, git.NEWBRANCHBASEDONCOMMITHASH, parsedReflog.Hash)
 				}
 			}

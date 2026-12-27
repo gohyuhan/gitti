@@ -7,7 +7,6 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/tui/motion"
-	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 	"github.com/gohyuhan/gitti/tui/textview"
 
 	"charm.land/lipgloss/v2"
@@ -18,7 +17,6 @@ import (
 	filesComponent "github.com/gohyuhan/gitti/tui/component/files"
 	worktreeComponent "github.com/gohyuhan/gitti/tui/component/worktree"
 	"github.com/gohyuhan/gitti/tui/constant"
-	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -206,141 +204,8 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 		keys = i18n.LANGUAGEMAPPING.KeyBindingForTypingSearch
 	} else if m.Selection.State == types.SelectionByKeys && textview.HasSelection(m) {
 		keys = i18n.LANGUAGEMAPPING.KeyBindingForSelection
-	} else if m.ShowPopUp.Load() {
-		//-----------------------------
-		//
-		// for popup keybinding render
-		//
-		//-----------------------------
-		switch m.PopUpType {
-		case constant.CommitPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForCommitPopUp
-		case constant.AmendCommitPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForAmendCommitPopUp
-		case constant.AddRemotePromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForAddRemotePromptPopUp
-		case constant.ChooseRemotePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseRemotePopUp
-		case constant.ChoosePushTypePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChoosePushTypePopUp
-		case constant.ChooseCopyValuePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseCopyValuePopUp
-		case constant.ChooseNewBranchTypePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseNewBranchTypePopUp
-		case constant.CreateNewBranchPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateNewBranchPopUp
-		case constant.WorktreeAddNewWorktreePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForWorktreeAddNewWorktreePopUp
-		case constant.WorktreeLockReasonInputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForWorktreeLockReasonInputPopUp
-		case constant.WorktreeRemoveWorktreeConfirmationPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForWorktreeRemoveConfirmationPopUp
-		case constant.ChooseSwitchBranchTypePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseSwitchBranchTypePopUp
-		case constant.ChooseGitPullTypePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseGitPullTypePopUp
-		case constant.GitStashMessagePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitStashMessagePopUp
-		case constant.KeybindingAndFeatureInstructionsPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForKeybindingAndFeatureInstructionsPopUp
-		case constant.GitDiscardTypeOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardTypeOptionPopUp
-		case constant.GitResolveConflictOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitResolveConflictOptionPopUp
-		case constant.GitDiscardConfirmPromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardConfirmPromptPopUp
-		case constant.GitCheckoutCommitFileConfirmPromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitCheckoutCommitFileConfirmPromptPopUp
-		case constant.GitOperationFailedPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitOperationFailedPopUp
-		case constant.OutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForOutputPopUp
-			if popUp, ok := m.PopUpModel.(*outputPopUp.PopUp); ok && popUp.State == outputPopUp.Running {
-				keys = i18n.LANGUAGEMAPPING.KeyBindingForCancellableOutputPopUp
-				if !popUp.CanCancel {
-					keys = []string{"..."}
-				}
-			}
-		case constant.ConfirmPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForConfirmPopUp
-		case constant.GitStashConfirmPromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitStashConfirmPromptPopUp
-		case constant.GitDeleteBranchConfirmPromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDeleteBranchConfirmPromptPopUp
-		case constant.CreateBranchBasedOnRemotePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateBranchBasedOnRemotePopUp
-		case constant.ChooseRemoteBranchOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseRemoteBranchOptionPopUp
-		case constant.GitResetLatestCommitTypeOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitResetLatestCommitTypeOptionPopUp
-		case constant.GitResetLatestCommitConfirmPromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitResetLatestCommitConfirmPromptPopUp
-		case constant.GitResetToSelectedCommitTypeOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitResetToSelectedCommitTypeOptionPopUp
-		case constant.GitResetToSelectedCommitConfirmPromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitResetToSelectedCommitConfirmPromptPopUp
-		case constant.GitCherryPickOptionSelectionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickOptionSelectionPopUp
-		case constant.GitCherryPickPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickPopUp
-		case constant.GitEditCherryPickPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitEditCherryPickPopUp
-		case constant.GitCherryPickApplyConfirmPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickApplyConfirmPopUp
-		case constant.GitDiscardFileLineChangeConfirmPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardFileLineChangeConfirmPopUp
-		case constant.CreateTagPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateTagPopUp
-		case constant.CreateTagConfirmationPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateTagConfirmationPopUp
-		case constant.ChooseTagActionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseTagActionPopUp
-		case constant.ChooseDeleteTagOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseDeleteTagOptionPopUp
-		case constant.ChooseRemoteForDeleteRemoteTagPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseRemoteForDeleteRemoteTagPopUp
-		case constant.ChoosePushTagOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChoosePushTagOptionPopUp
-		case constant.ChooseFetchTagOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseFetchTagOptionPopUp
-		case constant.RemoveRemoteConfirmationPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForRemoveRemoteConfirmationPopUp
-		case constant.RemoteAsTrackingUpstreamConfirmationPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForRemoteAsTrackingUpstreamConfirmationPopUp
-		case constant.EditRemotePromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForEditRemotePromptPopUp
-		case constant.GitRevertParentOptionSelectionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitRevertParentOptionSelectionPopUp
-		case constant.GitRevertConfirmationPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitRevertConfirmationPopUp
-		case constant.GitCherryPickFromRefLogApplyConfirmationPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickFromRefLogApplyConfirmationPopUp
-		case constant.GitRebaseBranchInputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitRebaseBranchInputPopUp
-		case constant.ChooseBranchOptionForMergePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseBranchOptionForMergePopUp
-		case constant.BlamePopUp:
-			popUp, ok := m.PopUpModel.(*blamePopUp.BlamePopUpModel)
-			if ok {
-				if !popUp.ShowingBlameInfo {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingForBlamePopUpFilePathSelection
-				} else {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingForBlamePopUpBlameView
-				}
-			}
-		case constant.InteractiveRebaseOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseOptionPopUp
-		case constant.InteractiveRebaseFixupSquashSelectionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp
-		case constant.InteractiveRebaseFixupSquashCommitPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseFixupSquashCommitPopUp
-		case constant.InteractiveRebaseRewordSelectionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseRewordSelectionPopUp
-		case constant.InteractiveRebaseRewordCommitPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseRewordCommitPopUp
-		case constant.InteractiveRebaseDropSelectionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseDropSelectionPopUp
-		}
+	} else if m.PopUp != nil {
+		keys = m.PopUp.Hints()
 	} else {
 		//-----------------------------
 		//
@@ -478,7 +343,7 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 		}
 	}
 
-	if m.CurrentGitRepoStatus != "" && !m.ShowPopUp.Load() && !m.IsLineEditingState.Load() {
+	if m.CurrentGitRepoStatus != "" && m.PopUp == nil && !m.IsLineEditingState.Load() {
 		pausedOperationKeys := slices.Clone(i18n.LANGUAGEMAPPING.KeyBindingPausedOperationContinueAndAbort)
 		if git.CanSkipGitState(m.CurrentGitRepoStatus) {
 			pausedOperationKeys = append(pausedOperationKeys, i18n.LANGUAGEMAPPING.KeyBindingPausedOperationSkip)
@@ -486,7 +351,7 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 		keys = append(pausedOperationKeys, keys...)
 	}
 
-	if m.IsZoomed && !m.ShowPopUp.Load() {
+	if m.IsZoomed && m.PopUp == nil {
 		keys = append([]string{i18n.LANGUAGEMAPPING.ShowAllPanelsHint}, keys...)
 	}
 

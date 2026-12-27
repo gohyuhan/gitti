@@ -25,7 +25,7 @@ func InitKeybindingAndFeatureInstructionsPopUpModel(m *types.GittiModel) {
 	vp.SetWidth(utils.PopUpWidth(m) - 4)
 	vp.SetContent(keyBindingAndFeatureInstructions(m))
 
-	m.PopUpModel = &KeybindingAndFeatureInstructionsPopUpModel{
+	m.PopUp = &KeybindingAndFeatureInstructionsPopUpModel{
 		GlobalKeyBindingViewport: vp,
 	}
 }

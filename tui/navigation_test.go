@@ -236,7 +236,7 @@ func TestClickingADetailPanelFocusesIt(t *testing.T) {
 func TestTheOutputPopUpScrolls(t *testing.T) {
 	app := newTestApp(t)
 	outputPopUp.OpenFailed(app.model, "title", strings.Split(strings.Repeat("output\n", 200), "\n"))
-	vp := app.model.PopUpModel.(types.ViewportPopUp).FocusedViewport()
+	vp := app.model.PopUp.(types.ViewportPopUp).FocusedViewport()
 	app.screen()
 	app.press("g", "down")
 	app.wheel(0, 0, tea.MouseWheelDown)
@@ -254,7 +254,7 @@ func TestTheWheelMovesTheSelectionOfAPopUp(t *testing.T) {
 	app.selectPanel(constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel)
 	app.press("n")
 	app.wheel(0, 0, tea.MouseWheelDown)
-	options := app.model.PopUpModel.(types.ListPopUp).FocusedList()
+	options := app.model.PopUp.(types.ListPopUp).FocusedList()
 	if options.Index() != 1 || !strings.Contains(app.screen(), "2/4") {
 		t.Fatalf("option %d is selected:\n%s", options.Index(), app.screen())
 	}

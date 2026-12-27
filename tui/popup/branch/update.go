@@ -18,7 +18,7 @@ import (
 //
 // ------------------------------------
 func UpdateChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*ChooseBranchOptionForMergePopUpModel)
+	popUp, ok := m.PopUp.(*ChooseBranchOptionForMergePopUpModel)
 	if ok {
 		branchOptionItems := []list.Item{}
 		selectedBranchOptionItems := []list.Item{}

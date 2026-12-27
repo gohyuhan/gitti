@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
+
 	"github.com/gohyuhan/gitti/tui/constant"
 )
 
@@ -19,7 +21,7 @@ func TestDeletingABranchWarnsAboutCommitsThatAreOnlyThere(t *testing.T) {
 	warned := map[string]bool{}
 	for range 2 {
 		app.press("down", "d")
-		app.wantPopUp(constant.GitDeleteBranchConfirmPromptPopUp)
+		app.wantPopUp((*branchPopUp.GitDeleteBranchConfirmPromptPopUpModel)(nil))
 		screen := app.screen()
 		for _, branchName := range []string{"merged", "topic"} {
 			if strings.Contains(screen, "["+branchName+"]") {

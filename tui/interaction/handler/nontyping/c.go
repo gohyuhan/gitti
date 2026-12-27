@@ -19,32 +19,26 @@ import (
 //
 // ------------------------------------
 func handleNonTypingcKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		if m.CurrentSelectedComponent == constant.CommitFilesComponentPanel {
 			selectedItem := m.CurrentRepoCommitFilesList.SelectedItem()
 			if selectedItem != nil {
 				fileItem, ok := selectedItem.(commitfiles.GitCommitFileItem)
 				if ok {
-					m.PopUpType = constant.GitCheckoutCommitFileConfirmPromptPopUp
 					commitfilesPopUp.InitGitCheckoutCommitFileConfirmPromptPopUpModel(m, fileItem.FilePathname, fileItem.FilePathname, fileItem.CommitHash)
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
 				}
 			}
 			return m, nil
 		}
 
 		m.GitOperations.GitCommit.ClearGitCommitOutput()
-		// if the current pop up model is not commit pop up model, then init it
-		if popUp, ok := m.PopUpModel.(*commitPopUp.GitCommitPopUpModel); !ok {
-			commitPopUp.InitGitCommitPopUpModel(m)
+		if draft, ok := m.CommitDraft.(*commitPopUp.GitCommitPopUpModel); ok {
+			m.PopUp, m.CommitDraft = draft, nil
+			draft.InitialCommitStarted.Store(false)
+			draft.GitCommitOutputViewport.SetContent("")
 		} else {
-			popUp.InitialCommitStarted.Store(false)
-			popUp.GitCommitOutputViewport.SetContent("")
+			commitPopUp.InitGitCommitPopUpModel(m)
 		}
-		m.PopUpType = constant.CommitPopUp
-		m.ShowPopUp.Store(true)
-		m.IsTyping.Store(true)
 	}
 	return m, nil
 }

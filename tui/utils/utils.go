@@ -378,17 +378,3 @@ func buildSigningFinishedMsg(opsType string, err error, stderrStr string) types.
 		Err:                           err,
 	}
 }
-
-// ------------------------------------
-//
-//	Clear the active popup after a GPG-signing operation completes. Hides the
-//	popup, exits typing mode, and resets PopUpModel and PopUpType to their
-//	no-popup defaults.
-//
-// ------------------------------------
-func ResetPopUpModelStateForGitSigningOps(m *types.GittiModel) {
-	m.ShowPopUp.Store(false)
-	m.IsTyping.Store(false)
-	m.PopUpModel = nil
-	m.PopUpType = constant.NoPopUp
-}

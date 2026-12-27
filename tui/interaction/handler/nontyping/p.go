@@ -20,7 +20,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingpKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		// first we need to check if there are any push/pull origin origin for this repo
 		// if not we prompt the user to add a new remote origin
 		if !m.GitOperations.GitRemote.CheckRemoteExist(false) {
@@ -28,19 +28,13 @@ func handleNonTypingpKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 		} else if reason := services.NothingToPushReason(m); reason != "" {
 			services.ShowPushProblem(m, []string{reason})
 		} else {
-			m.ShowPopUp.Store(true)
-			m.IsTyping.Store(false)
 			remotes := m.GitOperations.GitRemote.PushRemote()
 			if len(remotes) == 1 {
-				m.PopUpType = constant.ChoosePushTypePopUp
 				// if the current pop up model is not commit pop up model, then init it and start git push service
 				pushPopUp.InitChoosePushTypePopUpModel(m, m.GitOperations.GitCommit.PushTargets(remotes[0].Name, m.CheckOutBranch))
 			} else if len(remotes) > 1 {
 				// if remote is more than 1 let user choose which remote to push to first before pushing
-				m.PopUpType = constant.ChooseRemotePopUp
-				if _, ok := m.PopUpModel.(*remotePopUp.ChooseRemotePopUpModel); !ok {
-					remotePopUp.InitChooseRemotePopUpModel(m, remotes, constant.PUSHACTION)
-				}
+				remotePopUp.InitChooseRemotePopUpModel(m, remotes, constant.PUSHACTION)
 			}
 		}
 	}

@@ -9,6 +9,9 @@ import (
 	"testing"
 	"time"
 
+	commitfilesPopUp "github.com/gohyuhan/gitti/tui/popup/commitfiles"
+	discardPopUp "github.com/gohyuhan/gitti/tui/popup/discard"
+
 	"charm.land/bubbles/v2/list"
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/api/git"
@@ -101,9 +104,7 @@ func setupTestModel(t *testing.T) (*types.GittiModel, string, string) {
 		PanelFilterQuery:                         make(map[string]string),
 		TuiUpdateChannel:                         make(chan interface{}, 100),
 	}
-	m.ShowPopUp.Store(false)
 	m.IsLineEditingState.Store(false)
-	m.IsTyping.Store(false)
 	t.Cleanup(func() { apptest.FinishBackgroundWork(t, m) })
 
 	return m, dir, hash
@@ -203,17 +204,14 @@ func TestCommitFilesCheckoutAndDiscard(t *testing.T) {
 
 	// Pressing 'c' should open GitCheckoutCommitFileConfirmPromptPopUp
 	m, _ = handleNonTypingcKeyBindingInteraction(m)
-	if m.PopUpType != constant.GitCheckoutCommitFileConfirmPromptPopUp {
-		t.Fatalf("expected 'c' on CommitFilesComponentPanel to open GitCheckoutCommitFileConfirmPromptPopUp, got %s", m.PopUpType)
+	if _, ok := m.PopUp.(*commitfilesPopUp.GitCheckoutCommitFileConfirmPromptPopUpModel); !ok {
+		t.Fatalf("expected 'c' on CommitFilesComponentPanel to open GitCheckoutCommitFileConfirmPromptPopUp, got %T", m.PopUp)
 	}
 
 	// Pressing Enter in GitCheckoutCommitFileConfirmPromptPopUp should confirm checkout and close popup
 	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
-	if m.PopUpType != constant.NoPopUp {
-		t.Errorf("expected PopUpType to be NoPopUp after Enter, got %s", m.PopUpType)
-	}
-	if m.ShowPopUp.Load() {
-		t.Errorf("expected ShowPopUp to be false after Enter")
+	if m.PopUp != nil {
+		t.Errorf("expected no popup after Enter")
 	}
 	waitForAsyncGitOps(t, "checkout of file_a.txt from commit", func() bool {
 		content, err := os.ReadFile(fileA)
@@ -222,17 +220,14 @@ func TestCommitFilesCheckoutAndDiscard(t *testing.T) {
 
 	// Pressing 'd' should open GitDiscardConfirmPromptPopUp
 	m, _ = handleNonTypingdKeyBindingInteraction(m)
-	if m.PopUpType != constant.GitDiscardConfirmPromptPopUp {
-		t.Fatalf("expected 'd' on CommitFilesComponentPanel to open GitDiscardConfirmPromptPopUp, got %s", m.PopUpType)
+	if _, ok := m.PopUp.(*discardPopUp.GitDiscardConfirmPromptPopUpModel); !ok {
+		t.Fatalf("expected 'd' on CommitFilesComponentPanel to open GitDiscardConfirmPromptPopUp, got %T", m.PopUp)
 	}
 
 	// Pressing Enter in GitDiscardConfirmPromptPopUp should confirm discard and close popup
 	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
-	if m.PopUpType != constant.NoPopUp {
-		t.Errorf("expected PopUpType to be NoPopUp after Enter, got %s", m.PopUpType)
-	}
-	if m.ShowPopUp.Load() {
-		t.Errorf("expected ShowPopUp to be false after Enter")
+	if m.PopUp != nil {
+		t.Errorf("expected no popup after Enter")
 	}
 	// file_a.txt was added by the root commit, so discarding it removes the file
 	waitForAsyncGitOps(t, "discard of file_a.txt", func() bool {
@@ -261,13 +256,13 @@ func TestCommitFilesCopy(t *testing.T) {
 	m.CurrentRepoCommitFilesList.Select(0)
 
 	m, _ = handleNonTypingyKeyBindingInteraction(m)
-	if !m.ShowPopUp.Load() {
-		t.Fatalf("expected ShowPopUp to be true after pressing 'y'")
+	if m.PopUp == nil {
+		t.Fatalf("expected a popup after pressing 'y'")
 	}
-	if m.PopUpType != constant.ChooseCopyValuePopUp {
-		t.Fatalf("expected PopUpType to be ChooseCopyValuePopUp, got %s", m.PopUpType)
+	if _, ok := m.PopUp.(*copypopup.Model); !ok {
+		t.Fatalf("expected PopUpType to be ChooseCopyValuePopUp, got %T", m.PopUp)
 	}
-	copyModel, ok := m.PopUpModel.(*copypopup.Model)
+	copyModel, ok := m.PopUp.(*copypopup.Model)
 	if !ok {
 		t.Fatalf("expected PopUpModel to be *copypopup.Model")
 	}
@@ -290,12 +285,10 @@ func TestCommitFilesFilterMode(t *testing.T) {
 func TestRevertConfirmClosesPopUp(t *testing.T) {
 	m, dir, hash := setupTestModel(t)
 	commitLogPopUp.InitGitRevertConfirmationPopUpModel(m, hash, 0)
-	m.PopUpType = constant.GitRevertConfirmationPopUp
-	m.ShowPopUp.Store(true)
 
 	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
-	if m.ShowPopUp.Load() || m.PopUpType != constant.NoPopUp {
-		t.Fatalf("expected the revert confirmation to close, got %s", m.PopUpType)
+	if m.PopUp != nil {
+		t.Fatalf("expected the revert confirmation to close, got %T", m.PopUp)
 	}
 	// reverting the root commit removes its files
 	waitForAsyncGitOps(t, "revert of the root commit", func() bool {

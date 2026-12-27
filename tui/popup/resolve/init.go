@@ -61,5 +61,5 @@ func InitGitResolveConflictOptionPopUpModel(m *types.GittiModel, fileDisplayName
 		FilePathName:              filePathName,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

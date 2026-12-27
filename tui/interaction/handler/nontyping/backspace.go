@@ -22,15 +22,12 @@ import (
 //
 // ------------------------------------
 func handleNonTypingBackspaceKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		switch m.CurrentSelectedComponent {
 		case constant.StashComponentPanel:
 			selectedStashId := m.CurrentRepoStashInfoList.SelectedItem()
 			if selectedStashId != nil {
 				stashPopUp.InitGitStashConfirmPromptPopUpModel(m, git.POPSTASH, selectedStashId.(stash.GitStashItem).Id, selectedStashId.(stash.GitStashItem).Message)
-				m.PopUpType = constant.GitStashConfirmPromptPopUp
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(false)
 			}
 		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
 			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
@@ -43,23 +40,17 @@ func handleNonTypingBackspaceKeyBindingInteraction(m *types.GittiModel) (*types.
 					if worktreeItem.IsMain || worktreeItem.IsInCurrentWorktree {
 						return m, nil
 					}
-					m.PopUpType = constant.WorktreeRemoveWorktreeConfirmationPopUp
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
 					worktreePopUp.InitWorktreeRemoveWorktreeConfirmationPopUpModel(m, worktreeItem.WorktreePath)
 				}
 			}
 		}
-	} else if m.ShowPopUp.Load() {
-		switch m.PopUpType {
-		case constant.GitEditCherryPickPopUp:
-			_, ok := m.PopUpModel.(*commitLogPopUp.GitEditCherryPickPopUpModel)
+	} else if m.PopUp != nil {
+		switch m.PopUp.(type) {
+		case *commitLogPopUp.GitEditCherryPickPopUpModel:
+			_, ok := m.PopUp.(*commitLogPopUp.GitEditCherryPickPopUpModel)
 			if ok {
 				utils.ReinitCherryPickedCommitInfo(m)
-				m.ShowPopUp.Store(false)
-				m.IsTyping.Store(false)
-				m.PopUpType = constant.NoPopUp
-				m.PopUpModel = nil
+				m.PopUp = nil
 			}
 		}
 	}

@@ -29,13 +29,10 @@ import (
 //
 // ------------------------------------
 func handleNonTypingeKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.ShowPopUp.Load() {
-		switch m.PopUpType {
-		case constant.GitCherryPickPopUp, constant.GitCherryPickApplyConfirmPopUp:
-			m.PopUpType = constant.GitEditCherryPickPopUp
+	if m.PopUp != nil {
+		switch m.PopUp.(type) {
+		case *commitLogPopUp.GitCherryPickPopUpModel, *commitLogPopUp.GitCherryPickApplyConfirmPopUpModel:
 			commitLogPopUp.InitGitEditCherryPickPopUpModel(m, 0)
-			m.ShowPopUp.Store(true)
-			m.IsTyping.Store(false)
 		}
 	} else {
 		switch m.CurrentSelectedComponent {
@@ -55,18 +52,12 @@ func handleNonTypingeKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 						return m, nil
 					}
 					branchPopUp.InitRenameBranchPopUpModel(m, branchItem.BranchName)
-					m.PopUpType = constant.CreateNewBranchPopUp
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(true)
 				}
 			case constant.SHOW_REMOTE:
 				selectedRemote := m.CurrentRepoRemoteInfoList.SelectedItem()
 				if selectedRemote != nil {
 					remoteItem := selectedRemote.(remote.GitRemoteItem)
-					m.PopUpType = constant.EditRemotePromptPopUp
 					remotePopUp.InitEditRemotePromptPopUpModel(m, remoteItem.Name, remoteItem.Url)
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(true)
 				}
 			}
 		case constant.ModifiedFilesComponentPanel:

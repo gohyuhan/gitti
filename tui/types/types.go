@@ -57,9 +57,9 @@ type GittiModel struct {
 	ShowDetailPanelTwo                                        atomic.Bool
 	CurrentLogComponentViewport                               viewport.Model
 	ListNavigationIndexPosition                               GittiComponentsCurrentListNavigationIndexPosition
-	ShowPopUp                                                 atomic.Bool
-	PopUpType                                                 string
-	PopUpModel                                                interface{}
+	PopUp                                                     PopUp // the open popup, nil when there is none
+	CommitDraft                                               PopUp // the closed commit popup, with the text that was not committed
+	AddRemoteDraft                                            PopUp // the closed popup of a remote that was not added
 	Motion                                                    Motion
 	Search                                                    Search
 	Selection                                                 Selection
@@ -70,7 +70,6 @@ type GittiModel struct {
 	CopyPopupSequence                                         uint64
 	CopyInProgress                                            bool
 	IgnoreInProgress                                          bool
-	IsTyping                                                  atomic.Bool
 	GitOperations                                             *api.GitOperations
 	GlobalKeyBindingKeyMapLargestLen                          int                // this was use for global key binding pop up styling, we save it once so we don't have to recompute
 	LocalBranchComponentKeyBindingKeyMapLargestLen            int                // this was use for local branch component key binding pop up styling, we save it once so we don't have to recompute
@@ -214,21 +213,14 @@ type BranchRenameFinishedMsg struct {
 	NewBranchName string
 	IsRenamed     bool
 	Err           error
-	PopUp         PopUpState // the rename popup, to open again after a failure
-}
-
-// PopUpState is an open popup (Type is NoPopUp when there is none), kept to open it again.
-type PopUpState struct {
-	Type     string
-	Model    any
-	IsTyping bool
+	PopUp         PopUp // the rename popup, to open again after a failure
 }
 
 // GitOperationFailure is a failed git operation that the user has not seen yet. PopUp is the
 // input popup that started it, opened again after the message so nothing has to be typed twice.
 type GitOperationFailure struct {
 	Err   error
-	PopUp PopUpState
+	PopUp PopUp
 }
 
 type CopyValueResolvedMsg struct {

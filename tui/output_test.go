@@ -27,7 +27,7 @@ func TestTheOutputPopUpShowsTheResultOfItsOperation(t *testing.T) {
 		t.Error("the spinner does not turn")
 	}
 	app.press("esc")
-	app.wantPopUp(constant.OutputPopUp)
+	app.wantPopUp((*outputPopUp.PopUp)(nil))
 	if ctx.Err() != nil {
 		t.Error("esc stopped an operation that has to finish")
 	}
@@ -41,7 +41,7 @@ func TestTheOutputPopUpShowsTheResultOfItsOperation(t *testing.T) {
 		t.Errorf("state %d is shown as:\n%s", running.State, screen)
 	}
 	app.press("esc")
-	app.wantPopUp(constant.NoPopUp)
+	app.wantNoPopUp()
 }
 
 func TestEscCancelsAnOperationThatCanBeCancelled(t *testing.T) {
@@ -53,12 +53,12 @@ func TestEscCancelsAnOperationThatCanBeCancelled(t *testing.T) {
 		t.Errorf("the output so far is missing:\n%s", app.screen())
 	}
 	app.press("esc")
-	app.wantPopUp(constant.NoPopUp)
+	app.wantNoPopUp()
 	if ctx.Err() != context.Canceled {
 		t.Error("the operation still runs")
 	}
 	app.finish(outputPopUp.Result{PopUp: popUp, Success: true})
-	app.wantPopUp(constant.NoPopUp)
+	app.wantNoPopUp()
 }
 
 func TestAMergeEndsWithAGreenOrRedPopUp(t *testing.T) {
@@ -79,8 +79,8 @@ func TestAMergeEndsWithAGreenOrRedPopUp(t *testing.T) {
 		if services.GitMergeService(app.model, []string{branch}) == nil {
 			t.Error("the spinner does not start")
 		}
-		app.waitFor("the merge", func() bool { return app.model.PopUpModel.(*outputPopUp.PopUp).State != outputPopUp.Running })
-		if got := app.model.PopUpModel.(*outputPopUp.PopUp).State; got != want {
+		app.waitFor("the merge", func() bool { return app.model.PopUp.(*outputPopUp.PopUp).State != outputPopUp.Running })
+		if got := app.model.PopUp.(*outputPopUp.PopUp).State; got != want {
 			t.Errorf("merging %s ends in state %d, want %d", branch, got, want)
 		}
 		if width := lipgloss.Width(app.View().Content); width > app.model.Width {

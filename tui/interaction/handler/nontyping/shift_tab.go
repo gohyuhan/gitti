@@ -17,7 +17,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingShiftTabKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		previousNavigation := m.CurrentSelectedComponentIndex - 1
 		if previousNavigation >= 0 {
 			m.CurrentSelectedComponentIndex = previousNavigation
@@ -26,9 +26,9 @@ func handleNonTypingShiftTabKeyBindingInteraction(m *types.GittiModel) (*types.G
 			services.FetchDetailComponentPanelInfoService(m, true)
 		}
 	} else {
-		switch m.PopUpType {
-		case constant.ChooseBranchOptionForMergePopUp:
-			popUp, ok := m.PopUpModel.(*branchPopUp.ChooseBranchOptionForMergePopUpModel)
+		switch m.PopUp.(type) {
+		case *branchPopUp.ChooseBranchOptionForMergePopUpModel:
+			popUp, ok := m.PopUp.(*branchPopUp.ChooseBranchOptionForMergePopUpModel)
 			if ok {
 				if popUp.SelectedBranchSectionSelected.Load() {
 					popUp.BranchOptionSectionSelected.Store(true)

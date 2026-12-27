@@ -57,5 +57,5 @@ func InitBlamePopUpModel(m *types.GittiModel) {
 		SelectedFilePath:               "",
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

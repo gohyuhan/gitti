@@ -24,10 +24,7 @@ func handleNonTypingtKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 			currentSelectedCommit := m.CurrentRepoCommitLogInfoList.SelectedItem()
 			if currentSelectedCommit != nil {
 				commit := currentSelectedCommit.(commitlog.GitCommitLogItem)
-				m.PopUpType = constant.CreateTagPopUp
 				tagPopUp.InitCreateTagPopUpModel(m, commit.Hash, commit.Message)
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(true)
 			}
 		}
 	}

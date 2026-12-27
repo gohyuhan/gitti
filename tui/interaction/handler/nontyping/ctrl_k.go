@@ -20,7 +20,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingCtrlkKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		if command := m.GitOperations.GitStateUniversalUtils.PausedCommandFor("skip"); command != "" {
 			question := fmt.Sprintf(i18n.LANGUAGEMAPPING.SkipConfirmation, command)
 			confirmPopUp.Open(m, question, nil, func(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {

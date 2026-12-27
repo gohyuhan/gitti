@@ -16,22 +16,18 @@ import (
 //	by a titled optional branch-name input, both resized to the current popup width.
 //
 // ------------------------------------
-func RenderWorktreeAddNewWorktreePopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*WorktreeAddNewWorktreePopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		popUp.WorktreeNameTextInput.SetWidth(popUpWidth - 6)
-		popUp.WorktreeBranchNameTextInput.SetWidth(popUpWidth - 6)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			style.TitleStyle.Render(i18n.LANGUAGEMAPPING.AddNewWorktreeTitle),
-			utils.PopUpPart(m, &popUp.WorktreeNameTextInput),
-			style.TitleStyle.Render(i18n.LANGUAGEMAPPING.NewWorktreeBranchTitle),
-			utils.PopUpPart(m, &popUp.WorktreeBranchNameTextInput),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *WorktreeAddNewWorktreePopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	popUp.WorktreeNameTextInput.SetWidth(popUpWidth - 6)
+	popUp.WorktreeBranchNameTextInput.SetWidth(popUpWidth - 6)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		style.TitleStyle.Render(i18n.LANGUAGEMAPPING.AddNewWorktreeTitle),
+		utils.PopUpPart(m, &popUp.WorktreeNameTextInput),
+		style.TitleStyle.Render(i18n.LANGUAGEMAPPING.NewWorktreeBranchTitle),
+		utils.PopUpPart(m, &popUp.WorktreeBranchNameTextInput),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -40,19 +36,15 @@ func RenderWorktreeAddNewWorktreePopUp(m *types.GittiModel) string {
 //	followed by the optional lock-reason input, resized to the current popup width.
 //
 // ------------------------------------
-func RenderWorktreeLockReasonInputPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*WorktreeLockReasonInputPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		popUp.WorktreeLockReasonTextInput.SetWidth(popUpWidth - 6)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.WorktreeLockReasonTitle, popUp.WorktreePath)),
-			utils.PopUpPart(m, &popUp.WorktreeLockReasonTextInput),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *WorktreeLockReasonInputPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	popUp.WorktreeLockReasonTextInput.SetWidth(popUpWidth - 6)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.WorktreeLockReasonTitle, popUp.WorktreePath)),
+		utils.PopUpPart(m, &popUp.WorktreeLockReasonTextInput),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -61,16 +53,24 @@ func RenderWorktreeLockReasonInputPopUp(m *types.GittiModel) string {
 //	by the target worktree path, resized to the current popup width.
 //
 // ------------------------------------
-func RenderWorktreeRemoveWorktreeConfirmationPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*WorktreeRemoveWorktreeConfirmationPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			style.TitleStyle.Render(i18n.LANGUAGEMAPPING.WorktreeRemoveConfirmation),
-			style.NewStyle.Foreground(style.ColorPurpleVibrant).Render(fmt.Sprintf("[%s]", popUp.WorktreePath)),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *WorktreeRemoveWorktreeConfirmationPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		style.TitleStyle.Render(i18n.LANGUAGEMAPPING.WorktreeRemoveConfirmation),
+		style.NewStyle.Foreground(style.ColorPurpleVibrant).Render(fmt.Sprintf("[%s]", popUp.WorktreePath)),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+}
+
+func (popUp *WorktreeAddNewWorktreePopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForWorktreeAddNewWorktreePopUp
+}
+
+func (popUp *WorktreeLockReasonInputPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForWorktreeLockReasonInputPopUp
+}
+
+func (popUp *WorktreeRemoveWorktreeConfirmationPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForWorktreeRemoveConfirmationPopUp
 }

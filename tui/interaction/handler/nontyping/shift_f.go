@@ -17,7 +17,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingFKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() && !m.IsLineEditingState.Load() {
+	if m.PopUp == nil && !m.IsLineEditingState.Load() {
 		switch m.CurrentSelectedComponent {
 		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel,
 			constant.ModifiedFilesComponentPanel,

@@ -18,16 +18,12 @@ import (
 //	popup border style.
 //
 // ------------------------------------
-func RenderKeyBindingAndFeatureInstructionsPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*KeybindingAndFeatureInstructionsPopUpModel)
-	if ok {
-		height := max(constant.PopUpGlobalKeyBindingViewPortHeight, int(float64(m.Height)*0.8))
-		width := utils.PopUpWidth(m) - 4
-		popUp.GlobalKeyBindingViewport.SetWidth(width)
-		popUp.GlobalKeyBindingViewport.SetHeight(height)
-		return style.KeyBindingPopUpStyle.Render(utils.PopUpPart(m, &popUp.GlobalKeyBindingViewport))
-	}
-	return ""
+func (popUp *KeybindingAndFeatureInstructionsPopUpModel) Render(m *types.GittiModel) string {
+	height := max(constant.PopUpGlobalKeyBindingViewPortHeight, int(float64(m.Height)*0.8))
+	width := utils.PopUpWidth(m) - 4
+	popUp.GlobalKeyBindingViewport.SetWidth(width)
+	popUp.GlobalKeyBindingViewport.SetHeight(height)
+	return style.KeyBindingPopUpStyle.Render(utils.PopUpPart(m, &popUp.GlobalKeyBindingViewport))
 }
 
 // ------------------------------------
@@ -253,4 +249,8 @@ func renderFeaturesInstuctionsAndStepsPart(contentLine *strings.Builder) {
 	contentLine.WriteRune('\n')
 	contentLine.WriteRune('\n')
 	contentLine.WriteRune('\n')
+}
+
+func (popUp *KeybindingAndFeatureInstructionsPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForKeybindingAndFeatureInstructionsPopUp
 }

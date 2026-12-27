@@ -7,7 +7,6 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/motion"
 	"github.com/gohyuhan/gitti/tui/types"
-	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -17,9 +16,9 @@ import (
 //
 // ------------------------------------
 func runGitOperation(m *types.GittiModel, operation func() error) {
-	popUp := utils.CurrentPopUp(m)
-	if !popUp.IsTyping {
-		popUp = types.PopUpState{Type: constant.NoPopUp}
+	var popUp types.PopUp
+	if m.IsTyping() {
+		popUp = m.PopUp
 	}
 	runGitOperationFromInput(m, popUp, operation)
 }
@@ -29,7 +28,7 @@ func runGitOperation(m *types.GittiModel, operation func() error) {
 //	Like runGitOperation, with the input popup to open again after a failure
 //
 // ------------------------------------
-func runGitOperationFromInput(m *types.GittiModel, popUp types.PopUpState, operation func() error) {
+func runGitOperationFromInput(m *types.GittiModel, popUp types.PopUp, operation func() error) {
 	go func() {
 		if err := operation(); err != nil {
 			m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{

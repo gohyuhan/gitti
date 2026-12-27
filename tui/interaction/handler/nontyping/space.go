@@ -28,7 +28,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingSpaceKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		switch m.CurrentSelectedComponent {
 		case constant.ModifiedFilesComponentPanel:
 			currentSelectedModifiedFile := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
@@ -42,9 +42,6 @@ func handleNonTypingSpaceKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 			selectedStashId := m.CurrentRepoStashInfoList.SelectedItem()
 			if selectedStashId != nil {
 				stashPopUp.InitGitStashConfirmPromptPopUpModel(m, git.APPLYSTASH, selectedStashId.(stash.GitStashItem).Id, selectedStashId.(stash.GitStashItem).Message)
-				m.PopUpType = constant.GitStashConfirmPromptPopUp
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(false)
 			}
 		case constant.CommitLogOrRefLogComponentPanel:
 			if m.CurrentCommitLogOrRefLogComponentShowing == constant.SHOW_COMMITLOG {
@@ -64,9 +61,9 @@ func handleNonTypingSpaceKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 			}
 		}
 	} else {
-		switch m.PopUpType {
-		case constant.GitCherryPickPopUp:
-			popUp, ok := m.PopUpModel.(*commitLogPopUp.GitCherryPickPopUpModel)
+		switch m.PopUp.(type) {
+		case *commitLogPopUp.GitCherryPickPopUpModel:
+			popUp, ok := m.PopUp.(*commitLogPopUp.GitCherryPickPopUpModel)
 			if ok {
 				selectedCommitLog := popUp.CurrentBranchCherryPickCommitLog.SelectedItem()
 				if selectedCommitLog != nil {
@@ -89,14 +86,14 @@ func handleNonTypingSpaceKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 					}
 				}
 			}
-		case constant.ChooseBranchOptionForMergePopUp:
-			_, ok := m.PopUpModel.(*branchPopUp.ChooseBranchOptionForMergePopUpModel)
+		case *branchPopUp.ChooseBranchOptionForMergePopUpModel:
+			_, ok := m.PopUp.(*branchPopUp.ChooseBranchOptionForMergePopUpModel)
 			if ok {
 				branchPopUp.UpdateChooseBranchOptionForMergePopUpModel(m)
 			}
 
-		case constant.InteractiveRebaseFixupSquashSelectionPopUp:
-			popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseFixupSquashSelectionPopUpModel)
+		case *interactiverebasePopUp.InteractiveRebaseFixupSquashSelectionPopUpModel:
+			popUp, ok := m.PopUp.(*interactiverebasePopUp.InteractiveRebaseFixupSquashSelectionPopUpModel)
 			if ok {
 				if popUp.IsCommitListSelected {
 					selectedItem := popUp.CommitList.SelectedItem()
@@ -115,8 +112,8 @@ func handleNonTypingSpaceKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 					}
 				}
 			}
-		case constant.InteractiveRebaseDropSelectionPopUp:
-			popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseDropSelectionPopUpModel)
+		case *interactiverebasePopUp.InteractiveRebaseDropSelectionPopUpModel:
+			popUp, ok := m.PopUp.(*interactiverebasePopUp.InteractiveRebaseDropSelectionPopUpModel)
 			if ok {
 				selectedItem := popUp.CommitList.SelectedItem()
 				if selectedItem != nil {

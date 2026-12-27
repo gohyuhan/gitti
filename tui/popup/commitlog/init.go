@@ -61,7 +61,7 @@ func InitGitCherryPickOptionSelectionPopUpModel(m *types.GittiModel) {
 		CherryPickedOpsOption: gCPOOL,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -104,7 +104,7 @@ func InitGitCherryPickPopUpModel(m *types.GittiModel, branchName string) {
 		CurrentBranchCherryPickCommitLog: gCPL,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -163,7 +163,7 @@ func InitGitEditCherryPickPopUpModel(m *types.GittiModel, selectionIndex int) {
 		CherryPickedCommitLog: gECPL,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -206,7 +206,7 @@ func InitGitRevertParentOptionSelectionPopUpModel(m *types.GittiModel, commitHas
 		CommitHash:            commitHash,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -221,5 +221,5 @@ func InitGitRevertConfirmationPopUpModel(m *types.GittiModel, commitHash string,
 		ParentOrder: parentOrder,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

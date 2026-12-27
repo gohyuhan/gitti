@@ -5,6 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	confirmPopUp "github.com/gohyuhan/gitti/tui/popup/confirm"
+	interactiverebasePopUp "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
+	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
+
 	"github.com/gohyuhan/gitti/tui/constant"
 )
 
@@ -16,19 +20,19 @@ func TestInteractiveRebaseDropAsksFirst(t *testing.T) {
 	history := app.git("log", "--format=%s")
 	app.selectPanel(constant.CommitLogOrRefLogComponentPanel)
 	app.press("i")
-	app.wantPopUp(constant.InteractiveRebaseOptionPopUp)
+	app.wantPopUp((*interactiverebasePopUp.InteractiveRebaseOptionPopUpModel)(nil))
 	app.press("down", "down")
 	if !strings.Contains(app.screen(), "❯    Drop") {
 		t.Fatalf("drop is not selected:\n%s", app.screen())
 	}
 	app.press("enter")
 	app.waitFor("list of commits", func() bool { return strings.Contains(app.screen(), "second commit") })
-	app.wantPopUp(constant.InteractiveRebaseDropSelectionPopUp)
+	app.wantPopUp((*interactiverebasePopUp.InteractiveRebaseDropSelectionPopUpModel)(nil))
 	app.press("space", "down", "space")
 	selection := app.screen()
 
 	app.press("enter")
-	app.wantPopUp(constant.ConfirmPopUp)
+	app.wantPopUp((*confirmPopUp.ConfirmPopUpModel)(nil))
 	screen := app.screen()
 	for _, want := range []string{"Drop 2 commit(s)", "third commit", "second commit", "[esc] no, go back"} {
 		if !strings.Contains(screen, want) {
@@ -37,7 +41,7 @@ func TestInteractiveRebaseDropAsksFirst(t *testing.T) {
 	}
 
 	app.press("esc")
-	app.wantPopUp(constant.InteractiveRebaseDropSelectionPopUp)
+	app.wantPopUp((*interactiverebasePopUp.InteractiveRebaseDropSelectionPopUpModel)(nil))
 	if app.screen() != selection {
 		t.Fatalf("the selection changed:\n%s", app.screen())
 	}
@@ -46,7 +50,7 @@ func TestInteractiveRebaseDropAsksFirst(t *testing.T) {
 	}
 
 	app.press("enter", "enter")
-	app.wantPopUp(constant.OutputPopUp)
+	app.wantPopUp((*outputPopUp.PopUp)(nil))
 	app.waitFor("dropped commits", func() bool { return app.git("log", "--format=%s") == "first commit" })
 }
 
@@ -77,12 +81,12 @@ func TestAbortAndSkipAskFirst(t *testing.T) {
 		t.Run(test.key, func(t *testing.T) {
 			app := newTestApp(t, setupPaused("rebase", "main"))
 			app.press(test.key)
-			app.wantPopUp(constant.ConfirmPopUp)
+			app.wantPopUp((*confirmPopUp.ConfirmPopUpModel)(nil))
 			if !strings.Contains(app.screen(), test.question) {
 				t.Fatalf("the question is missing:\n%s", app.screen())
 			}
 			app.press("esc")
-			app.wantPopUp(constant.NoPopUp)
+			app.wantNoPopUp()
 			if !isPaused(app) {
 				t.Fatal("the rebase ended without a yes")
 			}
@@ -92,7 +96,7 @@ func TestAbortAndSkipAskFirst(t *testing.T) {
 				t.Fatalf("the last commit is %q, want %q", subject, test.wantSubject)
 			}
 			app.press(test.key)
-			app.wantPopUp(constant.NoPopUp)
+			app.wantNoPopUp()
 		})
 	}
 }

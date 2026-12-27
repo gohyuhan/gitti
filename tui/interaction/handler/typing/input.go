@@ -17,7 +17,7 @@ import (
 //
 // ------------------------------------
 func activeInput(m *types.GittiModel) types.Input {
-	if popUp, ok := m.PopUpModel.(types.InputPopUp); ok {
+	if popUp, ok := m.PopUp.(types.InputPopUp); ok {
 		for _, input := range popUp.Inputs() {
 			if input.Focused() {
 				return input
@@ -43,7 +43,7 @@ func updateActiveInput(m *types.GittiModel, msg tea.Msg) (*types.GittiModel, tea
 		return m, nil
 	}
 
-	switch popUp := m.PopUpModel.(type) {
+	switch popUp := m.PopUp.(type) {
 	case *blamePopUp.BlamePopUpModel:
 		popUp.FilterValue = popUp.FilterInput.Value()
 		popUp.CurrentGitTrackedFilesPathList.SetFilterText(popUp.FilterValue)

@@ -1,9 +1,9 @@
 package typing
 
 import (
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/interaction/handler/keyutil"
 	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
+	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -16,11 +16,11 @@ import (
 // ------------------------------------
 func handleTypingNavigation(m *types.GittiModel, key string) bool {
 	isBlameShown := false
-	switch m.PopUpType {
-	case constant.BlamePopUp:
-		popUp, ok := m.PopUpModel.(*blamePopUp.BlamePopUpModel)
+	switch m.PopUp.(type) {
+	case *blamePopUp.BlamePopUpModel:
+		popUp, ok := m.PopUp.(*blamePopUp.BlamePopUpModel)
 		isBlameShown = ok && popUp.ShowingBlameInfo
-	case constant.ChooseRemoteBranchOptionPopUp:
+	case *branchPopUp.ChooseRemoteBranchOptionPopUpModel:
 	default:
 		return false
 	}

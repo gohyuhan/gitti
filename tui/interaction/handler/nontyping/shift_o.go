@@ -6,7 +6,7 @@ import (
 )
 
 func handleNonTypingOKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		return launchEditor(m, m.RepoPath)
 	}
 	return m, nil

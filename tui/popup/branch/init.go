@@ -26,7 +26,7 @@ func InitCreateNewBranchPopUpModel(m *types.GittiModel, createType string, commi
 	NewBranchNameInput.SetVirtualCursor(true)
 
 	NewBranchNameInput.SetWidth(utils.PopUpWidth(m) - 6)
-	m.PopUpModel = &CreateNewBranchPopUpModel{
+	m.PopUp = &CreateNewBranchPopUpModel{
 		NewBranchNameInput: NewBranchNameInput,
 		CreateType:         createType,
 		CommitHash:         commitHash,
@@ -41,7 +41,7 @@ func InitCreateNewBranchPopUpModel(m *types.GittiModel, createType string, commi
 // ------------------------------------
 func InitRenameBranchPopUpModel(m *types.GittiModel, oldBranchName string) {
 	InitCreateNewBranchPopUpModel(m, git.RENAMEBRANCH, "")
-	popUp := m.PopUpModel.(*CreateNewBranchPopUpModel)
+	popUp := m.PopUp.(*CreateNewBranchPopUpModel)
 	popUp.OldBranchName = oldBranchName
 	popUp.NewBranchNameInput.SetValue(oldBranchName)
 }
@@ -53,7 +53,7 @@ func InitRenameBranchPopUpModel(m *types.GittiModel, oldBranchName string) {
 // ------------------------------------
 func InitCreateNewBranchBasedOnTagPopUpModel(m *types.GittiModel, tagName string) {
 	InitCreateNewBranchPopUpModel(m, git.NEWBRANCHBASEDONTAG, "")
-	popUp := m.PopUpModel.(*CreateNewBranchPopUpModel)
+	popUp := m.PopUp.(*CreateNewBranchPopUpModel)
 	popUp.BasedOnTagName = tagName
 }
 
@@ -105,7 +105,7 @@ func InitChooseNewBranchTypePopUpModel(m *types.GittiModel) {
 	nBTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
 	nBTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &nBTOL)
 
-	m.PopUpModel = &ChooseNewBranchTypeOptionPopUpModel{
+	m.PopUp = &ChooseNewBranchTypeOptionPopUpModel{
 		NewBranchTypeOptionList: nBTOL,
 	}
 }
@@ -156,7 +156,7 @@ func InitChooseSwitchBranchTypePopUpModel(m *types.GittiModel, branchName string
 	sBTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
 	sBTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &sBTOL)
 
-	m.PopUpModel = &ChooseSwitchBranchTypePopUpModel{
+	m.PopUp = &ChooseSwitchBranchTypePopUpModel{
 		SwitchTypeOptionList: sBTOL,
 		BranchName:           branchName,
 		IsTag:                isTag,
@@ -173,7 +173,7 @@ func InitGitDeleteBranchConfirmPromptPopUpModel(m *types.GittiModel, branchName 
 	popUpModel := &GitDeleteBranchConfirmPromptPopUpModel{
 		BranchName: branchName,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -196,7 +196,7 @@ func InitCreateBranchBasedOnRemotePopUpModel(m *types.GittiModel, remoteOrigin s
 		RemoteBranchNameInput: remoteBranchNameInput,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -228,7 +228,7 @@ func InitChooseRemoteBranchOptionPopUpModel(m *types.GittiModel) {
 
 	cRBOL.SetShowHelp(false) // the item counter is rendered beside the filter input instead
 
-	m.PopUpModel = &ChooseRemoteBranchOptionPopUpModel{
+	m.PopUp = &ChooseRemoteBranchOptionPopUpModel{
 		RemoteBranchOptionList: cRBOL,
 		FilteringInput:         filterInput,
 	}
@@ -286,5 +286,5 @@ func InitChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
 	}
 	popUpModel.BranchOptionSectionSelected.Store(true)
 	popUpModel.SelectedBranchSectionSelected.Store(false)
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

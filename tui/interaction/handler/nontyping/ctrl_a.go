@@ -20,7 +20,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingCtrlaKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		if command := m.GitOperations.GitStateUniversalUtils.PausedCommandFor("abort"); command != "" {
 			question := fmt.Sprintf(i18n.LANGUAGEMAPPING.AbortConfirmation, command)
 			confirmPopUp.Open(m, question, nil, func(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {

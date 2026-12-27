@@ -28,7 +28,7 @@ func InitGitStashMessagePopUpModel(m *types.GittiModel, filePathName string, sta
 		StashType:         stashType,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -44,5 +44,5 @@ func InitGitStashConfirmPromptPopUpModel(m *types.GittiModel, stashOperationType
 		StashId:            stashId,
 		StashMessage:       stashMessage,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

@@ -16,7 +16,7 @@ import (
 //
 // ------------------------------------
 func UpdatePopUpCommitOutputViewPort(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*GitCommitPopUpModel)
+	popUp, ok := m.PopUp.(*GitCommitPopUpModel)
 	if ok {
 		popUp.GitCommitOutputViewport.SetWidth(utils.PopUpWidth(m) - 4)
 		popUp.GitCommitOutputViewport.SetYOffset(popUp.GitCommitOutputViewport.YOffset())
@@ -41,7 +41,7 @@ func UpdatePopUpCommitOutputViewPort(m *types.GittiModel) {
 //
 // ------------------------------------
 func UpdatePopUpAmendCommitOutputViewPort(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*GitAmendCommitPopUpModel)
+	popUp, ok := m.PopUp.(*GitAmendCommitPopUpModel)
 	if ok {
 		popUp.GitAmendCommitOutputViewport.SetWidth(utils.PopUpWidth(m) - 4)
 		popUp.GitAmendCommitOutputViewport.SetYOffset(popUp.GitAmendCommitOutputViewport.YOffset())
@@ -65,7 +65,7 @@ func UpdatePopUpAmendCommitOutputViewPort(m *types.GittiModel) {
 //
 // ------------------------------------
 func UpdateGitCommitResultEvent(m *types.GittiModel, data types.GitCommitResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*GitCommitPopUpModel)
+	popUp, ok := m.PopUp.(*GitCommitPopUpModel)
 	if !ok || popUp.IsCancelled.Load() {
 		return
 	}
@@ -91,7 +91,7 @@ func UpdateGitCommitResultEvent(m *types.GittiModel, data types.GitCommitResultE
 //
 // ------------------------------------
 func UpdateGitAmendCommitResultEvent(m *types.GittiModel, data types.GitAmendCommitResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*GitAmendCommitPopUpModel)
+	popUp, ok := m.PopUp.(*GitAmendCommitPopUpModel)
 	if !ok || popUp.IsCancelled.Load() {
 		return
 	}

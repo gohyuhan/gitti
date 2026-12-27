@@ -19,7 +19,7 @@ import (
 //
 // ------------------------------------
 func InteractiveRebaseFixupSquashSelectionValidationAndSort(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseFixupSquashSelectionPopUpModel)
+	popUp, ok := m.PopUp.(*InteractiveRebaseFixupSquashSelectionPopUpModel)
 	if ok {
 		popUp.SelectionError = nil
 		var sortedSelectedCommitArray []git.CommitInfo
@@ -52,7 +52,7 @@ func InteractiveRebaseFixupSquashSelectionValidationAndSort(m *types.GittiModel)
 //
 // ------------------------------------
 func InteractiveRebaseRewordSelectionValidation(m *types.GittiModel, selectedCommit git.CommitInfo) {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseRewordSelectionPopUpModel)
+	popUp, ok := m.PopUp.(*InteractiveRebaseRewordSelectionPopUpModel)
 	if ok {
 		popUp.SelectionError = nil
 
@@ -70,7 +70,7 @@ func InteractiveRebaseRewordSelectionValidation(m *types.GittiModel, selectedCom
 //
 // ------------------------------------
 func InteractiveRebaseDropSelectionValidationAndSort(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseDropSelectionPopUpModel)
+	popUp, ok := m.PopUp.(*InteractiveRebaseDropSelectionPopUpModel)
 	if ok {
 		popUp.SelectionError = nil
 		var sortedSelectedCommitArray []git.CommitInfo

@@ -4,7 +4,7 @@ import (
 	"charm.land/lipgloss/v2"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -22,7 +22,7 @@ type ConfirmPopUpModel struct {
 	Details  []string
 	Confirm  func(m *types.GittiModel) (*types.GittiModel, tea.Cmd)
 
-	previousPopUp types.PopUpState
+	previousPopUp types.PopUp
 }
 
 // MAX_SHOWN_DETAILS limits the listed details, so the popup fits on a small terminal.
@@ -34,8 +34,8 @@ const MAX_SHOWN_DETAILS = 10
 //
 // ------------------------------------
 func Open(m *types.GittiModel, question string, details []string, confirm func(m *types.GittiModel) (*types.GittiModel, tea.Cmd)) {
-	popUp := &ConfirmPopUpModel{Question: question, Details: details, Confirm: confirm, previousPopUp: utils.CurrentPopUp(m)}
-	utils.RestorePopUp(m, types.PopUpState{Type: constant.ConfirmPopUp, Model: popUp})
+	popUp := &ConfirmPopUpModel{Question: question, Details: details, Confirm: confirm, previousPopUp: m.PopUp}
+	m.PopUp = popUp
 }
 
 // ------------------------------------
@@ -44,8 +44,8 @@ func Open(m *types.GittiModel, question string, details []string, confirm func(m
 //
 // ------------------------------------
 func Close(m *types.GittiModel) {
-	if popUp, ok := m.PopUpModel.(*ConfirmPopUpModel); ok {
-		utils.RestorePopUp(m, popUp.previousPopUp)
+	if popUp, ok := m.PopUp.(*ConfirmPopUpModel); ok {
+		m.PopUp = popUp.previousPopUp
 	}
 }
 
@@ -54,11 +54,7 @@ func Close(m *types.GittiModel) {
 //	Render the question and the details of the confirmation popup
 //
 // ------------------------------------
-func Render(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*ConfirmPopUpModel)
-	if !ok {
-		return ""
-	}
+func (popUp *ConfirmPopUpModel) Render(m *types.GittiModel) string {
 	popUpWidth := utils.PopUpWidth(m)
 	lines := []string{lipgloss.NewStyle().Width(popUpWidth - 2).Render(popUp.Question)}
 	if len(popUp.Details) > 0 {
@@ -72,4 +68,8 @@ func Render(m *types.GittiModel) string {
 		lines = append(lines, style.StashMessageStyle.Render(utils.TruncateString("  "+detail, popUpWidth-2)))
 	}
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(lipgloss.JoinVertical(lipgloss.Left, lines...))
+}
+
+func (popUp *ConfirmPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForConfirmPopUp
 }

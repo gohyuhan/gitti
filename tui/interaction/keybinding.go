@@ -48,7 +48,7 @@ func GittiKeyInteraction(msg tea.KeyPressMsg, m *types.GittiModel) (*types.Gitti
 	}
 
 	// for typing mode, it will always and must be a pop up
-	if m.IsTyping.Load() {
+	if m.IsTyping() {
 		return handler.HandleTypingKeyBindingInteraction(msg, m)
 	}
 	return handler.HandleNonTypingGlobalKeyBindingInteraction(msg, m)
@@ -68,13 +68,13 @@ func GittiPasteInteraction(msg tea.PasteMsg, m *types.GittiModel) (*types.GittiM
 		}
 	case textview.IsTypingSearch(m):
 		return m, textview.UpdateSearch(m, tea.PasteMsg{Content: strings.TrimSpace(msg.Content)})
-	case m.IsTyping.Load():
+	case m.IsTyping():
 		return handler.HandleTypingPaste(msg, m)
 	}
 	return m, nil
 }
 
 func isInputFocused(m *types.GittiModel) bool {
-	popUp, ok := m.PopUpModel.(types.InputPopUp)
-	return ok && m.IsTyping.Load() && len(popUp.Inputs()) > 0
+	popUp, ok := m.PopUp.(types.InputPopUp)
+	return ok && m.IsTyping() && len(popUp.Inputs()) > 0
 }

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -237,11 +238,16 @@ func (app *testApp) screen() string {
 	return ansi.Strip(app.View().Content)
 }
 
-func (app *testApp) wantPopUp(want string) {
+func (app *testApp) wantPopUp(want types.PopUp) {
 	app.t.Helper()
-	if got := app.model.PopUpType; got != want || app.model.ShowPopUp.Load() != (want != constant.NoPopUp) {
-		app.t.Fatalf("the open popup is %q (shown: %t), want %q", got, app.model.ShowPopUp.Load(), want)
+	if got := app.model.PopUp; reflect.TypeOf(got) != reflect.TypeOf(want) {
+		app.t.Fatalf("the open popup is %T, want %T", got, want)
 	}
+}
+
+func (app *testApp) wantNoPopUp() {
+	app.t.Helper()
+	app.wantPopUp(nil)
 }
 
 // selectPanel focuses a left panel by its component name.

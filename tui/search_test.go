@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	keybindingPopUp "github.com/gohyuhan/gitti/tui/popup/keybinding"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/gohyuhan/gitti/tui/constant"
@@ -79,9 +81,9 @@ func TestSearchingInAPopUp(t *testing.T) {
 	}
 	app.checkScreen("searching in a popup")
 	app.press("esc")
-	app.wantPopUp(constant.KeybindingAndFeatureInstructionsPopUp)
+	app.wantPopUp((*keybindingPopUp.KeybindingAndFeatureInstructionsPopUpModel)(nil))
 	app.press("/", "a", "esc", "esc")
-	if app.model.ShowPopUp.Load() || textview.HasSearch(app.model) {
+	if app.model.PopUp != nil || textview.HasSearch(app.model) {
 		t.Fatal("the popup or the search stays")
 	}
 	app.press("c", "/")

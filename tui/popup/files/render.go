@@ -14,17 +14,17 @@ import (
 //	title and a viewport with the specific diff hunk the user is about to discard.
 //
 // ------------------------------------
-func RenderGitDiscardFileLineChangeConfirmPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitDiscardFileLineChangeConfirmPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitDiscardFileLineChangeConfirmTitle)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.DiscardFileLineChangeViewport),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *GitDiscardFileLineChangeConfirmPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitDiscardFileLineChangeConfirmTitle)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.DiscardFileLineChangeViewport),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+}
+
+func (popUp *GitDiscardFileLineChangeConfirmPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardFileLineChangeConfirmPopUp
 }

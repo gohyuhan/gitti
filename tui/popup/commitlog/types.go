@@ -257,3 +257,8 @@ type GitRevertConfirmationPopUpModel struct {
 	CommitHash  string
 	ParentOrder int
 }
+
+// GitCherryPickApplyConfirmPopUpModel asks before the picked commits are applied
+type GitCherryPickApplyConfirmPopUpModel struct{}
+
+func (popUp *GitCherryPickPopUpModel) PicksSeveral() {}

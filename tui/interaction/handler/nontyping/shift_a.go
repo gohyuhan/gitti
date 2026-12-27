@@ -13,7 +13,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingAKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		commitPopUp.OpenAmendCommit(m)
 	}
 	return m, nil

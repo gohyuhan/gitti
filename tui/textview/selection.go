@@ -69,8 +69,8 @@ func HasSelection(m *types.GittiModel) bool {
 }
 
 func openPopUp(m *types.GittiModel) any {
-	if m.ShowPopUp.Load() {
-		return m.PopUpModel
+	if m.PopUp != nil {
+		return m.PopUp
 	}
 	return nil
 }

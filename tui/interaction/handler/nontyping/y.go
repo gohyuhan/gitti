@@ -27,7 +27,7 @@ import (
 )
 
 func handleNonTypingyKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.ShowPopUp.Load() {
+	if m.PopUp != nil {
 		return m, nil
 	}
 	if m.CopyInProgress {

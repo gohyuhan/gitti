@@ -10,7 +10,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
-	"github.com/gohyuhan/gitti/tui/constant"
 	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
 	interactiverebasePopUp "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
 	tagPopUp "github.com/gohyuhan/gitti/tui/popup/tag"
@@ -27,9 +26,9 @@ import (
 //
 // ------------------------------------
 func handleTypingCtrleKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	switch m.PopUpType {
-	case constant.CommitPopUp:
-		popUp, ok := m.PopUpModel.(*commitPopUp.GitCommitPopUpModel)
+	switch m.PopUp.(type) {
+	case *commitPopUp.GitCommitPopUpModel:
+		popUp, ok := m.PopUp.(*commitPopUp.GitCommitPopUpModel)
 		if ok {
 			// once they start for commit process, reinit the input focus
 			FocusInput(popUp, &popUp.MessageTextInput)
@@ -47,8 +46,8 @@ func handleTypingCtrleKeyBindingInteraction(m *types.GittiModel) (*types.GittiMo
 				}
 			}
 		}
-	case constant.AmendCommitPopUp:
-		popUp, ok := m.PopUpModel.(*commitPopUp.GitAmendCommitPopUpModel)
+	case *commitPopUp.GitAmendCommitPopUpModel:
+		popUp, ok := m.PopUp.(*commitPopUp.GitAmendCommitPopUpModel)
 		if ok {
 			// once they start for amend commit process, reinit the input focus
 			FocusInput(popUp, &popUp.MessageTextInput)
@@ -64,20 +63,17 @@ func handleTypingCtrleKeyBindingInteraction(m *types.GittiModel) (*types.GittiMo
 				}
 			}
 		}
-	case constant.CreateTagPopUp:
-		popUp, ok := m.PopUpModel.(*tagPopUp.CreateTagPopUpModel)
+	case *tagPopUp.CreateTagPopUpModel:
+		popUp, ok := m.PopUp.(*tagPopUp.CreateTagPopUpModel)
 		if ok {
 			if utf8.RuneCountInString(popUp.TagNameInput.Value()) < 1 {
 				return m, nil
 			}
-			tagInput := utils.CurrentPopUp(m)
-			m.ShowPopUp.Store(true)
-			m.IsTyping.Store(false)
+			tagInput := m.PopUp
 			tagPopUp.InitCreateTagConfirmationPopUpModel(m, tagInput, popUp.TagNameInput.Value(), popUp.TagMessageTextAreaInput.Value(), popUp.CommitHash, popUp.CommitMessage)
-			m.PopUpType = constant.CreateTagConfirmationPopUp
 		}
-	case constant.InteractiveRebaseFixupSquashCommitPopUp:
-		popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseFixupSquashCommitPopUpModel)
+	case *interactiverebasePopUp.InteractiveRebaseFixupSquashCommitPopUpModel:
+		popUp, ok := m.PopUp.(*interactiverebasePopUp.InteractiveRebaseFixupSquashCommitPopUpModel)
 		if ok {
 			ogRetrievedCommitsList := popUp.OriginalRetrievedCommitList
 			sortedSelectedCommits := popUp.SortedSelectedCommits
@@ -96,8 +92,8 @@ func handleTypingCtrleKeyBindingInteraction(m *types.GittiModel) (*types.GittiMo
 				return m, services.InteractiveRebaseFixupSquashService(m, ogRetrievedCommitsList, sortedSelectedCommits, fixupSquashCommitMessage, fixupSquashCommitDescription)
 			}
 		}
-	case constant.InteractiveRebaseRewordCommitPopUp:
-		popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseRewordCommitPopUpModel)
+	case *interactiverebasePopUp.InteractiveRebaseRewordCommitPopUpModel:
+		popUp, ok := m.PopUp.(*interactiverebasePopUp.InteractiveRebaseRewordCommitPopUpModel)
 		if ok {
 			ogRetrievedCommitsList := popUp.OriginalRetrievedCommitList
 			selectedCommit := popUp.SelectedCommit

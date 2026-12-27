@@ -34,7 +34,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingdKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		switch m.CurrentSelectedComponent {
 		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
 			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
@@ -46,9 +46,6 @@ func handleNonTypingdKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 						return m, nil
 					} else {
 						branchPopUp.InitGitDeleteBranchConfirmPromptPopUpModel(m, branchItem.BranchName)
-						m.PopUpType = constant.GitDeleteBranchConfirmPromptPopUp
-						m.ShowPopUp.Store(true)
-						m.IsTyping.Store(false)
 						services.CountCommitsOnlyOnBranchService(m, branchItem.BranchName)
 					}
 				}
@@ -57,37 +54,25 @@ func handleNonTypingdKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 				if selectedTagItem != nil {
 					tagItem := selectedTagItem.(tag.GitTagItem)
 					tagPopUp.InitChooseDeleteTagOptionPopUpModel(m, tagItem.TagName)
-					m.PopUpType = constant.ChooseDeleteTagOptionPopUp
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
 				}
 			case constant.SHOW_REMOTE:
 				selectedRemoteItem := m.CurrentRepoRemoteInfoList.SelectedItem()
 				if selectedRemoteItem != nil {
 					remoteItem := selectedRemoteItem.(remote.GitRemoteItem)
 					remotePopUp.InitRemoveRemoteConfirmationPopUpModel(m, remoteItem.Name, remoteItem.Url, remoteItem.Fetch, remoteItem.Push)
-					m.PopUpType = constant.RemoveRemoteConfirmationPopUp
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
 				}
 			}
 		case constant.StashComponentPanel:
 			selectedStashId := m.CurrentRepoStashInfoList.SelectedItem()
 			if selectedStashId != nil {
 				stashPopUp.InitGitStashConfirmPromptPopUpModel(m, git.DROPSTASH, selectedStashId.(stash.GitStashItem).Id, selectedStashId.(stash.GitStashItem).Message)
-				m.PopUpType = constant.GitStashConfirmPromptPopUp
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(false)
 			}
 		case constant.CommitFilesComponentPanel:
 			selectedItem := m.CurrentRepoCommitFilesList.SelectedItem()
 			if selectedItem != nil {
 				fileItem, ok := selectedItem.(commitfiles.GitCommitFileItem)
 				if ok {
-					m.PopUpType = constant.GitDiscardConfirmPromptPopUp
 					discardPopUp.InitGitDiscardCommitFileConfirmPromptPopUpModel(m, fileItem.FilePathname, fileItem.FilePathname, fileItem.OldPathname, fileItem.CommitHash)
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
 				}
 			}
 			return m, nil
@@ -99,37 +84,28 @@ func handleNonTypingdKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 				if currentSelectedFile.HasConflict {
 					return m, nil
 				}
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(false)
 
 				// determine the pop up state
 				if (currentSelectedFile.IndexState == "A" && currentSelectedFile.WorkTree != " ") || (currentSelectedFile.IndexState == "C" && currentSelectedFile.WorkTree != " ") {
 					// indicating the files is a newly added tracked / copied file with unstage modification (modified or delete )
-					m.PopUpType = constant.GitDiscardTypeOptionPopUp
 					discardPopUp.InitGitDiscardTypeOptionPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, true, false)
 				} else if currentSelectedFile.IndexState == "R" && currentSelectedFile.WorkTree != " " {
 					// a staged rename with unstaged modification
-					m.PopUpType = constant.GitDiscardTypeOptionPopUp
 					discardPopUp.InitGitDiscardTypeOptionPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, false, true)
 				} else if currentSelectedFile.IndexState == "?" && currentSelectedFile.WorkTree == "?" {
 					// newly added untracked file
-					m.PopUpType = constant.GitDiscardConfirmPromptPopUp
 					discardPopUp.InitGitDiscardConfirmPromptPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, git.DISCARDUNTRACKED)
 				} else if currentSelectedFile.IndexState != "A" && currentSelectedFile.IndexState != "C" && currentSelectedFile.IndexState != "R" && currentSelectedFile.IndexState != "?" && currentSelectedFile.IndexState != " " && currentSelectedFile.WorkTree != " " {
 					// tracked file with both staged and unstaged modification (beside A, C and  )
-					m.PopUpType = constant.GitDiscardTypeOptionPopUp
 					discardPopUp.InitGitDiscardTypeOptionPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, false, false)
 				} else if (currentSelectedFile.IndexState == "A" && currentSelectedFile.WorkTree == " ") || (currentSelectedFile.IndexState == "C" && currentSelectedFile.WorkTree == " ") {
 					// newly added tracked / copied file
-					m.PopUpType = constant.GitDiscardConfirmPromptPopUp
 					discardPopUp.InitGitDiscardConfirmPromptPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, git.DISCARDNEWLYADDEDORCOPIED)
 				} else if currentSelectedFile.IndexState == "R" && currentSelectedFile.WorkTree == " " {
 					// a staged rename
-					m.PopUpType = constant.GitDiscardConfirmPromptPopUp
 					discardPopUp.InitGitDiscardConfirmPromptPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, git.DISCARDANDREVERTRENAME)
 				} else {
 					// tracked file with only unstaged modification
-					m.PopUpType = constant.GitDiscardConfirmPromptPopUp
 					discardPopUp.InitGitDiscardConfirmPromptPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, git.DISCARDWHOLE)
 				}
 			}
@@ -140,9 +116,6 @@ func handleNonTypingdKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 				if currentSelectedModifiedFile != nil {
 					// taking a line out of the index keeps it in the file, so only the other changes ask first
 					if detail := utils.DetailPanel(m, m.CurrentSelectedComponent); detail.StageType == constant.UNSTAGE && len(detail.Diff) > 0 {
-						m.ShowPopUp.Store(true)
-						m.IsTyping.Store(false)
-						m.PopUpType = constant.GitDiscardFileLineChangeConfirmPopUp
 						filesPopUp.InitGitDiscardFileLineChangeConfirmPopUpModel(m)
 					} else {
 						filePathName = currentSelectedModifiedFile.(files.GitModifiedFilesItem).NewFilePathname
@@ -152,9 +125,9 @@ func handleNonTypingdKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 			}
 		}
 	} else {
-		switch m.PopUpType {
-		case constant.GitEditCherryPickPopUp:
-			popUp, ok := m.PopUpModel.(*commitLogPopUp.GitEditCherryPickPopUpModel)
+		switch m.PopUp.(type) {
+		case *commitLogPopUp.GitEditCherryPickPopUpModel:
+			popUp, ok := m.PopUp.(*commitLogPopUp.GitEditCherryPickPopUpModel)
 			if ok {
 				selectedCherryPickedCommiyLogItem := popUp.CherryPickedCommitLog.SelectedItem()
 				if selectedCherryPickedCommiyLogItem != nil {
@@ -165,10 +138,7 @@ func handleNonTypingdKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 					}
 					if len(m.CherryPickedCommitInfo.CherryPickedCommitMap) < 1 {
 						utils.ReinitCherryPickedCommitInfo(m)
-						m.ShowPopUp.Store(false)
-						m.IsTyping.Store(false)
-						m.PopUpType = constant.NoPopUp
-						m.PopUpModel = nil
+						m.PopUp = nil
 					} else {
 						// reinit the list after a removal
 						commitLogPopUp.InitGitEditCherryPickPopUpModel(m, popUp.CherryPickedCommitLog.Index())

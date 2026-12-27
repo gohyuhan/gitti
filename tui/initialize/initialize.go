@@ -91,8 +91,6 @@ func InitGittiModel(tuiUpdateChannel chan interface{}, repoPath string, repoName
 		Details:                                                   [2]types.DetailPanel{{Viewport: vp}, {Viewport: vpTwo}},
 		CurrentLogComponentViewport:                               logVp,
 		ListNavigationIndexPosition:                               types.GittiComponentsCurrentListNavigationIndexPosition{LocalBranchComponent: 0, ModifiedFilesComponent: 0, StashComponent: 0, RefLogComponent: 0, TagComponent: 0, RemoteComponent: 0, WorktreeComponent: 0},
-		PopUpType:                                                 constant.NoPopUp,
-		PopUpModel:                                                struct{}{},
 		GitOperations:                                             gitOperations,
 		GlobalKeyBindingKeyMapLargestLen:                          0,
 		LocalBranchComponentKeyBindingKeyMapLargestLen:            0,
@@ -110,8 +108,6 @@ func InitGittiModel(tuiUpdateChannel chan interface{}, repoPath string, repoName
 		PanelFilterInput:                                          panelFilterInput,
 	}
 	gittiModel.IsRenderInit.Store(false)
-	gittiModel.ShowPopUp.Store(false)
-	gittiModel.IsTyping.Store(false)
 	gittiModel.IsDetailComponentPanelInfoFetchProcessing.Store(false)
 	gittiModel.ShowDetailPanelTwo.Store(false)
 	gittiModel.IsLineEditingState.Store(false)
@@ -178,8 +174,9 @@ func ReinitGittiModel(m *types.GittiModel, repoPath string, repoName string, git
 	m.Details = [2]types.DetailPanel{{Viewport: vp}, {Viewport: vpTwo}}
 	m.Arrangement = types.Arrangement{}
 	m.ListNavigationIndexPosition = types.GittiComponentsCurrentListNavigationIndexPosition{LocalBranchComponent: 0, ModifiedFilesComponent: 0, StashComponent: 0, RefLogComponent: 0, TagComponent: 0, RemoteComponent: 0, WorktreeComponent: 0}
-	m.PopUpType = constant.NoPopUp
-	m.PopUpModel = struct{}{}
+	m.PopUp = nil
+	m.CommitDraft = nil
+	m.AddRemoteDraft = nil
 	m.GitOperations = gitOperations
 	m.GlobalKeyBindingKeyMapLargestLen = 0
 	m.LocalBranchComponentKeyBindingKeyMapLargestLen = 0
@@ -199,8 +196,6 @@ func ReinitGittiModel(m *types.GittiModel, repoPath string, repoName string, git
 
 	m.IsRenderInit.Store(false)
 	m.IsPanelFiltering.Store(false)
-	m.ShowPopUp.Store(false)
-	m.IsTyping.Store(false)
 	m.IsDetailComponentPanelInfoFetchProcessing.Store(false)
 	m.ShowDetailPanelTwo.Store(false)
 	m.IsLineEditingState.Store(false)

@@ -2,9 +2,15 @@ package typing
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/gohyuhan/gitti/tui/constant"
 	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
+	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
+	interactiverebasePopUp "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
+	rebasePopUp "github.com/gohyuhan/gitti/tui/popup/rebase"
+	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
+	stashPopUp "github.com/gohyuhan/gitti/tui/popup/stash"
+	tagPopUp "github.com/gohyuhan/gitti/tui/popup/tag"
+	worktreePopUp "github.com/gohyuhan/gitti/tui/popup/worktree"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -17,52 +23,43 @@ import (
 //
 // ------------------------------------
 func handleTypingESCKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	switch m.PopUpType {
-	case constant.CommitPopUp:
+	switch m.PopUp.(type) {
+	case *commitPopUp.GitCommitPopUpModel:
 		services.GitCommitCancelService(m)
-	case constant.AmendCommitPopUp:
+	case *commitPopUp.GitAmendCommitPopUpModel:
 		services.GitAmendCommitCancelService(m)
-	case constant.AddRemotePromptPopUp:
+	case *remotePopUp.AddRemotePromptPopUpModel:
 		services.GitAddRemoteCancelService(m)
-	case constant.BlamePopUp:
-		popUp, ok := m.PopUpModel.(*blamePopUp.BlamePopUpModel)
+	case *blamePopUp.BlamePopUpModel:
+		popUp, ok := m.PopUp.(*blamePopUp.BlamePopUpModel)
 		if ok {
 			if popUp.ShowingBlameInfo {
 				popUp.ResetSelectedBlameFile()
 			} else {
-				m.ShowPopUp.Store(false)
-				m.IsTyping.Store(false)
-				m.PopUpType = constant.NoPopUp
-				m.PopUpModel = nil
+				m.PopUp = nil
 			}
 		}
-	case constant.ChooseRemoteBranchOptionPopUp:
-		popUp, ok := m.PopUpModel.(*branchPopUp.ChooseRemoteBranchOptionPopUpModel)
+	case *branchPopUp.ChooseRemoteBranchOptionPopUpModel:
+		popUp, ok := m.PopUp.(*branchPopUp.ChooseRemoteBranchOptionPopUpModel)
 		if ok {
 			if popUp.FilteringInput.Value() != "" {
 				popUp.FilteringInput.SetValue("")
 				popUp.RemoteBranchOptionList.SetFilterText("")
 			} else {
-				m.ShowPopUp.Store(false)
-				m.IsTyping.Store(false)
-				m.PopUpType = constant.NoPopUp
-				m.PopUpModel = nil
+				m.PopUp = nil
 			}
 		}
-	case constant.CreateNewBranchPopUp,
-		constant.GitStashMessagePopUp,
-		constant.CreateBranchBasedOnRemotePopUp,
-		constant.CreateTagPopUp,
-		constant.EditRemotePromptPopUp,
-		constant.GitRebaseBranchInputPopUp,
-		constant.InteractiveRebaseFixupSquashCommitPopUp,
-		constant.InteractiveRebaseRewordCommitPopUp,
-		constant.WorktreeAddNewWorktreePopUp,
-		constant.WorktreeLockReasonInputPopUp:
-		m.ShowPopUp.Store(false)
-		m.IsTyping.Store(false)
-		m.PopUpType = constant.NoPopUp
-		m.PopUpModel = nil
+	case *branchPopUp.CreateNewBranchPopUpModel,
+		*stashPopUp.GitStashMessagePopUpModel,
+		*branchPopUp.CreateBranchBasedOnRemotePopUpModel,
+		*tagPopUp.CreateTagPopUpModel,
+		*remotePopUp.EditRemotePromptPopUpModel,
+		*rebasePopUp.GitRebaseBranchInputPopUpModel,
+		*interactiverebasePopUp.InteractiveRebaseFixupSquashCommitPopUpModel,
+		*interactiverebasePopUp.InteractiveRebaseRewordCommitPopUpModel,
+		*worktreePopUp.WorktreeAddNewWorktreePopUpModel,
+		*worktreePopUp.WorktreeLockReasonInputPopUpModel:
+		m.PopUp = nil
 	}
 	return m, nil
 }

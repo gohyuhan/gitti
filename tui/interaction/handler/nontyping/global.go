@@ -2,7 +2,6 @@ package nontyping
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/gohyuhan/gitti/tui/constant"
 	keybindingPopUp "github.com/gohyuhan/gitti/tui/popup/keybinding"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -15,9 +14,6 @@ import (
 //
 // ------------------------------------
 func handleNonTypingGlobalKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	m.ShowPopUp.Store(true)
-	m.IsTyping.Store(false)
-	m.PopUpType = constant.KeybindingAndFeatureInstructionsPopUp
 	keybindingPopUp.InitKeybindingAndFeatureInstructionsPopUpModel(m)
 	return m, nil
 }

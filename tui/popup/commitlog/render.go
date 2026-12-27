@@ -18,20 +18,16 @@ import (
 //	of action options (pick, edit-and-pick, apply) for the user to choose.
 //
 // ------------------------------------
-func RenderGitCherryPickOptionSelectionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitCherryPickOptionSelectionPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CherryPickOpsSelectionTitle)
-		option.Fit(&popUp.CherryPickedOpsOption, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.CherryPickedOpsOption),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *GitCherryPickOptionSelectionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CherryPickOpsSelectionTitle)
+	option.Fit(&popUp.CherryPickedOpsOption, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.CherryPickedOpsOption),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -41,23 +37,19 @@ func RenderGitCherryPickOptionSelectionPopUp(m *types.GittiModel) string {
 //	rendered with a checked box by the delegate.
 //
 // ------------------------------------
-func RenderGitCherryPickPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitCherryPickPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		// we are dividing by 2 because the list is a single string that have 1 \n that break into 2 line
-		popUpHeight := max(constant.PopUpGitCherryPickPopUpHeight, int(float64(m.Height)*0.8))
-		title := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.CherryPickTitle, style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.CurrentBranchName)))
-		popUp.CurrentBranchCherryPickCommitLog.SetWidth(popUpWidth - 4)
-		popUp.CurrentBranchCherryPickCommitLog.SetHeight(popUpHeight - 2)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.CurrentBranchCherryPickCommitLog),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Height(popUpHeight).Render(content)
-	}
-	return ""
+func (popUp *GitCherryPickPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	// we are dividing by 2 because the list is a single string that have 1 \n that break into 2 line
+	popUpHeight := max(constant.PopUpGitCherryPickPopUpHeight, int(float64(m.Height)*0.8))
+	title := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.CherryPickTitle, style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.CurrentBranchName)))
+	popUp.CurrentBranchCherryPickCommitLog.SetWidth(popUpWidth - 4)
+	popUp.CurrentBranchCherryPickCommitLog.SetHeight(popUpHeight - 2)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.CurrentBranchCherryPickCommitLog),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Height(popUpHeight).Render(content)
 }
 
 // ------------------------------------
@@ -67,23 +59,19 @@ func RenderGitCherryPickPopUp(m *types.GittiModel) string {
 //	reorder commits here before applying the cherry-pick.
 //
 // ------------------------------------
-func RenderGitEditCherryPickPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitEditCherryPickPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		// we are dividing by 3 because the list is a single string that have 2 \n that break into 3 line
-		popUpHeight := max(constant.PopUpGitEditCherryPickPopUpHeight, int(float64(m.Height)*0.8))
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.EditCherryPickTitle)
-		popUp.CherryPickedCommitLog.SetWidth(popUpWidth - 4)
-		popUp.CherryPickedCommitLog.SetHeight(popUpHeight - 2)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.CherryPickedCommitLog),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Height(popUpHeight).Render(content)
-	}
-	return ""
+func (popUp *GitEditCherryPickPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	// we are dividing by 3 because the list is a single string that have 2 \n that break into 3 line
+	popUpHeight := max(constant.PopUpGitEditCherryPickPopUpHeight, int(float64(m.Height)*0.8))
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.EditCherryPickTitle)
+	popUp.CherryPickedCommitLog.SetWidth(popUpWidth - 4)
+	popUp.CherryPickedCommitLog.SetHeight(popUpHeight - 2)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.CherryPickedCommitLog),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Height(popUpHeight).Render(content)
 }
 
 // ------------------------------------
@@ -92,7 +80,7 @@ func RenderGitEditCherryPickPopUp(m *types.GittiModel) string {
 //	confirmation message with the current checkout branch name highlighted.
 //
 // ------------------------------------
-func RenderGitCherryPickApplyConfirmPopUp(m *types.GittiModel) string {
+func (popUp *GitCherryPickApplyConfirmPopUpModel) Render(m *types.GittiModel) string {
 	popUpWidth := utils.PopUpWidth(m)
 	confirmMessage := fmt.Sprintf(i18n.LANGUAGEMAPPING.CherryPickApplyConfirmTitle, style.NewStyle.Foreground(style.ColorYellowWarm).Render(m.CheckOutBranch))
 	title := style.TitleStyle.Render(confirmMessage)
@@ -110,20 +98,16 @@ func RenderGitCherryPickApplyConfirmPopUp(m *types.GittiModel) string {
 //	parents and the user must pick which one to revert to.
 //
 // ------------------------------------
-func RenderGitRevertParentOptionSelectionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitRevertParentOptionSelectionPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitRevertParentOptionSelectionTitle)
-		option.Fit(&popUp.GitRevertParentOption, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.GitRevertParentOption),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *GitRevertParentOptionSelectionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitRevertParentOptionSelectionTitle)
+	option.Fit(&popUp.GitRevertParentOption, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.GitRevertParentOption),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -132,11 +116,31 @@ func RenderGitRevertParentOptionSelectionPopUp(m *types.GittiModel) string {
 //	the target commit hash highlighted, asking the user to confirm the revert.
 //
 // ------------------------------------
-func RenderGitRevertConfirmationPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitRevertConfirmationPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.GitRevertConfirmationTitle, style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.CommitHash)))
-	}
-	return ""
+func (popUp *GitRevertConfirmationPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.GitRevertConfirmationTitle, style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.CommitHash)))
+}
+
+func (popUp *GitCherryPickOptionSelectionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickOptionSelectionPopUp
+}
+
+func (popUp *GitCherryPickPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickPopUp
+}
+
+func (popUp *GitEditCherryPickPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitEditCherryPickPopUp
+}
+
+func (popUp *GitCherryPickApplyConfirmPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickApplyConfirmPopUp
+}
+
+func (popUp *GitRevertParentOptionSelectionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitRevertParentOptionSelectionPopUp
+}
+
+func (popUp *GitRevertConfirmationPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitRevertConfirmationPopUp
 }

@@ -41,7 +41,6 @@ type GitAmendCommitResultEventDataStructure struct {
 }
 
 type InteractiveRebaseFetchCommitInfoListEventDataStructure struct {
-	PopUpModel  string
 	CommitInfos []git.CommitInfo
 	ListItems   []list.Item
 }

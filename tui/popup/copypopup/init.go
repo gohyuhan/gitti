@@ -25,9 +25,6 @@ func Init(m *types.GittiModel, options []Option) uint64 {
 	m.CopyPopupSequence++
 	popUp := &Model{ID: m.CopyPopupSequence, Options: optionsList}
 	popUp.Options.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.Options)
-	m.PopUpModel = popUp
-	m.PopUpType = constant.ChooseCopyValuePopUp
-	m.ShowPopUp.Store(true)
-	m.IsTyping.Store(false)
+	m.PopUp = popUp
 	return m.CopyPopupSequence
 }

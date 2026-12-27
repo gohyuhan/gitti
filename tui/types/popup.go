@@ -6,6 +6,27 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
+// PopUp is a window over the panels. Render draws it, Hints returns the keys for the hint line.
+type PopUp interface {
+	Render(m *GittiModel) string
+	Hints() []string
+}
+
+// ------------------------------------
+//
+//	Report whether the user types into the open popup, so keys are text and not commands
+//
+// ------------------------------------
+func (m *GittiModel) IsTyping() bool {
+	_, ok := m.PopUp.(InputPopUp)
+	return ok
+}
+
+// PickPopUp is a popup with a list to pick several items from
+type PickPopUp interface {
+	PicksSeveral()
+}
+
 // ListPopUp is a popup with a list to select from. FocusedList returns nil while another part of
 // the popup has the focus.
 type ListPopUp interface {

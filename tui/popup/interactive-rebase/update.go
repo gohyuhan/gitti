@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -23,7 +22,7 @@ import (
 //
 // ------------------------------------
 func UpdateInteractiveRebaseFixupSquashViewport(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseFixupSquashSelectionPopUpModel)
+	popUp, ok := m.PopUp.(*InteractiveRebaseFixupSquashSelectionPopUpModel)
 	if ok {
 		var content strings.Builder
 
@@ -76,16 +75,13 @@ func UpdateInteractiveRebaseFixupSquashViewport(m *types.GittiModel) {
 //
 // ------------------------------------
 func UpdateInteractiveRebaseFixupSquashFetchedCommitInfoList(m *types.GittiModel, updateData types.InteractiveRebaseFetchCommitInfoListEventDataStructure) {
-	switch updateData.PopUpModel {
-	case constant.InteractiveRebaseFixupSquashSelectionPopUp:
-		popUp, ok := m.PopUpModel.(*InteractiveRebaseFixupSquashSelectionPopUpModel)
-		if ok {
-			popUp.OriginalRetrievedCommitList = updateData.CommitInfos
-			popUp.CommitList.SetItems(updateData.ListItems)
-			// the counter set at init points at the list before it was copied into the popup model,
-			// rebind it to the stored list so it shows x/N right away instead of 0/0
-			popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList)
-		}
+	popUp, ok := m.PopUp.(*InteractiveRebaseFixupSquashSelectionPopUpModel)
+	if ok {
+		popUp.OriginalRetrievedCommitList = updateData.CommitInfos
+		popUp.CommitList.SetItems(updateData.ListItems)
+		// the counter set at init points at the list before it was copied into the popup model,
+		// rebind it to the stored list so it shows x/N right away instead of 0/0
+		popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList)
 	}
 }
 
@@ -103,16 +99,13 @@ func UpdateInteractiveRebaseFixupSquashFetchedCommitInfoList(m *types.GittiModel
 //
 // ------------------------------------
 func UpdateInteractiveRebaseRewordFetchedCommitInfoList(m *types.GittiModel, updateData types.InteractiveRebaseFetchCommitInfoListEventDataStructure) {
-	switch updateData.PopUpModel {
-	case constant.InteractiveRebaseRewordSelectionPopUp:
-		popUp, ok := m.PopUpModel.(*InteractiveRebaseRewordSelectionPopUpModel)
-		if ok {
-			popUp.OriginalRetrievedCommitList = updateData.CommitInfos
-			popUp.CommitList.SetItems(updateData.ListItems)
-			// the counter set at init points at the list before it was copied into the popup model,
-			// rebind it to the stored list so it shows x/N right away instead of 0/0
-			popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList)
-		}
+	popUp, ok := m.PopUp.(*InteractiveRebaseRewordSelectionPopUpModel)
+	if ok {
+		popUp.OriginalRetrievedCommitList = updateData.CommitInfos
+		popUp.CommitList.SetItems(updateData.ListItems)
+		// the counter set at init points at the list before it was copied into the popup model,
+		// rebind it to the stored list so it shows x/N right away instead of 0/0
+		popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList)
 	}
 }
 
@@ -128,15 +121,12 @@ func UpdateInteractiveRebaseRewordFetchedCommitInfoList(m *types.GittiModel, upd
 //
 // ------------------------------------
 func UpdateInteractiveRebaseDropFetchedCommitInfoList(m *types.GittiModel, updateData types.InteractiveRebaseFetchCommitInfoListEventDataStructure) {
-	switch updateData.PopUpModel {
-	case constant.InteractiveRebaseDropSelectionPopUp:
-		popUp, ok := m.PopUpModel.(*InteractiveRebaseDropSelectionPopUpModel)
-		if ok {
-			popUp.OriginalRetrievedCommitList = updateData.CommitInfos
-			popUp.CommitList.SetItems(updateData.ListItems)
-			// the counter set at init points at the list before it was copied into the popup model,
-			// rebind it to the stored list so it shows x/N right away instead of 0/0
-			popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList)
-		}
+	popUp, ok := m.PopUp.(*InteractiveRebaseDropSelectionPopUpModel)
+	if ok {
+		popUp.OriginalRetrievedCommitList = updateData.CommitInfos
+		popUp.CommitList.SetItems(updateData.ListItems)
+		// the counter set at init points at the list before it was copied into the popup model,
+		// rebind it to the stored list so it shows x/N right away instead of 0/0
+		popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList)
 	}
 }

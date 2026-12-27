@@ -8,7 +8,6 @@ import (
 	"charm.land/bubbles/v2/textinput"
 
 	"github.com/gohyuhan/gitti/api/git"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup/blame"
 	"github.com/gohyuhan/gitti/tui/popup/branch"
 	"github.com/gohyuhan/gitti/tui/popup/commit"
@@ -32,9 +31,8 @@ import (
 )
 
 type popUpCase struct {
-	name     string
-	isTyping bool
-	open     func(m *types.GittiModel)
+	name string
+	open func(m *types.GittiModel)
 }
 
 const longName = "a-long-name-that-does-not-fit-into-a-narrow-window-語"
@@ -47,94 +45,91 @@ func everyPopUp(app *testApp) []popUpCase {
 	remotes := []git.GitRemoteInfo{{Name: "origin", Url: "https://example.com/" + longName}, {Name: "fork", Url: "../fork"}}
 	commits := []git.CommitInfo{{Hash: hash, Message: longName, Author: "Test"}, {Hash: hash, Message: "two", Author: "Test"}}
 	return []popUpCase{
-		{constant.KeybindingAndFeatureInstructionsPopUp, false, keybinding.InitKeybindingAndFeatureInstructionsPopUpModel},
-		{constant.CommitPopUp, true, commit.InitGitCommitPopUpModel},
-		{constant.AmendCommitPopUp, true, func(m *types.GittiModel) {
-			m.ShowPopUp.Store(false)
+		{"KeybindingAndFeatureInstructionsPopUp", keybinding.InitKeybindingAndFeatureInstructionsPopUpModel},
+		{"CommitPopUp", commit.InitGitCommitPopUpModel},
+		{"AmendCommitPopUp", func(m *types.GittiModel) {
+			m.PopUp = nil
 			commit.ShowAmendCommit(m, m.GitOperations.GitCommit.GetLatestCommitMsgAndDesc())
 		}},
-		{constant.AddRemotePromptPopUp, true, func(m *types.GittiModel) { remote.InitAddRemotePromptPopUpModel(m, true) }},
-		{constant.EditRemotePromptPopUp, true, func(m *types.GittiModel) { remote.InitEditRemotePromptPopUpModel(m, "origin", longName) }},
-		{constant.ChooseRemotePopUp, false, func(m *types.GittiModel) { remote.InitChooseRemotePopUpModel(m, remotes, git.PUSH) }},
-		{constant.RemoveRemoteConfirmationPopUp, false, func(m *types.GittiModel) {
+		{"AddRemotePromptPopUp", func(m *types.GittiModel) { remote.InitAddRemotePromptPopUpModel(m, true) }},
+		{"EditRemotePromptPopUp", func(m *types.GittiModel) { remote.InitEditRemotePromptPopUpModel(m, "origin", longName) }},
+		{"ChooseRemotePopUp", func(m *types.GittiModel) { remote.InitChooseRemotePopUpModel(m, remotes, git.PUSH) }},
+		{"RemoveRemoteConfirmationPopUp", func(m *types.GittiModel) {
 			remote.InitRemoveRemoteConfirmationPopUpModel(m, longName, longName, true, true)
 		}},
-		{constant.RemoteAsTrackingUpstreamConfirmationPopUp, false, func(m *types.GittiModel) {
+		{"RemoteAsTrackingUpstreamConfirmationPopUp", func(m *types.GittiModel) {
 			remote.InitRemoteAsTrackingUpstreamConfirmationPopUpModel(m, longName, longName)
 		}},
-		{constant.ChoosePushTypePopUp, false, func(m *types.GittiModel) {
+		{"ChoosePushTypePopUp", func(m *types.GittiModel) {
 			push.InitChoosePushTypePopUpModel(m, []git.PushTarget{{Remote: "origin", Branch: longName}})
 		}},
-		{constant.ChooseGitPullTypePopUp, false, pull.InitChooseGitPullTypePopUpModel},
-		{constant.ChooseNewBranchTypePopUp, false, branch.InitChooseNewBranchTypePopUpModel},
-		{constant.CreateNewBranchPopUp, true, func(m *types.GittiModel) { branch.InitRenameBranchPopUpModel(m, longName) }},
-		{constant.ChooseSwitchBranchTypePopUp, false, func(m *types.GittiModel) { branch.InitChooseSwitchBranchTypePopUpModel(m, longName, false) }},
-		{constant.GitDeleteBranchConfirmPromptPopUp, false, func(m *types.GittiModel) { branch.InitGitDeleteBranchConfirmPromptPopUpModel(m, "main") }},
-		{constant.CreateBranchBasedOnRemotePopUp, true, func(m *types.GittiModel) { branch.InitCreateBranchBasedOnRemotePopUpModel(m, longName) }},
-		{constant.ChooseRemoteBranchOptionPopUp, true, branch.InitChooseRemoteBranchOptionPopUpModel},
-		{constant.ChooseBranchOptionForMergePopUp, false, branch.InitChooseBranchOptionForMergePopUpModel},
-		{constant.GitStashMessagePopUp, true, func(m *types.GittiModel) { stash.InitGitStashMessagePopUpModel(m, longName, git.STASHALL) }},
-		{constant.GitStashConfirmPromptPopUp, false, func(m *types.GittiModel) {
+		{"ChooseGitPullTypePopUp", pull.InitChooseGitPullTypePopUpModel},
+		{"ChooseNewBranchTypePopUp", branch.InitChooseNewBranchTypePopUpModel},
+		{"CreateNewBranchPopUp", func(m *types.GittiModel) { branch.InitRenameBranchPopUpModel(m, longName) }},
+		{"ChooseSwitchBranchTypePopUp", func(m *types.GittiModel) { branch.InitChooseSwitchBranchTypePopUpModel(m, longName, false) }},
+		{"GitDeleteBranchConfirmPromptPopUp", func(m *types.GittiModel) { branch.InitGitDeleteBranchConfirmPromptPopUpModel(m, "main") }},
+		{"CreateBranchBasedOnRemotePopUp", func(m *types.GittiModel) { branch.InitCreateBranchBasedOnRemotePopUpModel(m, longName) }},
+		{"ChooseRemoteBranchOptionPopUp", branch.InitChooseRemoteBranchOptionPopUpModel},
+		{"ChooseBranchOptionForMergePopUp", branch.InitChooseBranchOptionForMergePopUpModel},
+		{"GitStashMessagePopUp", func(m *types.GittiModel) { stash.InitGitStashMessagePopUpModel(m, longName, git.STASHALL) }},
+		{"GitStashConfirmPromptPopUp", func(m *types.GittiModel) {
 			stash.InitGitStashConfirmPromptPopUpModel(m, git.DROPSTASH, "stash@{0}", longName)
 		}},
-		{constant.GitDiscardTypeOptionPopUp, false, func(m *types.GittiModel) {
+		{"GitDiscardTypeOptionPopUp", func(m *types.GittiModel) {
 			discard.InitGitDiscardTypeOptionPopUpModel(m, longName, longName, false, false)
 		}},
-		{constant.GitDiscardConfirmPromptPopUp, false, func(m *types.GittiModel) {
+		{"GitDiscardConfirmPromptPopUp", func(m *types.GittiModel) {
 			discard.InitGitDiscardConfirmPromptPopUpModel(m, longName, longName, git.DISCARDWHOLE)
 		}},
-		{constant.GitResolveConflictOptionPopUp, false, func(m *types.GittiModel) { resolve.InitGitResolveConflictOptionPopUpModel(m, longName, longName) }},
-		{constant.GitResetLatestCommitTypeOptionPopUp, false, commit.InitGitResetLatestCommitTypeOptionPopUpModel},
-		{constant.GitResetToSelectedCommitTypeOptionPopUp, false, func(m *types.GittiModel) {
+		{"GitResolveConflictOptionPopUp", func(m *types.GittiModel) { resolve.InitGitResolveConflictOptionPopUpModel(m, longName, longName) }},
+		{"GitResetLatestCommitTypeOptionPopUp", commit.InitGitResetLatestCommitTypeOptionPopUpModel},
+		{"GitResetToSelectedCommitTypeOptionPopUp", func(m *types.GittiModel) {
 			commit.InitGitResetToSelectedCommitTypeOptionPopUpModel(m, hash, longName, "Test")
 		}},
-		{constant.GitCherryPickOptionSelectionPopUp, false, commitlog.InitGitCherryPickOptionSelectionPopUpModel},
-		{constant.GitCherryPickPopUp, false, func(m *types.GittiModel) { commitlog.InitGitCherryPickPopUpModel(m, "main") }},
-		{constant.GitEditCherryPickPopUp, false, func(m *types.GittiModel) { commitlog.InitGitEditCherryPickPopUpModel(m, 0) }},
-		{constant.GitRevertConfirmationPopUp, false, func(m *types.GittiModel) { commitlog.InitGitRevertConfirmationPopUpModel(m, hash, 1) }},
-		{constant.GitCherryPickFromRefLogApplyConfirmationPopUp, false, func(m *types.GittiModel) {
+		{"GitCherryPickOptionSelectionPopUp", commitlog.InitGitCherryPickOptionSelectionPopUpModel},
+		{"GitCherryPickPopUp", func(m *types.GittiModel) { commitlog.InitGitCherryPickPopUpModel(m, "main") }},
+		{"GitEditCherryPickPopUp", func(m *types.GittiModel) { commitlog.InitGitEditCherryPickPopUpModel(m, 0) }},
+		{"GitRevertConfirmationPopUp", func(m *types.GittiModel) { commitlog.InitGitRevertConfirmationPopUpModel(m, hash, 1) }},
+		{"GitCherryPickFromRefLogApplyConfirmationPopUp", func(m *types.GittiModel) {
 			reflog.InitGitCherryPickFromRefLogApplyConfirmationPopUpModel(m, hash, "HEAD@{1}", "commit", longName)
 		}},
-		{constant.GitRebaseBranchInputPopUp, true, func(m *types.GittiModel) { rebase.InitGitRebaseBranchInputPopUpModel(m, longName) }},
-		{constant.CreateTagPopUp, true, func(m *types.GittiModel) { tag.InitCreateTagPopUpModel(m, hash, longName) }},
-		{constant.ChooseDeleteTagOptionPopUp, false, func(m *types.GittiModel) { tag.InitChooseDeleteTagOptionPopUpModel(m, longName) }},
-		{constant.ChooseRemoteForDeleteRemoteTagPopUp, false, func(m *types.GittiModel) {
+		{"GitRebaseBranchInputPopUp", func(m *types.GittiModel) { rebase.InitGitRebaseBranchInputPopUpModel(m, longName) }},
+		{"CreateTagPopUp", func(m *types.GittiModel) { tag.InitCreateTagPopUpModel(m, hash, longName) }},
+		{"ChooseDeleteTagOptionPopUp", func(m *types.GittiModel) { tag.InitChooseDeleteTagOptionPopUpModel(m, longName) }},
+		{"ChooseRemoteForDeleteRemoteTagPopUp", func(m *types.GittiModel) {
 			tag.InitChooseRemoteForDeleteRemoteTagPopUpModel(m, remotes, longName, git.TAGDELETELOCAL)
 		}},
-		{constant.ChoosePushTagOptionPopUp, false, func(m *types.GittiModel) { tag.InitChoosePushTagOptionPopUpModel(m, "origin", longName) }},
-		{constant.ChooseFetchTagOptionPopUp, false, func(m *types.GittiModel) { tag.InitChooseFetchTagOptionPopUpModel(m, "origin") }},
-		{constant.ChooseTagActionPopUp, false, func(m *types.GittiModel) { tag.InitChooseTagActionPopUpModel(m, longName) }},
-		{constant.BlamePopUp, true, blame.InitBlamePopUpModel},
-		{constant.InteractiveRebaseOptionPopUp, false, interactiverebase.InitInteractiveRebaseOptionPopUpModel},
-		{constant.InteractiveRebaseFixupSquashSelectionPopUp, false, interactiverebase.InitInteractiveRebaseFixupSquashSelectionPopUpModel},
-		{constant.InteractiveRebaseFixupSquashCommitPopUp, true, func(m *types.GittiModel) {
+		{"ChoosePushTagOptionPopUp", func(m *types.GittiModel) { tag.InitChoosePushTagOptionPopUpModel(m, "origin", longName) }},
+		{"ChooseFetchTagOptionPopUp", func(m *types.GittiModel) { tag.InitChooseFetchTagOptionPopUpModel(m, "origin") }},
+		{"ChooseTagActionPopUp", func(m *types.GittiModel) { tag.InitChooseTagActionPopUpModel(m, longName) }},
+		{"BlamePopUp", blame.InitBlamePopUpModel},
+		{"InteractiveRebaseOptionPopUp", interactiverebase.InitInteractiveRebaseOptionPopUpModel},
+		{"InteractiveRebaseFixupSquashSelectionPopUp", interactiverebase.InitInteractiveRebaseFixupSquashSelectionPopUpModel},
+		{"InteractiveRebaseFixupSquashCommitPopUp", func(m *types.GittiModel) {
 			interactiverebase.InitInteractiveRebaseFixupSquashCommitPopUp(m, commits, commits)
 		}},
-		{constant.InteractiveRebaseRewordSelectionPopUp, false, interactiverebase.InitInteractiveRebaseRewordSelectionPopUpModel},
-		{constant.InteractiveRebaseRewordCommitPopUp, true, func(m *types.GittiModel) {
+		{"InteractiveRebaseRewordSelectionPopUp", interactiverebase.InitInteractiveRebaseRewordSelectionPopUpModel},
+		{"InteractiveRebaseRewordCommitPopUp", func(m *types.GittiModel) {
 			interactiverebase.InitInteractiveRebaseRewordCommitPopUp(m, commits, commits[0])
 		}},
-		{constant.InteractiveRebaseDropSelectionPopUp, false, interactiverebase.InitInteractiveRebaseDropSelectionPopUpModel},
-		{constant.WorktreeAddNewWorktreePopUp, true, worktree.InitWorktreeAddNewWorktreePopUpModel},
-		{constant.WorktreeLockReasonInputPopUp, true, func(m *types.GittiModel) { worktree.InitWorktreeLockReasonInputPopUpModel(m, "/tmp/"+longName) }},
-		{constant.WorktreeRemoveWorktreeConfirmationPopUp, false, func(m *types.GittiModel) {
+		{"InteractiveRebaseDropSelectionPopUp", interactiverebase.InitInteractiveRebaseDropSelectionPopUpModel},
+		{"WorktreeAddNewWorktreePopUp", worktree.InitWorktreeAddNewWorktreePopUpModel},
+		{"WorktreeLockReasonInputPopUp", func(m *types.GittiModel) { worktree.InitWorktreeLockReasonInputPopUpModel(m, "/tmp/"+longName) }},
+		{"WorktreeRemoveWorktreeConfirmationPopUp", func(m *types.GittiModel) {
 			worktree.InitWorktreeRemoveWorktreeConfirmationPopUpModel(m, "/tmp/"+longName)
 		}},
-		{constant.GitCheckoutCommitFileConfirmPromptPopUp, false, func(m *types.GittiModel) {
+		{"GitCheckoutCommitFileConfirmPromptPopUp", func(m *types.GittiModel) {
 			commitfiles.InitGitCheckoutCommitFileConfirmPromptPopUpModel(m, longName, longName, hash)
 		}},
-		{constant.ConfirmPopUp, false, func(m *types.GittiModel) {
+		{"ConfirmPopUp", func(m *types.GittiModel) {
 			confirm.Open(m, longText, strings.Split(longText, "\n"), nil)
 		}},
-		{constant.OutputPopUp, false, func(m *types.GittiModel) { output.OpenFailed(m, longName, strings.Split(longText, "\n")) }},
+		{"OutputPopUp", func(m *types.GittiModel) { output.OpenFailed(m, longName, strings.Split(longText, "\n")) }},
 	}
 }
 
 func (app *testApp) open(popUp popUpCase) {
 	app.t.Helper()
-	app.model.PopUpType = popUp.name
-	app.model.IsTyping.Store(popUp.isTyping)
-	app.model.ShowPopUp.Store(true)
 	popUp.open(app.model)
 	app.settle()
 }
@@ -166,8 +161,7 @@ func TestEveryPopUpFitsEveryWindowSize(t *testing.T) {
 				t.Fatalf("%s: the input is not visible\n%s", name, app.screen())
 			}
 		}
-		app.model.ShowPopUp.Store(false)
-		app.model.IsTyping.Store(false)
+		app.model.PopUp = nil
 	}
 }
 
@@ -175,7 +169,7 @@ func TestEveryPopUpFitsEveryWindowSize(t *testing.T) {
 func TestALongConfirmationScrolls(t *testing.T) {
 	app := newTestApp(t, manyCommits)
 	app.resize(60, 14)
-	app.open(popUpCase{name: constant.ConfirmPopUp, open: func(m *types.GittiModel) {
+	app.open(popUpCase{name: "ConfirmPopUp", open: func(m *types.GittiModel) {
 		confirm.Open(m, "the question", strings.Split(strings.Repeat("detail\n", 9)+"the last detail", "\n"), nil)
 	}})
 	app.resize(60, 9)

@@ -269,3 +269,5 @@ func (p *ChooseBranchOptionForMergePopUpModel) FocusPart(part types.PopUpPartVie
 	p.BranchOptionSectionSelected.Store(part == &p.BranchOptionList)
 	p.SelectedBranchSectionSelected.Store(part == &p.SelectedBranchList)
 }
+
+func (popUp *ChooseBranchOptionForMergePopUpModel) PicksSeveral() {}

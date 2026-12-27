@@ -12,7 +12,7 @@ import (
 //
 // ------------------------------------
 func moveFocus(m *types.GittiModel, step int) {
-	popUp, ok := m.PopUpModel.(types.InputPopUp)
+	popUp, ok := m.PopUp.(types.InputPopUp)
 	if !ok {
 		return
 	}

@@ -52,7 +52,7 @@ func TestReusedPartsLookLikeANewDrawing(t *testing.T) {
 
 	walk("1 2 3 4 5 down up down up [ ] enter esc esc ? pgdown pgup end home left right c B y + - tab", 50)
 
-	for app.model.ShowPopUp.Load() || app.model.CurrentSelectedComponent != constant.ModifiedFilesComponentPanel {
+	for app.model.PopUp != nil || app.model.CurrentSelectedComponent != constant.ModifiedFilesComponentPanel {
 		app.press("esc")
 		app.press("2")
 	}

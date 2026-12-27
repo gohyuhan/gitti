@@ -15,7 +15,7 @@ import (
 //
 // ------------------------------------
 func handleNonTyping3KeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		if m.CurrentSelectedComponent != constant.CommitLogOrRefLogComponentPanel {
 			m.CurrentSelectedComponent = constant.CommitLogOrRefLogComponentPanel
 			m.CurrentSelectedComponentIndex = 3

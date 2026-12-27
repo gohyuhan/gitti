@@ -4,12 +4,13 @@ import (
 	"math"
 	"strings"
 
+	keybindingPopUp "github.com/gohyuhan/gitti/tui/popup/keybinding"
+
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/gohyuhan/gitti/settings"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -129,7 +130,7 @@ func Scroll(vp *viewport.Model, move Move) {
 //
 // ------------------------------------
 func MovePopUp(m *types.GittiModel, move Move) {
-	if popUp, ok := m.PopUpModel.(types.ListPopUp); ok {
+	if popUp, ok := m.PopUp.(types.ListPopUp); ok {
 		if l := popUp.FocusedList(); l != nil {
 			MoveSelection(l, move)
 			l.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, l)
@@ -157,7 +158,7 @@ func ScrollPopUpSideways(m *types.GittiModel, columns int) {
 		return
 	}
 	// every language but English is written in characters that are two columns wide
-	if m.PopUpType == constant.KeybindingAndFeatureInstructionsPopUp && !strings.EqualFold(settings.GITTICONFIGSETTINGS.LanguageCode, "EN") {
+	if _, isHelp := m.PopUp.(*keybindingPopUp.KeybindingAndFeatureInstructionsPopUpModel); isHelp && !strings.EqualFold(settings.GITTICONFIGSETTINGS.LanguageCode, "EN") {
 		columns *= 2
 	}
 	ScrollSideways(vp, columns)
@@ -177,7 +178,7 @@ func ScrollSideways(vp *viewport.Model, columns int) {
 }
 
 func popUpViewport(m *types.GittiModel) *viewport.Model {
-	if popUp, ok := m.PopUpModel.(types.ViewportPopUp); ok {
+	if popUp, ok := m.PopUp.(types.ViewportPopUp); ok {
 		return popUp.FocusedViewport()
 	}
 	return nil

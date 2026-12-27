@@ -15,7 +15,7 @@ import (
 //
 // ------------------------------------
 func GitCommitService(m *types.GittiModel, isAmendCommit bool) {
-	popUp, ok := m.PopUpModel.(*commitPopUp.GitCommitPopUpModel)
+	popUp, ok := m.PopUp.(*commitPopUp.GitCommitPopUpModel)
 	if ok {
 		ctx, cancel := context.WithCancel(context.Background())
 		popUp.CancelFunc = cancel
@@ -52,7 +52,7 @@ func GitCommitService(m *types.GittiModel, isAmendCommit bool) {
 //
 // ------------------------------------
 func GitCommitCancelService(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*commitPopUp.GitCommitPopUpModel)
+	popUp, ok := m.PopUp.(*commitPopUp.GitCommitPopUpModel)
 	if ok {
 		popUp.IsCancelled.Store(true) // set cancellation flag first to prevent race condition
 		if popUp.CancelFunc != nil {
@@ -61,10 +61,9 @@ func GitCommitCancelService(m *types.GittiModel) {
 	}
 	m.GitOperations.GitCommit.ClearGitCommitOutput() // clear the git commit output log
 
-	m.ShowPopUp.Store(false) // close the pop up
-	m.IsTyping.Store(false)  // reset typing mode
-	m.PopUpType = constant.NoPopUp
+	m.PopUp = nil
 	if ok {
+		m.CommitDraft = popUp
 		popUp.GitCommitOutputViewport.SetContent("") // set the git commit output viewport to nothing
 		popUp.IsProcessing.Store(false)
 		popUp.HasError.Store(false)
@@ -78,7 +77,7 @@ func GitCommitCancelService(m *types.GittiModel) {
 //
 // ------------------------------------
 func GitAmendCommitService(m *types.GittiModel, isAmendCommit bool) {
-	popUp, ok := m.PopUpModel.(*commitPopUp.GitAmendCommitPopUpModel)
+	popUp, ok := m.PopUp.(*commitPopUp.GitAmendCommitPopUpModel)
 	if ok {
 		ctx, cancel := context.WithCancel(context.Background())
 		popUp.CancelFunc = cancel
@@ -115,7 +114,7 @@ func GitAmendCommitService(m *types.GittiModel, isAmendCommit bool) {
 //
 // ------------------------------------
 func GitAmendCommitCancelService(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*commitPopUp.GitAmendCommitPopUpModel)
+	popUp, ok := m.PopUp.(*commitPopUp.GitAmendCommitPopUpModel)
 	if ok {
 		popUp.IsCancelled.Store(true) // set cancellation flag first to prevent race condition
 		if popUp.CancelFunc != nil {
@@ -124,9 +123,7 @@ func GitAmendCommitCancelService(m *types.GittiModel) {
 	}
 	m.GitOperations.GitCommit.ClearGitCommitOutput() // clear the git commit output log
 
-	m.ShowPopUp.Store(false) // close the pop up
-	m.IsTyping.Store(false)  // reset typing mode
-	m.PopUpType = constant.NoPopUp
+	m.PopUp = nil
 	if ok {
 		popUp.GitAmendCommitOutputViewport.SetContent("") // set the git commit output viewport to nothing
 		popUp.IsProcessing.Store(false)

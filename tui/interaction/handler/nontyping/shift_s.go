@@ -23,10 +23,7 @@ func handleNonTypingSKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 		var filePathName string
 		if currentSelectedModifiedFile != nil {
 			filePathName = currentSelectedModifiedFile.(files.GitModifiedFilesItem).FilePathname
-			m.PopUpType = constant.GitStashMessagePopUp
 			stashPopUp.InitGitStashMessagePopUpModel(m, filePathName, git.STASHALL)
-			m.ShowPopUp.Store(true)
-			m.IsTyping.Store(true)
 		}
 	}
 	return m, nil

@@ -17,7 +17,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingiKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		switch m.CurrentSelectedComponent {
 		case constant.ModifiedFilesComponentPanel:
 			item, ok := m.CurrentRepoModifiedFilesInfoList.SelectedItem().(files.GitModifiedFilesItem)
@@ -43,9 +43,6 @@ func handleNonTypingiKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 		case constant.CommitLogOrRefLogComponentPanel:
 			// interactive rebase only possible when there is commit
 			if len(m.CurrentRepoCommitLogInfoList.Items()) > 0 {
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(false)
-				m.PopUpType = constant.InteractiveRebaseOptionPopUp
 				interactiverebasePopUp.InitInteractiveRebaseOptionPopUpModel(m)
 			}
 		}

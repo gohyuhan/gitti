@@ -10,7 +10,6 @@ import (
 
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	tuiutils "github.com/gohyuhan/gitti/tui/utils"
@@ -27,7 +26,7 @@ type GitOperationFailedPopUpModel struct {
 	Reason   string
 	Viewport viewport.Model
 
-	popUp types.PopUpState
+	popUp types.PopUp
 }
 
 func (p *GitOperationFailedPopUpModel) FocusedViewport() *viewport.Model { return &p.Viewport }
@@ -38,7 +37,7 @@ func (p *GitOperationFailedPopUpModel) FocusedViewport() *viewport.Model { retur
 //
 // ------------------------------------
 func ShowNext(m *types.GittiModel) {
-	if m.ShowPopUp.Load() || len(m.UnseenGitOperationFailures) == 0 {
+	if m.PopUp != nil || len(m.UnseenGitOperationFailures) == 0 {
 		return
 	}
 	failure := m.UnseenGitOperationFailures[0]
@@ -50,7 +49,7 @@ func ShowNext(m *types.GittiModel) {
 	vp.MouseWheelEnabled = true
 	vp.MouseWheelDelta = 1
 	popUp := &GitOperationFailedPopUpModel{Title: title, Reason: reason, Viewport: vp, popUp: failure.PopUp}
-	tuiutils.RestorePopUp(m, types.PopUpState{Type: constant.GitOperationFailedPopUp, Model: popUp})
+	m.PopUp = popUp
 }
 
 // ------------------------------------
@@ -83,8 +82,8 @@ func describe(err error) (title string, reason string) {
 //
 // ------------------------------------
 func Close(m *types.GittiModel) {
-	if popUp, ok := m.PopUpModel.(*GitOperationFailedPopUpModel); ok {
-		tuiutils.RestorePopUp(m, popUp.popUp)
+	if popUp, ok := m.PopUp.(*GitOperationFailedPopUpModel); ok {
+		m.PopUp = popUp.popUp
 	}
 }
 
@@ -93,11 +92,7 @@ func Close(m *types.GittiModel) {
 //	Render the failed command as the title and git's words below it, scrollable when long
 //
 // ------------------------------------
-func Render(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitOperationFailedPopUpModel)
-	if !ok {
-		return ""
-	}
+func (popUp *GitOperationFailedPopUpModel) Render(m *types.GittiModel) string {
 	popUpWidth := tuiutils.PopUpWidth(m)
 	contentWidth := popUpWidth - 2
 	wrappedReason := lipgloss.NewStyle().Width(contentWidth).Render(popUp.Reason)
@@ -110,4 +105,8 @@ func Render(m *types.GittiModel) string {
 		BorderForeground(style.ColorError).
 		Width(popUpWidth).
 		Render(lipgloss.JoinVertical(lipgloss.Left, title, "", tuiutils.PopUpPart(m, &popUp.Viewport)))
+}
+
+func (popUp *GitOperationFailedPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitOperationFailedPopUp
 }

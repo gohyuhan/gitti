@@ -149,9 +149,9 @@ func TestTheTextOfAPopUpCanBeCopied(t *testing.T) {
 		t.Fatalf("copied %q", got)
 	}
 	app.press("esc")
-	app.wantPopUp(constant.OutputPopUp)
+	app.wantPopUp((*output.PopUp)(nil))
 	app.press("v")
-	app.model.ShowPopUp.Store(false)
+	app.model.PopUp = nil
 	if textview.HasSelection(app.model) {
 		t.Fatal("the mark outlives the popup")
 	}
@@ -191,7 +191,7 @@ func TestTheTerminalGetsTheTextWithoutAClipboard(t *testing.T) {
 func TestPastedTextGoesToThePopUpThatAskedForIt(t *testing.T) {
 	app := openDiff(t)
 	app.press("c")
-	popUp := app.model.PopUpModel
+	popUp := app.model.PopUp
 	value := func() string { return popUp.(types.InputPopUp).Inputs()[0].Value() }
 	app.send(types.ClipboardReadMsg{PopUp: popUp, Content: "text"})
 	if value() != "text" {

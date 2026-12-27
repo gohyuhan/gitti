@@ -14,7 +14,7 @@ import (
 //
 // ------------------------------------
 func handleTypingCtrlpKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	popUp := m.PopUpModel
+	popUp := m.PopUp
 	return m, func() tea.Msg {
 		content, err := clipboard.ReadAll()
 		return types.ClipboardReadMsg{PopUp: popUp, Content: content, Err: err}

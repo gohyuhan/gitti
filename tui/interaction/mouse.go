@@ -73,7 +73,7 @@ func drag(m *types.GittiModel, mouse tea.Mouse) (*types.GittiModel, tea.Cmd) {
 //
 // ------------------------------------
 func handleVerticalWheel(m *types.GittiModel, mouse tea.Mouse, move keyutil.Move) {
-	if m.ShowPopUp.Load() {
+	if m.PopUp != nil {
 		keyutil.MovePopUp(m, move)
 		return
 	}
@@ -91,7 +91,7 @@ func handleVerticalWheel(m *types.GittiModel, mouse tea.Mouse, move keyutil.Move
 }
 
 func handleSidewaysWheel(m *types.GittiModel, mouse tea.Mouse, columns int) {
-	if m.ShowPopUp.Load() {
+	if m.PopUp != nil {
 		keyutil.ScrollPopUpSideways(m, columns)
 		return
 	}

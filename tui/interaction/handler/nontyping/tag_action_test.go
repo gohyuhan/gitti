@@ -86,11 +86,8 @@ func setupTagModel(t *testing.T, tagName string) (*types.GittiModel, string) {
 		CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing: constant.SHOW_TAG,
 		CurrentRepoTagInfoList: tagList,
 		TuiUpdateChannel:       make(chan interface{}, 10),
-		PopUpType:              constant.NoPopUp,
 		GitOperations:          gitOps,
 	}
-	m.ShowPopUp.Store(false)
-	m.IsTyping.Store(false)
 	t.Cleanup(func() { apptest.FinishBackgroundWork(t, m) })
 	return m, tempDir
 }
@@ -100,13 +97,13 @@ func TestTagEnter_OpensChooseTagActionPopUp(t *testing.T) {
 
 	resModel, _ := handleNonTypingEnterKeyBindingInteraction(m)
 
-	if !resModel.ShowPopUp.Load() {
-		t.Fatalf("expected ShowPopUp to be true")
+	if resModel.PopUp == nil {
+		t.Fatalf("expected a popup")
 	}
-	if resModel.PopUpType != constant.ChooseTagActionPopUp {
-		t.Fatalf("expected PopUpType to be %s, got %s", constant.ChooseTagActionPopUp, resModel.PopUpType)
+	if _, ok := resModel.PopUp.(*tagPopUp.ChooseTagActionPopUpModel); !ok {
+		t.Fatalf("the wrong popup is open: %T", resModel.PopUp)
 	}
-	popUp, ok := resModel.PopUpModel.(*tagPopUp.ChooseTagActionPopUpModel)
+	popUp, ok := resModel.PopUp.(*tagPopUp.ChooseTagActionPopUpModel)
 	if !ok {
 		t.Fatalf("expected PopUpModel to be *tagPopUp.ChooseTagActionPopUpModel")
 	}
@@ -123,16 +120,16 @@ func TestTagEnter_SelectCheckoutTagOption(t *testing.T) {
 	// Open choose tag action popup
 	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
 
-	popUp := m.PopUpModel.(*tagPopUp.ChooseTagActionPopUpModel)
+	popUp := m.PopUp.(*tagPopUp.ChooseTagActionPopUpModel)
 	popUp.TagActionList.Select(0) // Checkout option
 
 	// Press enter on the option -> transitions to choose switch type popup
 	resModel, _ := handleNonTypingEnterKeyBindingInteraction(m)
 
-	if resModel.PopUpType != constant.ChooseSwitchBranchTypePopUp {
-		t.Fatalf("expected PopUpType to be %s, got %s", constant.ChooseSwitchBranchTypePopUp, resModel.PopUpType)
+	if _, ok := resModel.PopUp.(*branchPopUp.ChooseSwitchBranchTypePopUpModel); !ok {
+		t.Fatalf("the wrong popup is open: %T", resModel.PopUp)
 	}
-	switchPopUp, ok := resModel.PopUpModel.(*branchPopUp.ChooseSwitchBranchTypePopUpModel)
+	switchPopUp, ok := resModel.PopUp.(*branchPopUp.ChooseSwitchBranchTypePopUpModel)
 	if !ok {
 		t.Fatalf("expected PopUpModel to be *branchPopUp.ChooseSwitchBranchTypePopUpModel")
 	}
@@ -147,11 +144,11 @@ func TestTagEnter_SelectCheckoutTagOption(t *testing.T) {
 	editTrackedFile(t, tempDir)
 	switchPopUp.SwitchTypeOptionList.Select(0)
 	resModel, cmd := handleNonTypingEnterKeyBindingInteraction(resModel)
-	if resModel.PopUpType != constant.OutputPopUp {
-		t.Fatalf("expected PopUpType to be %s, got %s", constant.OutputPopUp, resModel.PopUpType)
+	if _, ok := resModel.PopUp.(*outputPopUp.PopUp); !ok {
+		t.Fatalf("the wrong popup is open: %T", resModel.PopUp)
 	}
-	if popUp, ok := resModel.PopUpModel.(*outputPopUp.PopUp); !ok || popUp.State != outputPopUp.Running || !strings.Contains(popUp.Title, "v2.0.0") {
-		t.Fatalf("the popup is %+v", resModel.PopUpModel)
+	if popUp, ok := resModel.PopUp.(*outputPopUp.PopUp); !ok || popUp.State != outputPopUp.Running || !strings.Contains(popUp.Title, "v2.0.0") {
+		t.Fatalf("the popup is %+v", resModel.PopUp)
 	}
 	if cmd == nil {
 		t.Errorf("expected spinner tick cmd to be returned")
@@ -215,16 +212,16 @@ func TestTagEnter_SelectCheckoutTagOption_WithChanges(t *testing.T) {
 	// Open choose tag action popup
 	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
 
-	popUp := m.PopUpModel.(*tagPopUp.ChooseTagActionPopUpModel)
+	popUp := m.PopUp.(*tagPopUp.ChooseTagActionPopUpModel)
 	popUp.TagActionList.Select(0) // Checkout option
 
 	// Press enter on the option -> transitions to choose switch type popup
 	resModel, _ := handleNonTypingEnterKeyBindingInteraction(m)
 
-	if resModel.PopUpType != constant.ChooseSwitchBranchTypePopUp {
-		t.Fatalf("expected PopUpType to be %s, got %s", constant.ChooseSwitchBranchTypePopUp, resModel.PopUpType)
+	if _, ok := resModel.PopUp.(*branchPopUp.ChooseSwitchBranchTypePopUpModel); !ok {
+		t.Fatalf("the wrong popup is open: %T", resModel.PopUp)
 	}
-	switchPopUp, ok := resModel.PopUpModel.(*branchPopUp.ChooseSwitchBranchTypePopUpModel)
+	switchPopUp, ok := resModel.PopUp.(*branchPopUp.ChooseSwitchBranchTypePopUpModel)
 	if !ok {
 		t.Fatalf("expected PopUpModel to be *branchPopUp.ChooseSwitchBranchTypePopUpModel")
 	}
@@ -239,11 +236,11 @@ func TestTagEnter_SelectCheckoutTagOption_WithChanges(t *testing.T) {
 	editTrackedFile(t, tempDir)
 	switchPopUp.SwitchTypeOptionList.Select(1)
 	resModel, cmd := handleNonTypingEnterKeyBindingInteraction(resModel)
-	if resModel.PopUpType != constant.OutputPopUp {
-		t.Fatalf("expected PopUpType to be %s, got %s", constant.OutputPopUp, resModel.PopUpType)
+	if _, ok := resModel.PopUp.(*outputPopUp.PopUp); !ok {
+		t.Fatalf("the wrong popup is open: %T", resModel.PopUp)
 	}
-	if popUp, ok := resModel.PopUpModel.(*outputPopUp.PopUp); !ok || popUp.State != outputPopUp.Running || !strings.Contains(popUp.Title, "v2.0.0") {
-		t.Fatalf("the popup is %+v", resModel.PopUpModel)
+	if popUp, ok := resModel.PopUp.(*outputPopUp.PopUp); !ok || popUp.State != outputPopUp.Running || !strings.Contains(popUp.Title, "v2.0.0") {
+		t.Fatalf("the popup is %+v", resModel.PopUp)
 	}
 	if cmd == nil {
 		t.Errorf("expected spinner tick cmd to be returned")
@@ -307,19 +304,19 @@ func TestTagEnter_SelectCreateBranchOption(t *testing.T) {
 	// Open choose tag action popup
 	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
 
-	popUp := m.PopUpModel.(*tagPopUp.ChooseTagActionPopUpModel)
+	popUp := m.PopUp.(*tagPopUp.ChooseTagActionPopUpModel)
 	popUp.TagActionList.Select(1) // Create branch option
 
 	// Press enter on the option
 	resModel, _ := handleNonTypingEnterKeyBindingInteraction(m)
 
-	if resModel.PopUpType != constant.CreateNewBranchPopUp {
-		t.Fatalf("expected PopUpType to be %s, got %s", constant.CreateNewBranchPopUp, resModel.PopUpType)
+	if _, ok := resModel.PopUp.(*branchPopUp.CreateNewBranchPopUpModel); !ok {
+		t.Fatalf("the wrong popup is open: %T", resModel.PopUp)
 	}
-	if !resModel.IsTyping.Load() {
+	if !resModel.IsTyping() {
 		t.Errorf("expected IsTyping to be true")
 	}
-	branchPopUpModel, ok := resModel.PopUpModel.(*branchPopUp.CreateNewBranchPopUpModel)
+	branchPopUpModel, ok := resModel.PopUp.(*branchPopUp.CreateNewBranchPopUpModel)
 	if !ok {
 		t.Fatalf("expected PopUpModel to be *branchPopUp.CreateNewBranchPopUpModel")
 	}
@@ -336,16 +333,16 @@ func TestTagNKey_DirectlyOpensCreateBranchPopUp(t *testing.T) {
 
 	resModel, _ := handleNonTypingnKeyBindingInteraction(m)
 
-	if !resModel.ShowPopUp.Load() {
-		t.Fatalf("expected ShowPopUp to be true")
+	if resModel.PopUp == nil {
+		t.Fatalf("expected a popup")
 	}
-	if resModel.PopUpType != constant.CreateNewBranchPopUp {
-		t.Fatalf("expected PopUpType to be %s, got %s", constant.CreateNewBranchPopUp, resModel.PopUpType)
+	if _, ok := resModel.PopUp.(*branchPopUp.CreateNewBranchPopUpModel); !ok {
+		t.Fatalf("the wrong popup is open: %T", resModel.PopUp)
 	}
-	if !resModel.IsTyping.Load() {
+	if !resModel.IsTyping() {
 		t.Errorf("expected IsTyping to be true")
 	}
-	branchPopUpModel, ok := resModel.PopUpModel.(*branchPopUp.CreateNewBranchPopUpModel)
+	branchPopUpModel, ok := resModel.PopUp.(*branchPopUp.CreateNewBranchPopUpModel)
 	if !ok {
 		t.Fatalf("expected PopUpModel to be *branchPopUp.CreateNewBranchPopUpModel")
 	}

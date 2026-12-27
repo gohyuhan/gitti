@@ -25,7 +25,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingrKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		switch m.CurrentSelectedComponent {
 		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
 			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
@@ -35,10 +35,7 @@ func handleNonTypingrKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 					parsedBranch := selectedBranch.(branch.GitBranchItem)
 					if parsedBranch.IsCheckedOut {
 						_ = m.GitOperations.GitRemote.CheckRemoteExist(false)
-						m.IsTyping.Store(false)
-						m.ShowPopUp.Store(true)
 						remotes := m.GitOperations.GitRemote.FetchRemote()
-						m.PopUpType = constant.ChooseRemotePopUp
 						// add a use local branch option which the name and url is "" (empty string) and fetch/push is false
 						remotes = append([]git.GitRemoteInfo{{Name: "", Url: "", Fetch: false, Push: false}}, remotes...)
 						remotePopUp.InitChooseRemotePopUpModel(m, remotes, constant.REBASEACTION)
@@ -55,9 +52,6 @@ func handleNonTypingrKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 				if !currentSelectedFile.HasConflict {
 					return m, nil
 				}
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(false)
-				m.PopUpType = constant.GitResolveConflictOptionPopUp
 				resolvePopUp.InitGitResolveConflictOptionPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname)
 			}
 		case constant.CommitLogOrRefLogComponentPanel:
@@ -72,9 +66,6 @@ func handleNonTypingrKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 						parsedCommit.Message,
 						parsedCommit.Author,
 					)
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
-					m.PopUpType = constant.GitResetToSelectedCommitTypeOptionPopUp
 				}
 			case constant.SHOW_REFLOG:
 				selectedRefLog := m.CurrentRepoRefLogInfoList.SelectedItem()
@@ -86,9 +77,6 @@ func handleNonTypingrKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 						"",
 						"",
 					)
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
-					m.PopUpType = constant.GitResetToSelectedCommitTypeOptionPopUp
 				}
 			}
 		}

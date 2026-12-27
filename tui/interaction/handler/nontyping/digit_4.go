@@ -15,7 +15,7 @@ import (
 //
 // ------------------------------------
 func handleNonTyping4KeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		if m.CurrentSelectedComponent != constant.StashComponentPanel {
 			m.CurrentSelectedComponent = constant.StashComponentPanel
 			m.CurrentSelectedComponentIndex = 4

@@ -16,14 +16,11 @@ import (
 //
 // ------------------------------------
 func handleNonTypingmKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if !m.ShowPopUp.Load() {
+	if m.PopUp == nil {
 		switch m.CurrentSelectedComponent {
 		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
 			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
 			case constant.SHOW_LOCAL_BRANCH:
-				m.PopUpType = constant.ChooseBranchOptionForMergePopUp
-				m.IsTyping.Store(false)
-				m.ShowPopUp.Store(true)
 				branchPopUp.InitChooseBranchOptionForMergePopUpModel(m)
 			}
 		}

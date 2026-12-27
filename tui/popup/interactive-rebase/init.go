@@ -65,7 +65,7 @@ func InitInteractiveRebaseOptionPopUpModel(m *types.GittiModel) {
 		InteractiveRebaseOptionList: iROL,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // *************************************************************************************
@@ -134,7 +134,6 @@ func InitInteractiveRebaseFixupSquashSelectionPopUpModel(m *types.GittiModel) {
 		}
 
 		data := types.InteractiveRebaseFetchCommitInfoListEventDataStructure{
-			PopUpModel:  constant.InteractiveRebaseFixupSquashSelectionPopUp,
 			CommitInfos: commitInfos,
 			ListItems:   listItems,
 		}
@@ -145,7 +144,7 @@ func InitInteractiveRebaseFixupSquashSelectionPopUpModel(m *types.GittiModel) {
 		}
 	}()
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -186,7 +185,7 @@ func InitInteractiveRebaseFixupSquashCommitPopUp(m *types.GittiModel, originalRe
 		SortedSelectedCommits:       sortedSelectedCommits,
 		OriginalRetrievedCommitList: originalRetrievedCommitList,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -272,7 +271,6 @@ func InitInteractiveRebaseRewordSelectionPopUpModel(m *types.GittiModel) {
 		}
 
 		data := types.InteractiveRebaseFetchCommitInfoListEventDataStructure{
-			PopUpModel:  constant.InteractiveRebaseRewordSelectionPopUp,
 			CommitInfos: commitInfos,
 			ListItems:   listItems,
 		}
@@ -283,7 +281,7 @@ func InitInteractiveRebaseRewordSelectionPopUpModel(m *types.GittiModel) {
 		}
 	}()
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -322,7 +320,7 @@ func InitInteractiveRebaseRewordCommitPopUp(m *types.GittiModel, originalRetriev
 		SelectedCommit:              selectedCommit,
 		OriginalRetrievedCommitList: originalRetrievedCommitList,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // *************************************************************************************
@@ -378,7 +376,6 @@ func InitInteractiveRebaseDropSelectionPopUpModel(m *types.GittiModel) {
 		}
 
 		data := types.InteractiveRebaseFetchCommitInfoListEventDataStructure{
-			PopUpModel:  constant.InteractiveRebaseDropSelectionPopUp,
 			CommitInfos: commitInfos,
 			ListItems:   listItems,
 		}
@@ -389,5 +386,5 @@ func InitInteractiveRebaseDropSelectionPopUpModel(m *types.GittiModel) {
 		}
 	}()
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

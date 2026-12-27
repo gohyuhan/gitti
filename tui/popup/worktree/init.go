@@ -27,7 +27,7 @@ func InitWorktreeAddNewWorktreePopUpModel(m *types.GittiModel) {
 
 	newWorktreeNameInput.SetWidth(utils.PopUpWidth(m) - 6)
 	newWorktreeBranchInput.SetWidth(utils.PopUpWidth(m) - 6)
-	m.PopUpModel = &WorktreeAddNewWorktreePopUpModel{
+	m.PopUp = &WorktreeAddNewWorktreePopUpModel{
 		WorktreeNameTextInput:       newWorktreeNameInput,
 		WorktreeBranchNameTextInput: newWorktreeBranchInput,
 	}
@@ -46,7 +46,7 @@ func InitWorktreeLockReasonInputPopUpModel(m *types.GittiModel, worktreePath str
 	worktreeLockReasonInput.SetVirtualCursor(true)
 
 	worktreeLockReasonInput.SetWidth(utils.PopUpWidth(m) - 6)
-	m.PopUpModel = &WorktreeLockReasonInputPopUpModel{
+	m.PopUp = &WorktreeLockReasonInputPopUpModel{
 		WorktreeLockReasonTextInput: worktreeLockReasonInput,
 		WorktreePath:                worktreePath,
 	}
@@ -59,7 +59,7 @@ func InitWorktreeLockReasonInputPopUpModel(m *types.GittiModel, worktreePath str
 //
 // ------------------------------------
 func InitWorktreeRemoveWorktreeConfirmationPopUpModel(m *types.GittiModel, worktreePath string) {
-	m.PopUpModel = &WorktreeRemoveWorktreeConfirmationPopUpModel{
+	m.PopUp = &WorktreeRemoveWorktreeConfirmationPopUpModel{
 		WorktreePath: worktreePath,
 	}
 }

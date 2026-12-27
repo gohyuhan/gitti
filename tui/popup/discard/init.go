@@ -88,7 +88,7 @@ func InitGitDiscardTypeOptionPopUpModel(m *types.GittiModel, fileDisplayName str
 		FilePathName:          filePathName,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -103,7 +103,7 @@ func InitGitDiscardConfirmPromptPopUpModel(m *types.GittiModel, fileDisplayName 
 		FilePathName:    filePathName,
 		DiscardType:     discardType,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -120,5 +120,5 @@ func InitGitDiscardCommitFileConfirmPromptPopUpModel(m *types.GittiModel, fileDi
 		DiscardType:     git.DISCARDCOMMITFILE,
 		CommitHash:      commitHash,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

@@ -18,7 +18,7 @@ import (
 //
 // ------------------------------------
 func handleNonTypingVerticalNavigation(m *types.GittiModel, move keyutil.Move) (*types.GittiModel, tea.Cmd) {
-	if m.ShowPopUp.Load() {
+	if m.PopUp != nil {
 		keyutil.MovePopUp(m, move)
 	} else {
 		MovePanel(m, m.CurrentSelectedComponent, move)
@@ -62,7 +62,7 @@ func MovePanel(m *types.GittiModel, component string, move keyutil.Move) {
 // ------------------------------------
 func handleNonTypingSidewaysNavigation(m *types.GittiModel, columns int) (*types.GittiModel, tea.Cmd) {
 	switch {
-	case m.ShowPopUp.Load():
+	case m.PopUp != nil:
 		keyutil.ScrollPopUpSideways(m, columns)
 	case m.CurrentSelectedComponent == constant.DetailComponentPanelTwo:
 		keyutil.ScrollSideways(&m.Details[1].Viewport, columns)

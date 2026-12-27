@@ -16,15 +16,15 @@ import (
 //	the user can confirm before applying the cherry-pick.
 //
 // ------------------------------------
-func RenderGitCherryPickFromRefLogApplyConfirmationPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitCherryPickFromRefLogApplyConfirmationPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		HashString := style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.Hash)
-		HeadString := style.NewStyle.Foreground(style.ColorPurpleVibrant).Render(popUp.Head)
-		content := fmt.Sprintf(i18n.LANGUAGEMAPPING.GitCherryPickFromRefLogApplyConfirmationTitle, HashString, HeadString, popUp.Action, popUp.ActionInfo)
+func (popUp *GitCherryPickFromRefLogApplyConfirmationPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	HashString := style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.Hash)
+	HeadString := style.NewStyle.Foreground(style.ColorPurpleVibrant).Render(popUp.Head)
+	content := fmt.Sprintf(i18n.LANGUAGEMAPPING.GitCherryPickFromRefLogApplyConfirmationTitle, HashString, HeadString, popUp.Action, popUp.ActionInfo)
 
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+}
+
+func (popUp *GitCherryPickFromRefLogApplyConfirmationPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickFromRefLogApplyConfirmationPopUp
 }

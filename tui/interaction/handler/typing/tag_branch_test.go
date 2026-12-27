@@ -14,7 +14,6 @@ import (
 	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/logging"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/internal/apptest"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -70,27 +69,21 @@ func TestTypingEnter_CreateNewBranchBasedOnTag(t *testing.T) {
 	}
 
 	m := &types.GittiModel{
-		PopUpType:     constant.CreateNewBranchPopUp,
-		PopUpModel:    popUpModel,
+		PopUp:         popUpModel,
 		GitOperations: gitOps,
 	}
-	m.ShowPopUp.Store(true)
-	m.IsTyping.Store(true)
 	t.Cleanup(func() { apptest.FinishBackgroundWork(t, m) })
 
 	resModel, _ := handleTypingEnterKeyBindingInteraction(m, tea.KeyPressMsg{})
 
-	if resModel.ShowPopUp.Load() {
-		t.Errorf("expected ShowPopUp to be false after submission")
+	if resModel.PopUp != nil {
+		t.Errorf("expected no popup after submission")
 	}
-	if resModel.IsTyping.Load() {
+	if resModel.IsTyping() {
 		t.Errorf("expected IsTyping to be false after submission")
 	}
-	if resModel.PopUpType != constant.NoPopUp {
-		t.Errorf("expected PopUpType to be NoPopUp, got %s", resModel.PopUpType)
-	}
-	if resModel.PopUpModel != nil {
-		t.Errorf("expected PopUpModel to be nil, got %v", resModel.PopUpModel)
+	if resModel.PopUp != nil {
+		t.Errorf("expected PopUpModel to be nil, got %v", resModel.PopUp)
 	}
 
 	// Assert side effect: new branch is created based on tag and checked out

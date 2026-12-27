@@ -18,24 +18,20 @@ import (
 //	message textarea, stacked vertically.
 //
 // ------------------------------------
-func RenderCreateTagPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*CreateTagPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		popUp.TagNameInput.SetWidth(popUpWidth - 6)
-		popUp.TagMessageTextAreaInput.SetWidth(popUpWidth - 6)
+func (popUp *CreateTagPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	popUp.TagNameInput.SetWidth(popUpWidth - 6)
+	popUp.TagMessageTextAreaInput.SetWidth(popUpWidth - 6)
 
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			i18n.LANGUAGEMAPPING.CreateTagPopUpNameTitle,
-			utils.PopUpPart(m, &popUp.TagNameInput),
-			i18n.LANGUAGEMAPPING.CreateTagPopUpMessageTitle,
-			utils.PopUpPart(m, &popUp.TagMessageTextAreaInput),
-		)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		i18n.LANGUAGEMAPPING.CreateTagPopUpNameTitle,
+		utils.PopUpPart(m, &popUp.TagNameInput),
+		i18n.LANGUAGEMAPPING.CreateTagPopUpMessageTitle,
+		utils.PopUpPart(m, &popUp.TagMessageTextAreaInput),
+	)
 
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -45,20 +41,16 @@ func RenderCreateTagPopUp(m *types.GittiModel) string {
 //	confirmation template and wraps it in a bordered box.
 //
 // ------------------------------------
-func RenderCreateTagConfirmationPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*CreateTagConfirmationPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		content := fmt.Sprintf(
-			i18n.LANGUAGEMAPPING.CreateTagConfirmation,
-			style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.CommitHash),
-			style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.CommitMessage),
-			style.NewStyle.Foreground(style.ColorPurpleVibrant).Render(popUp.TagName),
-			style.NewStyle.Foreground(style.ColorBlueMuted).Render(popUp.TagMessage),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *CreateTagConfirmationPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	content := fmt.Sprintf(
+		i18n.LANGUAGEMAPPING.CreateTagConfirmation,
+		style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.CommitHash),
+		style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.CommitMessage),
+		style.NewStyle.Foreground(style.ColorPurpleVibrant).Render(popUp.TagName),
+		style.NewStyle.Foreground(style.ColorBlueMuted).Render(popUp.TagMessage),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -67,20 +59,16 @@ func RenderCreateTagConfirmationPopUp(m *types.GittiModel) string {
 //	where the user chooses between deleting the tag locally or remotely.
 //
 // ------------------------------------
-func RenderChooseDeleteTagOptionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*ChooseDeleteTagOptionPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseDeleteTagOptionTitle)
-		option.Fit(&popUp.DeleteOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.DeleteOptionList),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *ChooseDeleteTagOptionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseDeleteTagOptionTitle)
+	option.Fit(&popUp.DeleteOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.DeleteOptionList),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -90,20 +78,16 @@ func RenderChooseDeleteTagOptionPopUp(m *types.GittiModel) string {
 //	configured remote.
 //
 // ------------------------------------
-func RenderChooseRemoteForDeleteRemoteTagPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*ChooseRemoteForDeleteRemoteTagPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseRemoteTitle)
-		option.Fit(&popUp.RemoteList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.RemoteList),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *ChooseRemoteForDeleteRemoteTagPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseRemoteTitle)
+	option.Fit(&popUp.RemoteList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.RemoteList),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -113,20 +97,16 @@ func RenderChooseRemoteForDeleteRemoteTagPopUp(m *types.GittiModel) string {
 //	force-push all tags.
 //
 // ------------------------------------
-func RenderPushTagOptionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*ChoosePushTagOptionPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChoosePushTagOptionTitle)
-		option.Fit(&popUp.PushOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.PushOptionList),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *ChoosePushTagOptionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChoosePushTagOptionTitle)
+	option.Fit(&popUp.PushOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.PushOptionList),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -136,20 +116,16 @@ func RenderPushTagOptionPopUp(m *types.GittiModel) string {
 //	mirror.
 //
 // ------------------------------------
-func RenderFetchTagOptionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*ChooseFetchTagOptionPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseFetchTagOptionTitle)
-		option.Fit(&popUp.FetchOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.FetchOptionList),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *ChooseFetchTagOptionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseFetchTagOptionTitle)
+	option.Fit(&popUp.FetchOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.FetchOptionList),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -157,18 +133,42 @@ func RenderFetchTagOptionPopUp(m *types.GittiModel) string {
 //	Render the choose tag action popup
 //
 // ------------------------------------
-func RenderChooseTagActionPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*ChooseTagActionPopUpModel)
-	if ok {
-		popUpWidth := utils.PopUpWidth(m)
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseTagActionTitle)
-		option.Fit(&popUp.TagActionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			title,
-			utils.PopUpPart(m, &popUp.TagActionList),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *ChooseTagActionPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseTagActionTitle)
+	option.Fit(&popUp.TagActionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		title,
+		utils.PopUpPart(m, &popUp.TagActionList),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+}
+
+func (popUp *CreateTagPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForCreateTagPopUp
+}
+
+func (popUp *CreateTagConfirmationPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForCreateTagConfirmationPopUp
+}
+
+func (popUp *ChooseDeleteTagOptionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForChooseDeleteTagOptionPopUp
+}
+
+func (popUp *ChooseRemoteForDeleteRemoteTagPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForChooseRemoteForDeleteRemoteTagPopUp
+}
+
+func (popUp *ChoosePushTagOptionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForChoosePushTagOptionPopUp
+}
+
+func (popUp *ChooseFetchTagOptionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForChooseFetchTagOptionPopUp
+}
+
+func (popUp *ChooseTagActionPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForChooseTagActionPopUp
 }

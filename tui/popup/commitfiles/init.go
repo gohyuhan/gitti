@@ -8,5 +8,5 @@ func InitGitCheckoutCommitFileConfirmPromptPopUpModel(m *types.GittiModel, fileD
 		FilePathName:    filePathName,
 		CommitHash:      commitHash,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

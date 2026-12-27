@@ -30,5 +30,5 @@ func InitGitDiscardFileLineChangeConfirmPopUpModel(m *types.GittiModel) {
 	popUpModel := &GitDiscardFileLineChangeConfirmPopUpModel{
 		DiscardFileLineChangeViewport: vp,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
