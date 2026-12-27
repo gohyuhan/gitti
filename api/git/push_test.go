@@ -337,3 +337,81 @@ func TestPushToAMirror(t *testing.T) {
 		t.Fatalf("the mirror has the branches:\n%s", refs)
 	}
 }
+
+// setRefspecs replaces the values of a setting of origin, "fetch" or "push".
+func (repo *pushRepo) setRefspecs(setting string, refspecs string) {
+	repo.t.Helper()
+	repo.gitErr("config", "--unset-all", "remote.origin."+setting)
+	for refspec := range strings.FieldsSeq(refspecs) {
+		repo.git("config", "--add", "remote.origin."+setting, refspec)
+	}
+}
+
+// remote.<name>.fetch decides where the local copy of a remote branch is. The expected refs are the
+// ones that git itself finds for a branch with that upstream.
+func TestTrackingRefFollowsTheFetchSetting(t *testing.T) {
+	r := newPushRepo(t)
+	for _, test := range []struct{ refspecs, branch, want string }{
+		{"+refs/heads/*:refs/remotes/origin/*", "main", "refs/remotes/origin/main"},
+		{"+refs/heads/*:refs/cache/origin/*", "main", "refs/cache/origin/main"},
+		{"+refs/heads/*:refs/cache/origin/*", "dir/x", "refs/cache/origin/dir/x"},
+		{"+refs/heads/main:refs/remotes/origin/main", "main", "refs/remotes/origin/main"},
+		{"+refs/heads/main:refs/remotes/origin/main", "dir/x", ""},
+		{"+refs/heads/*:refs/a/* +refs/heads/main:refs/b/main", "main", "refs/a/main"},
+		{"+refs/heads/main:refs/b/main +refs/heads/*:refs/a/*", "main", "refs/b/main"},
+		{"+refs/heads/d*x:refs/a/q*z", "dir/x", "refs/a/qir/z"},
+		{"+refs/*:refs/*", "main", "refs/heads/main"},
+		{"^refs/heads/other +refs/heads/*:refs/a/*", "main", "refs/a/main"},
+		{"refs/heads/main +refs/heads/*:refs/a/*", "main", "refs/a/main"},
+		{"refs/heads/main", "main", ""},
+		{"main:refs/a/main", "main", ""},
+		{"", "main", ""},
+	} {
+		r.setRefspecs("fetch", test.refspecs)
+		r.git("branch", "-f", "probe")
+		r.git("config", "branch.probe.remote", "origin")
+		r.git("config", "branch.probe.merge", "refs/heads/"+test.branch)
+		if git := strings.TrimSpace(r.git("for-each-ref", "--format=%(upstream)", "refs/heads/probe")); git != test.want {
+			t.Errorf("%q: git itself finds %q for %s, the test wants %q", test.refspecs, git, test.branch, test.want)
+		}
+		if got := trackingRef("origin", test.branch); got != test.want {
+			t.Errorf("%q: got %q for %s, want %q", test.refspecs, got, test.branch, test.want)
+		}
+	}
+}
+
+// The protection of a safe force push works wherever the fetch setting puts the remote branches.
+func TestSafeForcePushWithAnotherFetchSetting(t *testing.T) {
+	for name, setUp := range map[string]func(r *pushRepo){
+		"configured destination": func(r *pushRepo) { r.setRefspecs("push", "main:refs/heads/main") },
+		"upstream":               func(r *pushRepo) {},
+		"no upstream":            func(r *pushRepo) { r.git("branch", "--unset-upstream") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newPushRepo(t)
+			r.git("update-ref", "-d", "refs/remotes/origin/main")
+			r.setRefspecs("fetch", "+refs/heads/*:refs/cache/origin/*")
+			r.git("fetch", "-q")
+			setUp(r)
+
+			r.git("commit", "-q", "--amend", "-m", "B2")
+			if status, output := r.push(FORCEPUSHSAFE); status != 0 {
+				t.Fatalf("the push of an amended commit failed: %s", output)
+			}
+			if remote := r.remoteLog("main"); !strings.HasPrefix(remote, r.git("rev-parse", "HEAD")) {
+				t.Fatalf("the remote was not updated: %s", remote)
+			}
+
+			r.colleague.git("fetch", "-q")
+			r.colleague.git("reset", "-q", "--hard", "origin/main")
+			r.colleaguePushes()
+			r.git("fetch", "-q")
+			r.git("commit", "-q", "--amend", "-m", "B3")
+			before := r.remoteLog("main")
+			status, output := r.push(FORCEPUSHSAFE)
+			if status == 0 || r.remoteLog("main") != before || !strings.Contains(output, "origin/main has 1 commit") {
+				t.Fatalf("the commit of a colleague is not protected, status %d: %s", status, output)
+			}
+		})
+	}
+}

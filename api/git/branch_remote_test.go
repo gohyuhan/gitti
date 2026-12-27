@@ -418,3 +418,29 @@ func TestCountCommitsOnlyOnBranch(t *testing.T) {
 		t.Fatal("a missing branch has no count")
 	}
 }
+
+// A copy of a remote branch that no fetch updates any more, as after "git remote set-branches",
+// can not be tracked: git refuses it.
+func TestGitSetRemoteAsTrackingUpstreamWithAnotherFetchSetting(t *testing.T) {
+	r := newPushRepo(t)
+	gr := InitGitRemote(make(chan string, 1000), r.lock, r.logger)
+	for _, test := range []struct{ refspec, want string }{
+		{"+refs/heads/other:refs/remotes/origin/other", ""},
+		{"+refs/heads/*:refs/cache/origin/*", "refs/cache/origin/main"},
+	} {
+		r.gitErr("branch", "--unset-upstream")
+		r.setRefspecs("fetch", test.refspec)
+		if test.want != "" {
+			r.git("fetch", "-q")
+		}
+		if err := gr.GitSetRemoteAsTrackingUpstream("origin", "main"); err != nil {
+			t.Errorf("%s: %v", test.refspec, err)
+		}
+		if remote, merge := r.git("config", "branch.main.remote"), r.git("config", "branch.main.merge"); remote != "origin" || merge != "refs/heads/main" {
+			t.Errorf("%s: main tracks %q of %q", test.refspec, merge, remote)
+		}
+		if got := strings.TrimSpace(r.git("for-each-ref", "--format=%(upstream)", "refs/heads/main")); got != test.want {
+			t.Errorf("%s: the upstream is %q, want %q", test.refspec, got, test.want)
+		}
+	}
+}

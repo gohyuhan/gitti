@@ -219,12 +219,12 @@ func (gr *GitRemote) GitSetRemoteAsTrackingUpstream(remoteName string, branchNam
 		return errors.New(i18n.LANGUAGEMAPPING.SetUpstreamRequiresLocalBranch)
 	}
 
-	remoteBranchRef := fmt.Sprintf("refs/remotes/%s/%s", remoteName, branchName)
+	remoteBranchRef := trackingRef(remoteName, branchName)
 	remoteBranchExists := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", remoteBranchRef}, false).Run() == nil
 
 	var gitArgsList [][]string
 	if remoteBranchExists {
-		gitArgsList = [][]string{{"branch", fmt.Sprintf("--set-upstream-to=%s/%s", remoteName, branchName), branchName}}
+		gitArgsList = [][]string{{"branch", "--set-upstream-to=" + remoteBranchRef, branchName}}
 	} else {
 		// merge first: if it fails (e.g. several merge values) no half-written remote is left behind
 		gitArgsList = [][]string{

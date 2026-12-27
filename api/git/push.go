@@ -103,7 +103,7 @@ func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTar
 		for _, destination := range destinations {
 			target := PushTarget{Remote: remoteName, Ref: destination, IsConfigured: true}
 			if branch, isBranch := strings.CutPrefix(destination, branchRefPrefix); isBranch {
-				target.TrackingRef = "refs/remotes/" + remoteName + "/" + branch
+				target.TrackingRef = trackingRef(remoteName, branch)
 				target.SetUpstream = !hasUpstream
 			}
 			targets = append(targets, target)
@@ -114,7 +114,7 @@ func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTar
 	sameName := PushTarget{
 		Remote:      remoteName,
 		Ref:         branchRefPrefix + branchName,
-		TrackingRef: "refs/remotes/" + remoteName + "/" + branchName,
+		TrackingRef: trackingRef(remoteName, branchName),
 	}
 	if !hasUpstream {
 		sameName.SetUpstream = true
@@ -134,6 +134,23 @@ func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTar
 	}
 	sameName.SetUpstream = true
 	return []PushTarget{sameName, upstreamTarget}
+}
+
+// ------------------------------------
+//
+//	Return the ref in which a fetch keeps the local copy of a remote branch, usually
+//	"refs/remotes/<remote>/<branch>". The setting remote.<name>.fetch decides it; "" when the
+//	remote branch has no local copy.
+//
+// ------------------------------------
+func trackingRef(remoteName string, branchName string) string {
+	for refspec := range strings.SplitSeq(readConfig("--get-all", "remote."+remoteName+".fetch"), "\n") {
+		source, destination, hasDestination := strings.Cut(strings.TrimPrefix(refspec, "+"), ":")
+		if wildcard, isMatch := matchRefPattern(source, branchRefPrefix+branchName); isMatch && hasDestination {
+			return strings.Replace(destination, "*", wildcard, 1)
+		}
+	}
+	return ""
 }
 
 // ------------------------------------
