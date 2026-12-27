@@ -2,13 +2,13 @@ name: ci
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
-# A new push to the same branch stops the run of the previous one.
+# A new push to the same pull request or branch stops the run of the previous one.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
@@ -16,8 +16,6 @@ concurrency:
 jobs:
   checks:
     name: format + vet + go.mod
-    # A pull request from this repository is already covered by its push.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
