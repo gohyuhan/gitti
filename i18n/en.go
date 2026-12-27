@@ -98,6 +98,7 @@ var eN = LanguageMapping{
 	KeyBindingForSelection:              []string{"[↑/↓] mark more lines", "[y] copy", "[esc] cancel"},
 	CopyLinesSucceeded:                  "Copied %d lines",
 	CopySentToTerminal:                  "The text was sent to the terminal. It decides whether the text goes into the clipboard.",
+	PasteFailed:                         "Paste failed: %s. The paste key of the terminal works too.",
 	Loading:                             "Loading...",
 	TimeAgoParseError:                   "TIME PARSE ERROR",
 	TimeAgoJustNow:                      "just now",

@@ -125,6 +125,7 @@ type LanguageMapping struct {
 	KeyBindingForSelection      []string
 	CopyLinesSucceeded          string
 	CopySentToTerminal          string
+	PasteFailed                 string
 	Loading                     string
 	TimeAgoParseError           string
 	TimeAgoJustNow              string

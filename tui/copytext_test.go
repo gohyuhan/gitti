@@ -179,3 +179,20 @@ func TestTheTerminalGetsTheTextWithoutAClipboard(t *testing.T) {
 		t.Fatal("over SSH the text only gets to the other computer")
 	}
 }
+
+func TestPastedTextGoesToThePopUpThatAskedForIt(t *testing.T) {
+	app := openDiff(t)
+	app.press("c")
+	popUp := app.model.PopUpModel
+	value := func() string { return popUp.(types.InputPopUp).Inputs()[0].Value() }
+	app.send(types.ClipboardReadMsg{PopUp: popUp, Content: "text"})
+	if value() != "text" {
+		t.Fatalf("the input is %q", value())
+	}
+	app.send(types.ClipboardReadMsg{PopUp: popUp, Err: errors.New("no clipboard")})
+	app.press("esc")
+	app.send(types.ClipboardReadMsg{PopUp: popUp, Content: "late"})
+	if value() != "text" {
+		t.Fatalf("the closed popup got text: %q", value())
+	}
+}

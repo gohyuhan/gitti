@@ -9,14 +9,14 @@ import (
 // ------------------------------------
 //
 //	Handle Ctrl+p key interaction during typing state.
-//	Responsibility: Reads text from the system clipboard and inserts it at the cursor
-//	position within the currently focused input field or text area.
+//	Responsibility: Reads the text of the system clipboard. It is inserted at the cursor of the
+//	focused input when it arrives.
 //
 // ------------------------------------
 func handleTypingCtrlpKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	content, err := clipboard.ReadAll()
-	if err != nil {
-		return m, nil
+	popUp := m.PopUpModel
+	return m, func() tea.Msg {
+		content, err := clipboard.ReadAll()
+		return types.ClipboardReadMsg{PopUp: popUp, Content: content, Err: err}
 	}
-	return Paste(m, content)
 }

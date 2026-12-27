@@ -98,6 +98,7 @@ var jA = LanguageMapping{
 	KeyBindingForSelection:              []string{"[↑/↓] 行の選択を広げる", "[y] コピー", "[esc] キャンセル"},
 	CopyLinesSucceeded:                  "%d 行をコピーしました",
 	CopySentToTerminal:                  "テキストを端末に送りました。クリップボードに入るかどうかは端末の設定によります。",
+	PasteFailed:                         "貼り付けに失敗: %s。端末の貼り付けキーも使えます。",
 	Loading:                             "読み込み中...",
 	TimeAgoParseError:                   "時刻解析エラー",
 	TimeAgoJustNow:                      "たった今",

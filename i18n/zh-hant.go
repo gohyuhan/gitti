@@ -98,6 +98,7 @@ var zH_HANT = LanguageMapping{
 	KeyBindingForSelection:              []string{"[↑/↓] 選取更多行", "[y] 複製", "[esc] 取消"},
 	CopyLinesSucceeded:                  "已複製 %d 行",
 	CopySentToTerminal:                  "文字已傳送給終端機，是否寫入剪貼簿由終端機決定。",
+	PasteFailed:                         "貼上失敗：%s。也可以使用終端機的貼上鍵。",
 	Loading:                             "載入中...",
 	TimeAgoParseError:                   "時間解析錯誤",
 	TimeAgoJustNow:                      "剛剛",

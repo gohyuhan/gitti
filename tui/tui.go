@@ -210,6 +210,18 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case types.CopyFinishedMsg:
 		m.CopyInProgress = false
 		return gAM, services.FinishCopy(m, msg)
+	case types.ClipboardReadMsg:
+		if msg.Err != nil {
+			reason := fmt.Sprintf(i18n.LANGUAGEMAPPING.PasteFailed, coreutils.EscapeControlCharacters(msg.Err.Error()))
+			m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, "", logging.WARN, reason, false)
+			return gAM, nil
+		}
+		if m.PopUpModel != msg.PopUp {
+			return gAM, nil
+		}
+		model, cmd := interaction.GittiPasteInteraction(tea.PasteMsg{Content: msg.Content}, m)
+		gAM.model = model
+		return gAM, cmd
 	case types.IgnoreFinishedMsg:
 		if m.GitOperations.GitFiles != msg.GitFiles {
 			return gAM, nil
