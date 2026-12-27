@@ -7,6 +7,7 @@ var (
 	ice     = newPalette("#F2FBFF", "#7DD3FC", "#82AAFF", "#5B6FB5", "#3E4766")
 	orchid  = newPalette("#FFFFFF", "#D9C7FF", "#B496FF", "#9F7AEA", "#4F4A78")
 	leaf    = newPalette("#F3FFE8", "#98FB98", "#5FD38D", "#3F8F6B", "#3A4A5A")
+	bark    = newPalette("#A9745B", "#8FA06A", "#5FD38D", "#98FB98")
 	gold    = newPalette("#FFFDF0", "#F5E6A3", "#F0D278", "#B08D4A", "#4F4A52")
 	smoke   = newPalette("#C9D1EA", "#8B97BC", "#6B7A9E", "#3E4766")
 	blossom = newPalette("#FFFFFF", "#FFD1E8", "#FF9EC7", "#C76B98", "#57466A")
@@ -322,10 +323,10 @@ func drawWarp(s *scene, t float64) {
 		if way < 0 || way > 1 {
 			continue
 		}
-		glyph := "─"
+		glyph := "━"
 		switch slope := math.Abs(math.Tan(angle)) / 2; {
 		case slope > 1.2:
-			glyph = "│"
+			glyph = "┃"
 		case slope > 0.2 && math.Sin(angle)*math.Cos(angle) > 0:
 			glyph = "╲"
 		case slope > 0.2:
@@ -333,13 +334,13 @@ func drawWarp(s *scene, t float64) {
 		}
 		distance := 1.5 + far*(0.12*way+0.88*way*way)
 		length := 0.6 + far*0.3*way*way
-		for behind := 0.0; behind < length; behind += 0.5 {
-			age := behind / length
-			if way < 0.25 {
-				glyph = "·"
-			}
-			s.putAround(angle, distance-behind, glyph, ice.at(age*0.9+0.3*(1-way)))
+		if way < 0.2 {
+			glyph = "•"
 		}
+		for behind := length; behind > 0; behind -= 0.5 {
+			s.putAround(angle, distance-behind, glyph, ice.at(0.75*behind/length))
+		}
+		s.putAround(angle, distance, "●", ice.at(0))
 	}
 }
 
@@ -358,22 +359,16 @@ func drawTree(s *scene, t float64) {
 	var tips []tip
 	var branch func(x, y, angle, length, from float64, depth int, key int)
 	branch = func(x, y, angle, length, from float64, depth int, key int) {
-		glyph := "│"
-		switch lean := math.Cos(angle); {
-		case lean > 0.75 || lean < -0.75:
-			glyph = "─"
-		case lean > 0.22:
-			glyph = "╱"
-		case lean < -0.22:
-			glyph = "╲"
-		}
+		glyph := []string{"█", "█", "▓", "▓", "▒"}[depth]
 		for way := 0.0; way < length; way += 0.5 {
 			if from+way > grow {
 				return
 			}
 			px, py := x+2*way*math.Cos(angle), y-way*math.Sin(angle)
-			if s.random(int(px), int(py), 9) >= fade {
-				s.put(px, py, glyph, leaf.at(0.15+0.1*float64(depth)+0.4*fade))
+			for wide := range max(1, 3-depth) {
+				if s.random(int(px)+wide, int(py), 9) >= fade {
+					s.put(px+float64(wide), py, glyph, bark.at(0.22*float64(depth)))
+				}
 			}
 		}
 		x, y = x+2*length*math.Cos(angle), y-length*math.Sin(angle)
@@ -392,11 +387,14 @@ func drawTree(s *scene, t float64) {
 		if bloom == 0 {
 			continue
 		}
-		fall := size * 0.35 * fade * s.random(i, 4)
-		sway := 3 * fade * math.Sin(float64(i)+6*t)
-		s.put(tip.x+sway, tip.y+fall, glyphAt([]string{"·", "•", "✦"}, bloom*0.99), blossom.at(0.45*(1-bloom)+0.25+0.6*fade))
-		if bloom == 1 && i%2 == 0 {
-			s.put(tip.x+sway+1, tip.y+fall, "*", blossom.at(0.4+0.6*fade))
+		for petal := range 9 {
+			key := 9*i + petal
+			x := tip.x + 5*(s.random(key, 4)-0.5)*bloom + 4*fade*math.Sin(float64(key)+6*t)
+			y := tip.y + 2.6*(s.random(key, 5)-0.5)*bloom + size*0.5*fade*s.random(key, 6)
+			if s.random(key, 7) < fade*0.9 {
+				continue
+			}
+			s.put(x, y, glyphAt([]string{"●", "✦", "•", "·"}, max(1-bloom, fade)*0.99), blossom.at(0.1+0.4*s.random(key, 8)+0.45*fade))
 		}
 	}
 }
