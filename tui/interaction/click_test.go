@@ -54,10 +54,10 @@ func TestClickOnCommitFilesComponentPanel(t *testing.T) {
 	// Panel 0: 3 rows (top 0 to 2)
 	// Panel 1: 5+2 = 7 rows (top 3 to 9)
 	// Panel 2: 5+2 = 7 rows (top 10 to 16)
-	// Panel 3: top = 17. Border is 17, title is 18, row 0 is 19, row 1 is 20.
+	// Panel 3: top = 17. Border is 17, row 0 is 18, row 1 is 19.
 	clickMsg := tea.MouseClickMsg(tea.Mouse{
 		X:      10,
-		Y:      20,
+		Y:      19,
 		Button: tea.MouseLeft,
 	})
 

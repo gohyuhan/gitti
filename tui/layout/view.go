@@ -67,10 +67,10 @@ func GittiMainPageView(m *types.GittiModel) string {
 
 	// --- Components ---
 	GitStatusPanel := renderGitStatusComponentPanel(m)
-	localBranchesOrTagOrRemotePanel := renderLocalBranchesOrTagOrRemoteOrWorktreeComponentPanel(m.WindowLeftPanelWidth, m.LocalBranchesComponentPanelHeight, m)
-	modifiedFilesPanel := renderModifiedFilesComponentPanel(m.WindowLeftPanelWidth, m.ModifiedFilesComponentPanelHeight, m)
-	commitLogOrRefLogPanel := renderCommitLogOrRefLogComponentPanel(m.WindowLeftPanelWidth, m.CommitLogComponentPanelHeight, m)
-	stashFilesPanel := renderStashComponentPanel(m.WindowLeftPanelWidth, m.StashComponentPanelHeight, m)
+	localBranchesOrTagOrRemotePanel := renderListPanel(m, constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel, m.WindowLeftPanelWidth, m.LocalBranchesComponentPanelHeight)
+	modifiedFilesPanel := renderListPanel(m, constant.ModifiedFilesComponentPanel, m.WindowLeftPanelWidth, m.ModifiedFilesComponentPanelHeight)
+	commitLogOrRefLogPanel := renderListPanel(m, commitPanel(m), m.WindowLeftPanelWidth, m.CommitLogComponentPanelHeight)
+	stashFilesPanel := renderListPanel(m, constant.StashComponentPanel, m.WindowLeftPanelWidth, m.StashComponentPanelHeight)
 	detailPanel := renderDetailComponentPanel(m.DetailComponentPanelWidth, m.DetailComponentPanelHeight, m)
 	logPanel := renderLogComponentPanel(m.DetailComponentPanelWidth, m.LogComponentPanelHeight, m)
 	bottomBar := renderKeyBindingComponentPanel(m.Width, m)

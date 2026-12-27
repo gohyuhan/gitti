@@ -3,17 +3,9 @@ package layout
 import (
 	"strings"
 
-	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
-	branchComponent "github.com/gohyuhan/gitti/tui/component/branch"
-	commitlogComponent "github.com/gohyuhan/gitti/tui/component/commitlog"
 	filesComponent "github.com/gohyuhan/gitti/tui/component/files"
-	reflogComponent "github.com/gohyuhan/gitti/tui/component/reflog"
-	remoteComponent "github.com/gohyuhan/gitti/tui/component/remote"
-	stashComponent "github.com/gohyuhan/gitti/tui/component/stash"
-	tagComponent "github.com/gohyuhan/gitti/tui/component/tag"
-	worktreeComponent "github.com/gohyuhan/gitti/tui/component/worktree"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -43,17 +35,6 @@ func TuiWindowSizing(m *types.GittiModel) {
 
 	// update the dynamic size of the left panel
 	LeftPanelDynamicResize(m)
-
-	// reconstruct the component title
-	titleWidthLimit := m.WindowLeftPanelWidth - constant.ListItemOrTitleWidthPad - 2
-	m.CurrentRepoBranchesInfoList.Title = ansi.Truncate(branchComponent.ConstructLocalBranchComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoTagInfoList.Title = ansi.Truncate(tagComponent.ConstructTagComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoRemoteInfoList.Title = ansi.Truncate(remoteComponent.ConstructRemoteComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoWorktreeInfoList.Title = ansi.Truncate(worktreeComponent.ConstructWorktreeComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoModifiedFilesInfoList.Title = ansi.Truncate(filesComponent.ConstructModifiedFilesComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoCommitLogInfoList.Title = ansi.Truncate(commitlogComponent.ConstructCommitLogComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoRefLogInfoList.Title = ansi.Truncate(reflogComponent.ConstructRefLogComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoStashInfoList.Title = ansi.Truncate(stashComponent.ConstructStashComponentTitle(titleWidthLimit), titleWidthLimit, "...")
 
 	// update viewport of detail panel
 	UpdateDetailComponentViewportLayout(m)

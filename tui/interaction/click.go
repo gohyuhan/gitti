@@ -34,8 +34,8 @@ func handleLeftMouseClick(msg tea.MouseClickMsg, m *types.GittiModel) (*types.Gi
 		}
 	default:
 		// the row must be known before the panel gets the focus, which resizes the panels.
-		// the rows start below the top border and the title
-		selectionChanged := selectClickedRow(m, component, msg.Mouse().Y-top-2)
+		// the rows start below the top border
+		selectionChanged := selectClickedRow(m, component, msg.Mouse().Y-top-1)
 		if m.CurrentSelectedComponent != component {
 			m.CurrentSelectedComponent = component
 			m.CurrentSelectedComponentIndex = leftPanelIndex(component)

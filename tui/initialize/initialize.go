@@ -10,6 +10,7 @@ import (
 	stashComponent "github.com/gohyuhan/gitti/tui/component/stash"
 	tagComponent "github.com/gohyuhan/gitti/tui/component/tag"
 	worktreeComponent "github.com/gohyuhan/gitti/tui/component/worktree"
+	"github.com/gohyuhan/gitti/tui/utils"
 
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/textinput"
@@ -89,15 +90,15 @@ func InitGittiModel(tuiUpdateChannel chan interface{}, repoPath string, repoName
 		Width:                                                     0,
 		Height:                                                    0,
 		WindowLeftPanelRatio:                                      settings.GITTICONFIGSETTINGS.LeftPanelWidthRatio,
-		CurrentRepoBranchesInfoList:                               list.New([]list.Item{}, branchComponent.GitBranchItemDelegate{}, 0, 0),
-		CurrentRepoTagInfoList:                                    list.New([]list.Item{}, tagComponent.GitTagItemDelegate{}, 0, 0),
-		CurrentRepoModifiedFilesInfoList:                          list.New([]list.Item{}, filesComponent.GitModifiedFilesItemDelegate{}, 0, 0),
-		CurrentRepoCommitLogInfoList:                              list.New([]list.Item{}, commitlogComponent.GitCommitLogItemDelegate{}, 0, 0),
-		CurrentRepoRefLogInfoList:                                 list.New([]list.Item{}, reflogComponent.GitRefLogItemDelegate{}, 0, 0),
-		CurrentRepoStashInfoList:                                  list.New([]list.Item{}, stashComponent.GitStashItemDelegate{}, 0, 0),
-		CurrentRepoRemoteInfoList:                                 list.New([]list.Item{}, remoteComponent.GitRemoteItemDelegate{}, 0, 0),
-		CurrentRepoWorktreeInfoList:                               list.New([]list.Item{}, worktreeComponent.GitWorktreeItemDelegate{}, 0, 0),
-		CurrentRepoCommitFilesList:                                list.New([]list.Item{}, commitfilesComponent.GitCommitFileItemDelegate{}, 0, 0),
+		CurrentRepoBranchesInfoList:                               utils.NewPanelList(&list.Model{}, nil, branchComponent.GitBranchItemDelegate{}),
+		CurrentRepoTagInfoList:                                    utils.NewPanelList(&list.Model{}, nil, tagComponent.GitTagItemDelegate{}),
+		CurrentRepoModifiedFilesInfoList:                          utils.NewPanelList(&list.Model{}, nil, filesComponent.GitModifiedFilesItemDelegate{}),
+		CurrentRepoCommitLogInfoList:                              utils.NewPanelList(&list.Model{}, nil, commitlogComponent.GitCommitLogItemDelegate{}),
+		CurrentRepoRefLogInfoList:                                 utils.NewPanelList(&list.Model{}, nil, reflogComponent.GitRefLogItemDelegate{}),
+		CurrentRepoStashInfoList:                                  utils.NewPanelList(&list.Model{}, nil, stashComponent.GitStashItemDelegate{}),
+		CurrentRepoRemoteInfoList:                                 utils.NewPanelList(&list.Model{}, nil, remoteComponent.GitRemoteItemDelegate{}),
+		CurrentRepoWorktreeInfoList:                               utils.NewPanelList(&list.Model{}, nil, worktreeComponent.GitWorktreeItemDelegate{}),
+		CurrentRepoCommitFilesList:                                utils.NewPanelList(&list.Model{}, nil, commitfilesComponent.GitCommitFileItemDelegate{}),
 		DetailPanelParentComponent:                                "",
 		DetailPanelViewport:                                       vp,
 		DetailPanelViewportOffset:                                 0,
@@ -193,15 +194,15 @@ func ReinitGittiModel(m *types.GittiModel, repoPath string, repoName string, git
 	m.BranchUpStream = ""
 	m.TrackedUpstreamOrBranchIcon = ""
 	m.WindowLeftPanelRatio = settings.GITTICONFIGSETTINGS.LeftPanelWidthRatio
-	m.CurrentRepoBranchesInfoList = list.New([]list.Item{}, branchComponent.GitBranchItemDelegate{}, 0, 0)
-	m.CurrentRepoTagInfoList = list.New([]list.Item{}, tagComponent.GitTagItemDelegate{}, 0, 0)
-	m.CurrentRepoModifiedFilesInfoList = list.New([]list.Item{}, filesComponent.GitModifiedFilesItemDelegate{}, 0, 0)
-	m.CurrentRepoCommitLogInfoList = list.New([]list.Item{}, commitlogComponent.GitCommitLogItemDelegate{}, 0, 0)
-	m.CurrentRepoRefLogInfoList = list.New([]list.Item{}, reflogComponent.GitRefLogItemDelegate{}, 0, 0)
-	m.CurrentRepoStashInfoList = list.New([]list.Item{}, stashComponent.GitStashItemDelegate{}, 0, 0)
-	m.CurrentRepoRemoteInfoList = list.New([]list.Item{}, remoteComponent.GitRemoteItemDelegate{}, 0, 0)
-	m.CurrentRepoWorktreeInfoList = list.New([]list.Item{}, worktreeComponent.GitWorktreeItemDelegate{}, 0, 0)
-	m.CurrentRepoCommitFilesList = list.New([]list.Item{}, commitfilesComponent.GitCommitFileItemDelegate{}, 0, 0)
+	m.CurrentRepoBranchesInfoList = utils.NewPanelList(&list.Model{}, nil, branchComponent.GitBranchItemDelegate{})
+	m.CurrentRepoTagInfoList = utils.NewPanelList(&list.Model{}, nil, tagComponent.GitTagItemDelegate{})
+	m.CurrentRepoModifiedFilesInfoList = utils.NewPanelList(&list.Model{}, nil, filesComponent.GitModifiedFilesItemDelegate{})
+	m.CurrentRepoCommitLogInfoList = utils.NewPanelList(&list.Model{}, nil, commitlogComponent.GitCommitLogItemDelegate{})
+	m.CurrentRepoRefLogInfoList = utils.NewPanelList(&list.Model{}, nil, reflogComponent.GitRefLogItemDelegate{})
+	m.CurrentRepoStashInfoList = utils.NewPanelList(&list.Model{}, nil, stashComponent.GitStashItemDelegate{})
+	m.CurrentRepoRemoteInfoList = utils.NewPanelList(&list.Model{}, nil, remoteComponent.GitRemoteItemDelegate{})
+	m.CurrentRepoWorktreeInfoList = utils.NewPanelList(&list.Model{}, nil, worktreeComponent.GitWorktreeItemDelegate{})
+	m.CurrentRepoCommitFilesList = utils.NewPanelList(&list.Model{}, nil, commitfilesComponent.GitCommitFileItemDelegate{})
 	m.CommitFilesCache = nil
 	m.CommitFilesCommitHash = ""
 	m.DetailPanelParentComponent = ""

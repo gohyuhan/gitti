@@ -56,11 +56,6 @@ func PanelAt(m *types.GittiModel, x int, y int) (component string, top int) {
 		return "", 0
 	}
 	if x < m.WindowLeftPanelWidth {
-		commitPanel := constant.CommitLogOrRefLogComponentPanel
-		if m.CurrentSelectedComponent == constant.CommitFilesComponentPanel ||
-			(m.CurrentSelectedComponent == constant.DetailComponentPanel && m.DetailPanelParentComponent == constant.CommitFilesComponentPanel) {
-			commitPanel = constant.CommitFilesComponentPanel
-		}
 		for _, panel := range []struct {
 			component string
 			height    int
@@ -68,7 +63,7 @@ func PanelAt(m *types.GittiModel, x int, y int) (component string, top int) {
 			{constant.GitStatusComponentPanel, 1},
 			{constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel, m.LocalBranchesComponentPanelHeight},
 			{constant.ModifiedFilesComponentPanel, m.ModifiedFilesComponentPanelHeight},
-			{commitPanel, m.CommitLogComponentPanelHeight},
+			{commitPanel(m), m.CommitLogComponentPanelHeight},
 			{constant.StashComponentPanel, m.StashComponentPanelHeight},
 		} {
 			if y < top+panel.height+borders {

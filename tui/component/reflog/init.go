@@ -2,9 +2,7 @@ package reflog
 
 import (
 	"charm.land/bubbles/v2/list"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -24,8 +22,6 @@ func InitGitRefLogList(m *types.GittiModel) bool {
 	previousSelectedRefLog := m.CurrentRepoRefLogInfoList.SelectedItem()
 	selectedRefLogPosition := -1
 
-	titleWidthLimit := m.WindowLeftPanelWidth - constant.ListItemOrTitleWidthPad - 2
-
 	if previousSelectedRefLog != nil {
 		for index, refLog := range latestRefLogArray {
 			// we use reflog hash here to determine if it was the same file as the reflog hash is unique
@@ -44,20 +40,7 @@ func InitGitRefLogList(m *types.GittiModel) bool {
 
 	previousRefLogCount := len(m.CurrentRepoRefLogInfoList.Items())
 
-	m.CurrentRepoRefLogInfoList = list.New(items, GitRefLogItemDelegate{}, m.WindowLeftPanelWidth, m.RefLogComponentPanelHeight)
-	m.CurrentRepoRefLogInfoList.SetShowPagination(false)
-	m.CurrentRepoRefLogInfoList.SetShowStatusBar(false)
-	m.CurrentRepoRefLogInfoList.SetFilteringEnabled(false)
-	m.CurrentRepoRefLogInfoList.SetShowFilter(false)
-	m.CurrentRepoRefLogInfoList.Title = ansi.Truncate(ConstructRefLogComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoRefLogInfoList.Styles.Title = style.TitleStyle
-	m.CurrentRepoRefLogInfoList.Styles.TitleBar = style.NewStyle
-	m.CurrentRepoRefLogInfoList.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-
-	// Custom Help Model for Count Display
-	m.CurrentRepoRefLogInfoList.SetShowHelp(true)
-	m.CurrentRepoRefLogInfoList.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
-	m.CurrentRepoRefLogInfoList.AdditionalShortHelpKeys = utils.ListCounterHelper(m, &m.CurrentRepoRefLogInfoList, constant.SHOW_REFLOG)
+	m.CurrentRepoRefLogInfoList = utils.NewPanelList(&m.CurrentRepoRefLogInfoList, items, GitRefLogItemDelegate{})
 
 	if len(items) < 1 {
 		return len(items) != previousRefLogCount

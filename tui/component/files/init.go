@@ -2,9 +2,7 @@ package files
 
 import (
 	"charm.land/bubbles/v2/list"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -24,8 +22,6 @@ func InitModifiedFilesList(m *types.GittiModel) bool {
 	previousSelectedFile := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
 	selectedFilesPosition := -1
 
-	titleWidthLimit := m.WindowLeftPanelWidth - constant.ListItemOrTitleWidthPad - 2
-
 	for _, modifiedFile := range latestModifiedFilesArray {
 		items = append(items, GitModifiedFilesItem(modifiedFile))
 	}
@@ -42,20 +38,7 @@ func InitModifiedFilesList(m *types.GittiModel) bool {
 
 	previousModifiedFilesCount := len(m.CurrentRepoModifiedFilesInfoList.Items())
 
-	m.CurrentRepoModifiedFilesInfoList = list.New(items, GitModifiedFilesItemDelegate{}, m.WindowLeftPanelWidth, m.ModifiedFilesComponentPanelHeight)
-	m.CurrentRepoModifiedFilesInfoList.SetShowPagination(false)
-	m.CurrentRepoModifiedFilesInfoList.SetShowStatusBar(false)
-	m.CurrentRepoModifiedFilesInfoList.SetFilteringEnabled(false)
-	m.CurrentRepoModifiedFilesInfoList.SetShowFilter(false)
-	m.CurrentRepoModifiedFilesInfoList.Title = ansi.Truncate(ConstructModifiedFilesComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoModifiedFilesInfoList.Styles.Title = style.TitleStyle
-	m.CurrentRepoModifiedFilesInfoList.Styles.TitleBar = style.NewStyle
-	m.CurrentRepoModifiedFilesInfoList.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-
-	// Custom Help Model for Count Display
-	m.CurrentRepoModifiedFilesInfoList.SetShowHelp(true)
-	m.CurrentRepoModifiedFilesInfoList.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
-	m.CurrentRepoModifiedFilesInfoList.AdditionalShortHelpKeys = utils.ListCounterHelper(m, &m.CurrentRepoModifiedFilesInfoList, constant.ModifiedFilesComponentPanel)
+	m.CurrentRepoModifiedFilesInfoList = utils.NewPanelList(&m.CurrentRepoModifiedFilesInfoList, items, GitModifiedFilesItemDelegate{})
 
 	if len(items) < 1 {
 		return len(items) != previousModifiedFilesCount

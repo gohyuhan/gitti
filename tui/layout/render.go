@@ -7,9 +7,7 @@ import (
 
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 
-	"charm.land/bubbles/v2/list"
 	"charm.land/lipgloss/v2"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/api/git"
 	gitticonst "github.com/gohyuhan/gitti/constant"
 	"github.com/gohyuhan/gitti/i18n"
@@ -25,18 +23,12 @@ import (
 
 // ------------------------------------
 //
-//	Draw a border around the content of a panel, or return the last result when nothing changed
+//	Draw a frame around the content of a panel, or return the last result when nothing changed
 //
 // ------------------------------------
-func drawPanel(m *types.GittiModel, name string, isSelected bool, width int, height int, content string) string {
-	input := types.DrawingInput{IsSelected: isSelected, Width: width, Height: height, Contents: [5]string{content}}
-	return m.Drawing.Part(name, input, func() string {
-		borderStyle := style.PanelBorderStyle
-		if isSelected {
-			borderStyle = style.SelectedBorderStyle
-		}
-		return borderStyle.Width(width).Height(height).Render(content)
-	})
+func drawPanel(m *types.GittiModel, name string, frame style.Frame, content string) string {
+	input := types.DrawingInput{IsSelected: frame.IsSelected, Width: frame.Width, Height: frame.Height, Contents: [5]string{content, frame.Title, frame.Footer}}
+	return m.Drawing.Part(name, input, func() string { return frame.Render(content) })
 }
 
 // ------------------------------------
@@ -107,90 +99,44 @@ func renderGitStatusComponentPanel(m *types.GittiModel) string {
 		// the max width is the window width - padding - the length of RemoteSyncStateLineString
 		repoTrackBranchName = utils.TruncateString(repoTrackBranchName, m.WindowLeftPanelWidth-constant.ListItemOrTitleWidthPad-additionalWidth)
 
-		return drawPanel(m, "status", isSelected, m.WindowLeftPanelWidth, 1, remoteSyncStateLineString+repoTrackBranchName)
+		return drawPanel(m, "status", style.Frame{Width: m.WindowLeftPanelWidth, Height: 1 + 2, IsSelected: isSelected}, remoteSyncStateLineString+repoTrackBranchName)
 	} else {
 		var gitStateInProgress string
 
 		gitStateInProgress = utils.TruncateString(fmt.Sprintf(i18n.LANGUAGEMAPPING.GitCertainStateStillInProgress, m.CurrentGitRepoStatus), m.WindowLeftPanelWidth-constant.ListItemOrTitleWidthPad-2)
 
-		return drawPanel(m, "status", isSelected, m.WindowLeftPanelWidth, 1, lipgloss.NewStyle().Foreground(style.ColorError).Render("!")+" "+gitStateInProgress)
+		return drawPanel(m, "status", style.Frame{Width: m.WindowLeftPanelWidth, Height: 1 + 2, IsSelected: isSelected}, lipgloss.NewStyle().Foreground(style.ColorError).Render("!")+" "+gitStateInProgress)
 	}
 }
 
 // ------------------------------------
 //
-//	Render the list of a left panel. A panel with a single line shows the title and, at the right
-//	edge, the position in the list and its filter.
+//	Render a left panel with a list
 //
 // ------------------------------------
-func renderPanelList(panelList *list.Model, width int, height int) string {
-	if height > constant.CompactPanelHeight || panelList.AdditionalShortHelpKeys == nil {
-		return panelList.View()
-	}
-	const borders = 2
-	width -= borders
-	counter := utils.TruncateString(panelList.AdditionalShortHelpKeys()[0].Help().Key, width/2)
-	title := ansi.Truncate(panelList.Title, width-lipgloss.Width(counter)-1, "…")
-	gap := strings.Repeat(" ", max(0, width-lipgloss.Width(title)-lipgloss.Width(counter)))
-	return title + gap + panelList.Help.Styles.ShortKey.Render(counter)
+func renderListPanel(m *types.GittiModel, component string, width int, height int) string {
+	panelList, _ := PanelList(m, component)
+	const borders, corners = 2, 4
+	return drawPanel(m, component, style.Frame{
+		Title:      panelTitle(m, component, width-corners),
+		Footer:     panelFooter(m, component, width-corners),
+		Width:      width,
+		Height:     height + borders,
+		IsSelected: m.CurrentSelectedComponent == component,
+	}, panelList.View())
 }
 
 // ------------------------------------
 //
-//	Render the left-column panel that switches between local branches, tags,
-//	remotes, and worktrees based on m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing.
+//	Return the commit panel, or the panel with the files of a commit that takes its place
 //
 // ------------------------------------
-func renderLocalBranchesOrTagOrRemoteOrWorktreeComponentPanel(width int, height int, m *types.GittiModel) string {
-	var content string
-	switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
-	case constant.SHOW_LOCAL_BRANCH:
-		content = renderPanelList(&m.CurrentRepoBranchesInfoList, width, height)
-	case constant.SHOW_TAG:
-		content = renderPanelList(&m.CurrentRepoTagInfoList, width, height)
-	case constant.SHOW_REMOTE:
-		content = renderPanelList(&m.CurrentRepoRemoteInfoList, width, height)
-	case constant.SHOW_WORKTREE:
-		content = renderPanelList(&m.CurrentRepoWorktreeInfoList, width, height)
-	}
-	isSelected := m.CurrentSelectedComponent == constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel
-	return drawPanel(m, "branches", isSelected, width, height, content)
-}
-
-// ------------------------------------
-//
-//	Render the modified files panel showing the list of staged/unstaged/untracked
-//	and conflicted files in the working tree.
-//
-// ------------------------------------
-func renderModifiedFilesComponentPanel(width int, height int, m *types.GittiModel) string {
-	isSelected := m.CurrentSelectedComponent == constant.ModifiedFilesComponentPanel
-	return drawPanel(m, "files", isSelected, width, height, renderPanelList(&m.CurrentRepoModifiedFilesInfoList, width, height))
-}
-
-// ------------------------------------
-//
-//	Render the commit log / reflog panel, switching between commit history and
-//	reflog views based on m.CurrentCommitLogOrRefLogComponentShowing.
-//
-// ------------------------------------
-func renderCommitLogOrRefLogComponentPanel(width int, height int, m *types.GittiModel) string {
-
-	var content string
+func commitPanel(m *types.GittiModel) string {
 	if m.CurrentSelectedComponent == constant.CommitFilesComponentPanel ||
 		(m.CurrentSelectedComponent == constant.DetailComponentPanel && m.DetailPanelParentComponent == constant.CommitFilesComponentPanel) {
-		content = renderPanelList(&m.CurrentRepoCommitFilesList, width, height)
-	} else {
-		switch m.CurrentCommitLogOrRefLogComponentShowing {
-		case constant.SHOW_COMMITLOG:
-			content = renderPanelList(&m.CurrentRepoCommitLogInfoList, width, height)
-		case constant.SHOW_REFLOG:
-			content = renderPanelList(&m.CurrentRepoRefLogInfoList, width, height)
-		}
+		return constant.CommitFilesComponentPanel
 	}
-
-	isSelected := m.CurrentSelectedComponent == constant.CommitLogOrRefLogComponentPanel || m.CurrentSelectedComponent == constant.CommitFilesComponentPanel
-	return drawPanel(m, "commits", isSelected, width, height, content)
+	return constant.CommitLogOrRefLogComponentPanel
 }
 
 // ------------------------------------
@@ -202,12 +148,12 @@ func renderCommitLogOrRefLogComponentPanel(width int, height int, m *types.Gitti
 //
 // ------------------------------------
 func renderDetailComponentPanel(width int, height int, m *types.GittiModel) string {
-	const titleHeight = 3
+	const borders, titleHeight = 2, 3
 	isLineEditing, isSplit := m.IsLineEditingState.Load(), m.ShowDetailPanelTwo.Load()
 	isSideBySide := isSplit && m.DetailComponentPanelLayout == constant.HORIZONTAL
 
 	var title string
-	contentHeight := height
+	contentHeight := height + borders
 	if isLineEditing {
 		title = style.PanelBorderStyle.Width(width).Render(utils.TruncateString(i18n.LANGUAGEMAPPING.LineEditingModeTitle, width-4))
 		contentHeight -= titleHeight
@@ -245,12 +191,13 @@ func renderDetailComponentPanel(width int, height int, m *types.GittiModel) stri
 
 // ------------------------------------
 //
-//	Draw one of the detail panels, with the line cursor in front of its text when there is one
+//	Draw one of the detail panels, borders included in its size, with the line cursor in front of
+//	its text when there is one
 //
 // ------------------------------------
 func drawDetailPanel(m *types.GittiModel, name string, isSelected bool, width int, height int, cursor string, text string) string {
 	if cursor == "" {
-		return drawPanel(m, name, isSelected, width, height, text)
+		return drawPanel(m, name, style.Frame{Width: width, Height: height, IsSelected: isSelected}, text)
 	}
 	const borders, cursorWidth = 2, 3
 	content := m.Drawing.Part(name+"Lines", types.DrawingInput{Width: width, Height: height, Contents: [5]string{cursor, text}}, func() string {
@@ -260,17 +207,7 @@ func drawDetailPanel(m *types.GittiModel, name string, isSelected bool, width in
 			style.NewStyle.Width(width-cursorWidth).Height(height-borders).Render(text),
 		)
 	})
-	return drawPanel(m, name, isSelected, width, height, content)
-}
-
-// ------------------------------------
-//
-//	Render the stash panel showing the list of git stash entries.
-//
-// ------------------------------------
-func renderStashComponentPanel(width int, height int, m *types.GittiModel) string {
-	isSelected := m.CurrentSelectedComponent == constant.StashComponentPanel
-	return drawPanel(m, "stash", isSelected, width, height, renderPanelList(&m.CurrentRepoStashInfoList, width, height))
+	return drawPanel(m, name, style.Frame{Width: width, Height: height, IsSelected: isSelected}, content)
 }
 
 // ------------------------------------
@@ -281,7 +218,7 @@ func renderStashComponentPanel(width int, height int, m *types.GittiModel) strin
 // ------------------------------------
 func renderLogComponentPanel(width int, height int, m *types.GittiModel) string {
 	isSelected := m.CurrentSelectedComponent == constant.LogComponentPanel
-	return drawPanel(m, "log", isSelected, width, height, m.CurrentLogComponentViewport.View())
+	return drawPanel(m, "log", style.Frame{Width: width, Height: height + 2, IsSelected: isSelected}, m.CurrentLogComponentViewport.View())
 }
 
 // ------------------------------------

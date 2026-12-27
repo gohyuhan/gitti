@@ -2,9 +2,7 @@ package tag
 
 import (
 	"charm.land/bubbles/v2/list"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -21,8 +19,6 @@ func InitTagList(m *types.GittiModel) bool {
 
 	previousSelectedTag := m.CurrentRepoTagInfoList.SelectedItem()
 	selectedTagPosition := -1
-
-	titleWidthLimit := m.WindowLeftPanelWidth - constant.ListItemOrTitleWidthPad - 2
 
 	if previousSelectedTag != nil {
 		previousSelectedTagInfo := previousSelectedTag.(GitTagItem)
@@ -44,21 +40,7 @@ func InitTagList(m *types.GittiModel) bool {
 
 	previousTagsCount := len(m.CurrentRepoTagInfoList.Items())
 
-	m.CurrentRepoTagInfoList = list.New(latestTagArray, GitTagItemDelegate{}, m.WindowLeftPanelWidth, m.LocalBranchesComponentPanelHeight)
-	m.CurrentRepoTagInfoList.SetShowPagination(false)
-	m.CurrentRepoTagInfoList.SetShowStatusBar(false)
-	m.CurrentRepoTagInfoList.SetFilteringEnabled(false)
-	m.CurrentRepoTagInfoList.SetShowFilter(false)
-	m.CurrentRepoTagInfoList.Title = ansi.Truncate(ConstructTagComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoTagInfoList.Styles.Title = style.TitleStyle
-	m.CurrentRepoTagInfoList.Styles.PaginationStyle = style.PaginationStyle
-	m.CurrentRepoTagInfoList.Styles.TitleBar = style.NewStyle
-	m.CurrentRepoTagInfoList.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-
-	// Custom Help Model for Count Display
-	m.CurrentRepoTagInfoList.SetShowHelp(true)
-	m.CurrentRepoTagInfoList.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
-	m.CurrentRepoTagInfoList.AdditionalShortHelpKeys = utils.ListCounterHelper(m, &m.CurrentRepoTagInfoList, constant.SHOW_TAG)
+	m.CurrentRepoTagInfoList = utils.NewPanelList(&m.CurrentRepoTagInfoList, latestTagArray, GitTagItemDelegate{})
 
 	if len(latestTagArray) < 1 {
 		return len(latestTagArray) != previousTagsCount

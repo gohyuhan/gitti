@@ -147,35 +147,20 @@ func FilterListItems(items []list.Item, query string, previousSelected list.Item
 
 // ------------------------------------
 //
-//	ListCounterHelper returns a function that generates a counter display e.g. ("3/10")
-//	showing the current item position in the list for the main left panel. When a panel
-//	filter query is set for filterKey, it is appended as "/query". While the query is
-//	being typed, the panel filter text input is shown beside the counter instead.
+//	NewPanelList returns the list of a left panel, as large as the one it replaces. The title and
+//	the position are in the border of the panel.
 //
 // ------------------------------------
-func ListCounterHelper(m *types.GittiModel, list *list.Model, filterKey string) func() []key.Binding {
-	return func() []key.Binding {
-		currentIndex := list.Index() + 1
-		totalCount := len(list.Items())
-		countStr := fmt.Sprintf("%d/%d", currentIndex, totalCount)
-		if totalCount == 0 {
-			countStr = "0/0"
-		}
-		if m.IsPanelFiltering.Load() && CurrentPanelFilterKey(m) == filterKey {
-			countStr = ListCounterWithFilterInput(list, &m.PanelFilterInput, m.WindowLeftPanelWidth)
-		} else {
-			if query := m.PanelFilterQuery[filterKey]; query != "" {
-				countStr = fmt.Sprintf("%s /%s", countStr, query)
-			}
-			countStr = TruncateString(countStr, m.WindowLeftPanelWidth-constant.ListItemOrTitleWidthPad-2)
-		}
-		return []key.Binding{
-			key.NewBinding(
-				key.WithKeys(countStr),
-				key.WithHelp(countStr, ""),
-			),
-		}
-	}
+func NewPanelList(previous *list.Model, items []list.Item, delegate list.ItemDelegate) list.Model {
+	panelList := list.New(items, delegate, previous.Width(), previous.Height())
+	panelList.SetShowTitle(false)
+	panelList.SetShowFilter(false)
+	panelList.SetFilteringEnabled(false)
+	panelList.SetShowStatusBar(false)
+	panelList.SetShowPagination(false)
+	panelList.SetShowHelp(false)
+	panelList.KeyMap = list.KeyMap{}
+	return panelList
 }
 
 // ------------------------------------

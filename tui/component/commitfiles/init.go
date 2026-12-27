@@ -2,14 +2,10 @@ package commitfiles
 
 import (
 	"context"
-	"fmt"
 
 	"charm.land/bubbles/v2/list"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/api/git"
-	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -66,22 +62,7 @@ func InitCommitFilesList(m *types.GittiModel) bool {
 		shortHash = shortHash[:7]
 	}
 
-	titleWidthLimit := m.WindowLeftPanelWidth - constant.ListItemOrTitleWidthPad - 2
-	titleText := fmt.Sprintf(i18n.LANGUAGEMAPPING.CommitFilesTitleFormat, shortHash, len(items))
-
-	m.CurrentRepoCommitFilesList = list.New(items, GitCommitFileItemDelegate{}, m.WindowLeftPanelWidth, m.CommitLogComponentPanelHeight)
-	m.CurrentRepoCommitFilesList.SetShowPagination(false)
-	m.CurrentRepoCommitFilesList.SetShowStatusBar(false)
-	m.CurrentRepoCommitFilesList.SetFilteringEnabled(false)
-	m.CurrentRepoCommitFilesList.SetShowFilter(false)
-	m.CurrentRepoCommitFilesList.Title = ansi.Truncate(titleText, titleWidthLimit, "...")
-	m.CurrentRepoCommitFilesList.Styles.Title = style.TitleStyle
-	m.CurrentRepoCommitFilesList.Styles.TitleBar = style.NewStyle
-	m.CurrentRepoCommitFilesList.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-
-	m.CurrentRepoCommitFilesList.SetShowHelp(true)
-	m.CurrentRepoCommitFilesList.KeyMap = list.KeyMap{}
-	m.CurrentRepoCommitFilesList.AdditionalShortHelpKeys = utils.ListCounterHelper(m, &m.CurrentRepoCommitFilesList, constant.CommitFilesComponentPanel)
+	m.CurrentRepoCommitFilesList = utils.NewPanelList(&m.CurrentRepoCommitFilesList, items, GitCommitFileItemDelegate{})
 
 	if len(items) > 0 {
 		targetIndex := 0

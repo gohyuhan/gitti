@@ -34,6 +34,7 @@ var (
 	TitleStyle                                     = NewStyle.Bold(true)
 	TitleCurrentComponentStyle                     = NewStyle.Foreground(ColorPurpleVibrant)
 	TitleNonCurrentComponentStyle                  = NewStyle.Foreground(ColorPurpleSoft).Faint(true)
+	PanelFooterStyle                               = NewStyle.Foreground(ColorBlueMuted)
 	PromptTitleStyle                               = NewStyle.Foreground(ColorPurpleSoft).Bold(true)
 	BottomKeyBindingStyle                          = NewStyle.Foreground(ColorCyanSoft)
 	PanelBorderStyle                               = NewStyle.Border(lipgloss.RoundedBorder()).Padding(0).Margin(0).BorderForeground(ColorBlueGrayMuted)
