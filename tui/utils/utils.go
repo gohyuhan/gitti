@@ -20,18 +20,20 @@ import (
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
+	coreutils "github.com/gohyuhan/gitti/utils"
 	"golang.org/x/text/width"
 )
 
 // ------------------------------------
 //
 //	TruncateString trims string s to fit within given display width,
-//	accounting for wide CJK characters, and appends "…" if truncated.
+//	accounting for wide CJK characters, and appends "…" if truncated. s is plain text: control
+//	characters are shown as git shows them, e.g. \033, so a name can not move or color other text.
 //
 // ------------------------------------
 func TruncateString(s string, maxWidth int) string {
 	displayWidth := 0
-	runes := []rune(s)
+	runes := []rune(coreutils.EscapeControlCharacters(s))
 	var result []rune
 
 	for _, r := range runes {
@@ -63,10 +65,11 @@ func TruncateString(s string, maxWidth int) string {
 
 // ------------------------------------
 //
-//	Cut s from the left to maxWidth, for paths, where the end tells them apart
+//	Like TruncateString, but cut s from the left, for paths, where the end tells them apart
 //
 // ------------------------------------
 func TruncateStringLeft(s string, maxWidth int) string {
+	s = coreutils.EscapeControlCharacters(s)
 	width := ansi.StringWidth(s)
 	if width <= maxWidth {
 		return s

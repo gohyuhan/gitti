@@ -63,7 +63,7 @@ func describe(err error) (title string, reason string) {
 	if errors.As(err, &operationErr) {
 		lines := make([]string, 0, len(operationErr.Output))
 		for _, line := range operationErr.Output {
-			lines = append(lines, utils.EscapeControlCharacters(strings.ReplaceAll(line, "\t", "    ")))
+			lines = append(lines, utils.KeepColorsOnly(line))
 		}
 		reason = strings.TrimSpace(strings.Join(lines, "\n"))
 		if reason == "" {

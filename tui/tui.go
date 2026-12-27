@@ -301,7 +301,8 @@ func (gAM *GittiAppModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // ------------------------------------
 func (gAM *GittiAppModel) View() tea.View {
 	var v tea.View
-	v.SetContent(layout.GittiMainPageView(gAM.model))
+	// names, titles and list items come from the repository too: nothing but colors gets to the terminal
+	v.SetContent(coreutils.KeepColorsOnly(layout.GittiMainPageView(gAM.model)))
 	v.AltScreen = true
 	v.MouseMode = tea.MouseModeCellMotion
 	return v

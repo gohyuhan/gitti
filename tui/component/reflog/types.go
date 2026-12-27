@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	coreutils "github.com/gohyuhan/gitti/utils"
 )
 
 // ------------------------------------
@@ -45,7 +46,7 @@ func (d GitRefLogItemDelegate) Render(w io.Writer, m list.Model, index int, list
 		return
 	}
 
-	str := fmt.Sprintf("%s %s", style.NewStyle.Foreground(style.ColorYellowWarm).Render(i.Hash[:7]), i.InfoDesc)
+	str := fmt.Sprintf("%s %s", style.NewStyle.Foreground(style.ColorYellowWarm).Render(i.Hash[:7]), coreutils.EscapeControlCharacters(i.InfoDesc))
 
 	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad
 

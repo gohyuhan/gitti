@@ -13,6 +13,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/motion"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/utils"
 )
 
 // rowStart is the cell of a text that is drawn at the left of a row
@@ -240,7 +241,7 @@ func SelectedText(m *types.GittiModel) string {
 	}
 	marked := slices.Clone(lines[first:min(len(lines), last+1)])
 	for i, line := range marked {
-		marked[i] = strings.TrimSuffix(ansi.Strip(line), "\r")
+		marked[i] = ansi.Strip(utils.KeepColorsOnly(line))
 	}
 	if !isWholeLines(selection) {
 		return cutColumns(marked[0], min(selection.Anchor.Column, selection.End.Column), max(selection.Anchor.Column, selection.End.Column)+1)

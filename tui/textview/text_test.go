@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// A text that is set in another way keeps old search matches.
+// A text that is set in another way keeps old search matches and can hold escape sequences.
 func TestEveryTextIsSetWithSetText(t *testing.T) {
 	setContent := regexp.MustCompile(`\.SetContent(Lines)?\(`)
 	err := filepath.WalkDir("..", func(path string, entry os.DirEntry, err error) error {
