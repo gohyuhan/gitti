@@ -29,7 +29,8 @@ func GitRemotePushService(m *types.GittiModel, remoteName string, pushType strin
 		go func(ctx context.Context) {
 			defer cancel()
 
-			exitStatusCode := m.GitOperations.GitCommit.GitPush(ctx, remoteName, pushType, checkoutBranch)
+			target := m.GitOperations.GitCommit.DefaultPushTarget(remoteName, checkoutBranch)
+			exitStatusCode := m.GitOperations.GitCommit.GitPush(ctx, target, pushType, checkoutBranch)
 			data := types.GitPushResultEventDataStructure{
 				Success: exitStatusCode == 0,
 			}

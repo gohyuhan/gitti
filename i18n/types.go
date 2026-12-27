@@ -323,9 +323,12 @@ type LanguageMapping struct {
 	// Choose Remote
 	ChooseRemoteTitle string
 	// Choose push option
-	NormalPush         string
-	ForcePushSafe      string
-	ForcePushDangerous string
+	NormalPush                     string
+	ForcePushSafe                  string
+	ForcePushDangerous             string
+	PushSafetyCheckFailed          string // error
+	PushStoppedUnseenCommits       string // remote branch, number of commits
+	PushStoppedUnseenCommitsAdvice string // name of the dangerous force push option
 	// Create New Branch
 	CreateNewBranchPrompt          string
 	EnterRemoteBranchPrompt        string

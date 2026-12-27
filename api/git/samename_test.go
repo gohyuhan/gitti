@@ -70,7 +70,7 @@ func TestFirstPushOfABranchWithASameNamedTag(t *testing.T) {
 	r.git("checkout", "-q", "release", "--")
 
 	gitCommit := InitGitCommit(make(chan string, 1000), r.lock, r.logger)
-	if status := gitCommit.GitPush(context.Background(), "origin", PUSH, "release"); status != 0 {
+	if status := gitCommit.GitPush(context.Background(), gitCommit.DefaultPushTarget("origin", "release"), PUSH, "release"); status != 0 {
 		t.Fatalf("push failed: %q", gitCommit.GitRemotePushOutput())
 	}
 	if got, want := r.git("rev-parse", "refs/remotes/origin/release"), r.git("rev-parse", "refs/heads/release"); got != want {

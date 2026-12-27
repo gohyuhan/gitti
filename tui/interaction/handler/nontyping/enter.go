@@ -217,7 +217,15 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				selectedOption := popUp.PushOptionList.SelectedItem()
 				if selectedOption != nil {
 					if m.GitPushRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
-						gitArgs := m.GitOperations.GitCommit.GitPushWithSigning(popUp.RemoteName, selectedOption.(pushPopUp.GitPushOptionItem).PushType, m.CheckOutBranch)
+						target := m.GitOperations.GitCommit.DefaultPushTarget(popUp.RemoteName, m.CheckOutBranch)
+						gitArgs, canPush := m.GitOperations.GitCommit.GitPushWithSigning(target, selectedOption.(pushPopUp.GitPushOptionItem).PushType, m.CheckOutBranch)
+						if !canPush {
+							m.PopUpType = constant.GitRemotePushPopUp
+							pushPopUp.InitGitRemotePushPopUpModel(m)
+							pushPopUp.UpdatePopUpGitRemotePushOutputViewport(m)
+							pushPopUp.UpdateGitPushResultEvent(m, types.GitPushResultEventDataStructure{Success: false})
+							return m, nil
+						}
 						return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.GIT_PUSH_WITH_SIGNING_OPS)
 					} else {
 						m.PopUpType = constant.GitRemotePushPopUp
