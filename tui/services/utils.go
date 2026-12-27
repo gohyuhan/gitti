@@ -27,6 +27,12 @@ import (
 )
 
 // services was to bridge api and the needs of the terminal interface logic so that it can be compatible and feels smooth and not clunky
+// While the selection moves, e.g. with a held arrow key, only the item where it rests is read.
+const (
+	selectionMovingInterval = 150 * time.Millisecond // between two items, longer than a key takes to repeat
+	selectionRestTime       = 80 * time.Millisecond
+)
+
 // ------------------------------------
 //
 //		For fetching detail component panel info
@@ -72,6 +78,11 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 
 	shownDiffSource := m.ShownDiffSource
 
+	isSelectionMoving := reinit && time.Since(m.LastDetailPanelReinit) < selectionMovingInterval
+	if reinit {
+		m.LastDetailPanelReinit = time.Now()
+	}
+
 	go func(ctx context.Context) {
 		defer cancel()
 
@@ -112,6 +123,13 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 		if reinit {
 			m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
 				Event: constant.DETAIL_COMPONENT_PANEL_LAYOUT_STATE_REINIT_EVENT,
+			}
+		}
+		if isSelectionMoving {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(selectionRestTime):
 			}
 		}
 		switch theCurrentSelectedComponent {

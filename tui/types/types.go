@@ -3,6 +3,7 @@ package types
 import (
 	"context"
 	"sync/atomic"
+	"time"
 
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/textinput"
@@ -96,6 +97,7 @@ type GittiModel struct {
 	LineEditingIndexCursorViewport                            viewport.Model
 	LineEditingIndexCursorTwoViewport                         viewport.Model
 	DetailPanelViewportOGStringArray                          []string
+	LastDetailPanelReinit                                     time.Time      // when the detail panel last changed to another item
 	IsShownDiffSourceOutdated                                 bool           // a refresh was skipped while the detail panel was being fetched
 	ShownDiffSource                                           git.DiffSource // of the diff in the detail panel, zero when it shows anything else
 	DetailPanelTwoViewportOGStringArray                       []string
