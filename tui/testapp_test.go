@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -107,6 +108,25 @@ func (app *testApp) commit(name string, content string, message string) {
 }
 
 // refresh does what the daemon does after a change of the repository.
+// manyCommits adds empty commits named "<branch> 00", "<branch> 01" and so on with a single git call.
+func (app *testApp) manyCommits(branch string, count int) {
+	app.t.Helper()
+	var commits strings.Builder
+	for i := range count {
+		message := fmt.Sprintf("%s %02d", branch, i)
+		fmt.Fprintf(&commits, "commit refs/heads/%s\ncommitter Tester <tester@example.com> %d +0000\ndata %d\n%s\n", branch, 1700000000+i, len(message), message)
+		if i == 0 {
+			fmt.Fprintf(&commits, "from refs/heads/%s^0\n", branch)
+		}
+	}
+	cmd := exec.Command("git", "fast-import", "--quiet")
+	cmd.Dir = app.dir
+	cmd.Stdin = strings.NewReader(commits.String())
+	if output, err := cmd.CombinedOutput(); err != nil {
+		app.t.Fatalf("git fast-import: %v\n%s", err, output)
+	}
+}
+
 func (app *testApp) refresh() {
 	app.t.Helper()
 	app.ops.GitFiles.GetGitFilesStatus()

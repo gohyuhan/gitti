@@ -62,7 +62,7 @@ Gitti is built for terminal-focused developers who need visual Git operations wi
 - 🌍 **Multi-language Support** - English, Japanese, 简体中文, 繁體中文
 - ⚡ **Real-time Updates** - File system monitoring for instant status updates
 - ⌨️ **Keyboard-driven** - Efficient navigation without touching the mouse
-- 🖱️ **Mouse Support** - Optional click to focus a panel or select a list item
+- 🖱️ **Mouse Support** - Click to focus a panel or select a list item, and scroll the list or text under the mouse
 
 ## Installation
 

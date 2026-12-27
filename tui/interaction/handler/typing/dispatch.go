@@ -2,21 +2,18 @@ package typing
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
 // ------------------------------------
 //
 //	Handle key presses in typing mode (always inside a popup). Routes esc, tab,
-//	shift+tab, ctrl+e, enter, ctrl+p, ctrl+y, and arrow keys to dedicated
+//	shift+tab, ctrl+e, enter, ctrl+p, ctrl+y, and navigation keys to dedicated
 //	handlers, then forwards remaining input to the active popup's text
 //	input or textarea field.
 //
 // ------------------------------------
 func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	var cmd tea.Cmd
-
 	switch msg.String() {
 	case "esc":
 		return handleTypingESCKeyBindingInteraction(m)
@@ -45,26 +42,10 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 	// to copy content from current input field to clipboard
 	case "ctrl+y":
 		return handleTypingCtrlyKeyBindingInteraction(m)
-
-	case "up":
-		m, cmd = handleTypingUpKeyBindingInteraction(m)
-
-	case "down":
-		m, cmd = handleTypingDownKeyBindingInteraction(m)
-
-	case "left":
-		m, cmd = handleTypingLeftKeyBindingInteraction(m)
-
-	case "right":
-		m, cmd = handleTypingRightKeyBindingInteraction(m)
 	}
 
-	// up and down move the selection of a popup that filters a list, not the cursor of the input
-	switch m.PopUpType {
-	case constant.BlamePopUp, constant.ChooseRemoteBranchOptionPopUp:
-		if msg.String() == "up" || msg.String() == "down" {
-			return m, cmd
-		}
+	if handleTypingNavigation(m, msg.String()) {
+		return m, nil
 	}
 	return updateActiveInput(m, msg)
 }

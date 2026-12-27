@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"charm.land/bubbles/v2/list"
-	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/executor"
@@ -19,6 +18,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/commitfiles"
 	"github.com/gohyuhan/gitti/tui/component/commitlog"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/interaction/handler/keyutil"
 	commitLogPopUp "github.com/gohyuhan/gitti/tui/popup/commitlog"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
 	"github.com/gohyuhan/gitti/tui/services"
@@ -152,8 +152,7 @@ func TestCommitFilesNavigation(t *testing.T) {
 	m.ListNavigationIndexPosition.CommitFilesComponent = 0
 
 	// Navigate down
-	downMsg := tea.KeyPressMsg{Code: 'j'}
-	m, _ = handleNonTypingDownjKeyBindingInteraction(downMsg, m)
+	m, _ = handleNonTypingVerticalNavigation(m, keyutil.LineDown)
 	if m.CurrentRepoCommitFilesList.Index() != 1 {
 		t.Errorf("expected index 1 after down navigation, got %d", m.CurrentRepoCommitFilesList.Index())
 	}
@@ -162,8 +161,7 @@ func TestCommitFilesNavigation(t *testing.T) {
 	}
 
 	// Navigate up
-	upMsg := tea.KeyPressMsg{Code: 'k'}
-	m, _ = handleNonTypingUpkKeyBindingInteraction(upMsg, m)
+	m, _ = handleNonTypingVerticalNavigation(m, keyutil.LineUp)
 	if m.CurrentRepoCommitFilesList.Index() != 0 {
 		t.Errorf("expected index 0 after up navigation, got %d", m.CurrentRepoCommitFilesList.Index())
 	}

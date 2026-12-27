@@ -30,6 +30,10 @@ type InteractiveRebaseOptionPopUpModel struct {
 	InteractiveRebaseOptionList list.Model
 }
 
+func (p *InteractiveRebaseOptionPopUpModel) FocusedList() *list.Model {
+	return &p.InteractiveRebaseOptionList
+}
+
 // ------------------------------------
 //
 //	InteractiveRebaseOptionItem carries the display name, info string, and the
@@ -98,6 +102,20 @@ type InteractiveRebaseFixupSquashSelectionPopUpModel struct {
 	IsCommitFixupSquashViewportSelected bool                      // to track if user was in the viewport section or not
 	SortedSelectedCommits               []git.CommitInfo
 	SelectionError                      error
+}
+
+func (p *InteractiveRebaseFixupSquashSelectionPopUpModel) FocusedList() *list.Model {
+	if p.IsCommitListSelected {
+		return &p.CommitList
+	}
+	return nil
+}
+
+func (p *InteractiveRebaseFixupSquashSelectionPopUpModel) FocusedViewport() *viewport.Model {
+	if p.IsCommitFixupSquashViewportSelected {
+		return &p.CommitFixupSquashViewport
+	}
+	return nil
 }
 
 // ------------------------------------
@@ -240,6 +258,10 @@ type InteractiveRebaseFixupSquashOutputPopUpModel struct {
 	CancelFunc context.CancelFunc
 }
 
+func (p *InteractiveRebaseFixupSquashOutputPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.FixupSquashOutputViewport
+}
+
 // *************************************************************************************
 //
 //	INTERACTIVE REBASE - REWORD
@@ -258,6 +280,8 @@ type InteractiveRebaseRewordSelectionPopUpModel struct {
 	OriginalRetrievedCommitList []git.CommitInfo
 	SelectionError              error
 }
+
+func (p *InteractiveRebaseRewordSelectionPopUpModel) FocusedList() *list.Model { return &p.CommitList }
 
 // ------------------------------------
 //
@@ -391,6 +415,10 @@ type InteractiveRebaseRewordOutputPopUpModel struct {
 	CancelFunc context.CancelFunc
 }
 
+func (p *InteractiveRebaseRewordOutputPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.RewordOutputViewport
+}
+
 // *************************************************************************************
 //                           INTERACTIVE REBASE - DROP
 // *************************************************************************************
@@ -409,6 +437,8 @@ type InteractiveRebaseDropSelectionPopUpModel struct {
 	SortedSelectedCommits       []git.CommitInfo
 	SelectionError              error
 }
+
+func (p *InteractiveRebaseDropSelectionPopUpModel) FocusedList() *list.Model { return &p.CommitList }
 
 // ------------------------------------
 //
@@ -531,4 +561,8 @@ type InteractiveRebaseDropOutputPopUpModel struct {
 	IsCancelled        atomic.Bool    // flag to indicate if the operation was cancelled by user
 	// CancelFunc is used to cancel the git rebase operation
 	CancelFunc context.CancelFunc
+}
+
+func (p *InteractiveRebaseDropOutputPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.DropOutputViewport
 }

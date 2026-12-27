@@ -1044,6 +1044,16 @@ var jaGlobalKeyBinding = []KeyBindingMappingFormat{
 		LineType:        INFO,
 	},
 	{
+		KeyBindingLine:  "pgup/pgdn",
+		TitleOrInfoLine: "1 ページ分移動またはスクロール [!!]",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "g/G/home/end",
+		TitleOrInfoLine: "先頭または末尾へ移動 [!!]",
+		LineType:        INFO,
+	},
+	{
 		KeyBindingLine:  "1",
 		TitleOrInfoLine: "ブランチコンポーネントに移動",
 		LineType:        INFO,

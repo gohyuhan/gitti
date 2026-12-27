@@ -33,6 +33,10 @@ type AddRemotePromptPopUpModel struct {
 	CancelFunc context.CancelFunc
 }
 
+func (p *AddRemotePromptPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.AddRemoteOutputViewport
+}
+
 // ------------------------------------
 //
 //	ChooseRemotePopUpModel holds a list of configured remotes and the action
@@ -43,6 +47,8 @@ type ChooseRemotePopUpModel struct {
 	RemoteList list.Model
 	Action     string
 }
+
+func (p *ChooseRemotePopUpModel) FocusedList() *list.Model { return &p.RemoteList }
 
 // ------------------------------------
 //

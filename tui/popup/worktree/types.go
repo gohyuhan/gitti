@@ -37,6 +37,10 @@ type WorktreeAddNewWorktreeOutputPopUpModel struct {
 	CancelFunc context.CancelFunc
 }
 
+func (p *WorktreeAddNewWorktreeOutputPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.AddNewWorktreeOutputViewport
+}
+
 // ------------------------------------
 //
 //	Holds the input state for the lock-reason pop-up of a worktree

@@ -16,6 +16,10 @@ type GitResolveConflictOptionPopUpModel struct {
 	ResolveConflictOptionList list.Model
 }
 
+func (p *GitResolveConflictOptionPopUpModel) FocusedList() *list.Model {
+	return &p.ResolveConflictOptionList
+}
+
 // ------------------------------------
 //
 //	GitResolveConflictOptionItem carries the display name, info string, and the

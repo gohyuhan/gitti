@@ -1041,6 +1041,16 @@ var enGlobalKeyBinding = []KeyBindingMappingFormat{
 		LineType:        INFO,
 	},
 	{
+		KeyBindingLine:  "pgup/pgdn",
+		TitleOrInfoLine: "move or scroll by a page [!!]",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "g/G/home/end",
+		TitleOrInfoLine: "go to the start or the end [!!]",
+		LineType:        INFO,
+	},
+	{
 		KeyBindingLine:  "1",
 		TitleOrInfoLine: "navigate to branch component",
 		LineType:        INFO,

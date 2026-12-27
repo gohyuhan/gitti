@@ -57,6 +57,8 @@ type Model struct {
 	Options list.Model
 }
 
+func (p *Model) FocusedList() *list.Model { return &p.Options }
+
 func (m *Model) Resolve(kind, value string, err error) {
 	index := 1 // Both deferred values occupy the second row.
 	if len(m.Options.Items()) <= index {

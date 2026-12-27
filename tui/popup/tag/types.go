@@ -56,6 +56,8 @@ type ChooseDeleteTagOptionPopUpModel struct {
 	DeleteOptionList list.Model
 }
 
+func (p *ChooseDeleteTagOptionPopUpModel) FocusedList() *list.Model { return &p.DeleteOptionList }
+
 // ------------------------------------
 //
 //	ChooseRemoteForDeleteRemoteTagPopUpModel holds the remote list and the
@@ -68,6 +70,8 @@ type ChooseRemoteForDeleteRemoteTagPopUpModel struct {
 	TagName          string
 	DeleteOptionType string
 }
+
+func (p *ChooseRemoteForDeleteRemoteTagPopUpModel) FocusedList() *list.Model { return &p.RemoteList }
 
 // ------------------------------------
 //
@@ -87,6 +91,10 @@ type DeleteTagOutputPopUpModel struct {
 	IsCancelled             atomic.Bool    // flag to indicate if the operation was cancelled by user
 	// CancelFunc is used to cancel the git delete tag operation
 	CancelFunc context.CancelFunc
+}
+
+func (p *DeleteTagOutputPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.DeleteTagOutputViewport
 }
 
 // ------------------------------------
@@ -141,6 +149,8 @@ type ChoosePushTagOptionPopUpModel struct {
 	PushOptionList list.Model
 }
 
+func (p *ChoosePushTagOptionPopUpModel) FocusedList() *list.Model { return &p.PushOptionList }
+
 // ------------------------------------
 //
 //	PushTagOptionItem carries the display name, info string, and the push type
@@ -179,6 +189,8 @@ type PushTagOutputPopUpModel struct {
 	CancelFunc context.CancelFunc
 }
 
+func (p *PushTagOutputPopUpModel) FocusedViewport() *viewport.Model { return &p.PushTagOutputViewport }
+
 // ------------------------------------
 //
 //	ChooseFetchTagOptionPopUpModel holds the target remote name and the option
@@ -189,6 +201,8 @@ type ChooseFetchTagOptionPopUpModel struct {
 	RemoteName      string
 	FetchOptionList list.Model
 }
+
+func (p *ChooseFetchTagOptionPopUpModel) FocusedList() *list.Model { return &p.FetchOptionList }
 
 // ------------------------------------
 //
@@ -228,6 +242,10 @@ type FetchTagOutputPopUpModel struct {
 	CancelFunc context.CancelFunc
 }
 
+func (p *FetchTagOutputPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.FetchTagOutputViewport
+}
+
 // ------------------------------------
 //
 //	ChooseTagActionPopUpModel holds the tag name and action list (checkout detached HEAD vs create branch)
@@ -237,6 +255,8 @@ type ChooseTagActionPopUpModel struct {
 	TagName       string
 	TagActionList list.Model
 }
+
+func (p *ChooseTagActionPopUpModel) FocusedList() *list.Model { return &p.TagActionList }
 
 // ------------------------------------
 //

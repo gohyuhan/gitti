@@ -38,6 +38,10 @@ type GitStashOperationOutputPopUpModel struct {
 	ProcessSuccess                  atomic.Bool    // has the process sucessfuly executed
 }
 
+func (p *GitStashOperationOutputPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.GitStashOperationOutputViewport
+}
+
 // ------------------------------------
 //
 //	GitStashConfirmPromptPopUpModel holds the details for the stash confirmation

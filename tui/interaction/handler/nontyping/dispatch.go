@@ -4,6 +4,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/interaction/handler/keyutil"
 	"github.com/gohyuhan/gitti/tui/layout"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -20,6 +21,9 @@ import (
 func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
 	if m.ShowPopUp.Load() && !isPopUpKey(msg.String()) {
 		return m, nil
+	}
+	if move, ok := keyutil.MoveOfKey(msg.String()); ok {
+		return handleNonTypingVerticalNavigation(m, move)
 	}
 	switch msg.String() {
 	case "?":
@@ -139,17 +143,12 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 	case "esc":
 		return handleNonTypingEscKeyBindingInteraction(m)
 
-	case "up", "k":
-		return handleNonTypingUpkKeyBindingInteraction(msg, m)
-
-	case "down", "j":
-		return handleNonTypingDownjKeyBindingInteraction(msg, m)
-
 	case "left", "h":
-		return handleNonTypingLefthKeyBindingInteraction(m)
+		return handleNonTypingSidewaysNavigation(m, -1)
 
 	case "right", "l":
-		return handleNonTypingRightlKeyBindingInteraction(m)
+		return handleNonTypingSidewaysNavigation(m, 1)
+
 	case "-":
 		if !m.ShowPopUp.Load() {
 			m.WindowLeftPanelRatio = max(settings.MINLEFTPANELWIDTHRATIO, m.WindowLeftPanelRatio-0.01)
@@ -203,9 +202,12 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 //
 // ------------------------------------
 func isPopUpKey(key string) bool {
+	if _, ok := keyutil.MoveOfKey(key); ok {
+		return true
+	}
 	switch key {
 	case "a", "d", "e", "enter", "esc", "space", "backspace", "tab", "shift+tab", "ctrl+p", "<", ">",
-		"up", "k", "down", "j", "left", "h", "right", "l":
+		"left", "h", "right", "l":
 		return true
 	case "ctrl+s", "ctrl+u", "ctrl+g", "ctrl+l":
 		return true

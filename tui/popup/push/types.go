@@ -23,6 +23,8 @@ type ChoosePushTypePopUpModel struct {
 	Target         git.PushTarget
 }
 
+func (p *ChoosePushTypePopUpModel) FocusedList() *list.Model { return &p.PushOptionList }
+
 // ------------------------------------
 //
 //	GitPushOptionItem carries the display name, command info string, and the
@@ -60,4 +62,8 @@ type GitRemotePushPopUpModel struct {
 	IsCancelled                 atomic.Bool    // flag to indicate if the operation was cancelled by user
 	// CancelFunc is used to cancel the git push operation
 	CancelFunc context.CancelFunc
+}
+
+func (p *GitRemotePushPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.GitRemotePushOutputViewport
 }

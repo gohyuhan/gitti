@@ -11,3 +11,7 @@ import "charm.land/bubbles/v2/viewport"
 type KeybindingAndFeatureInstructionsPopUpModel struct {
 	GlobalKeyBindingViewport viewport.Model
 }
+
+func (p *KeybindingAndFeatureInstructionsPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.GlobalKeyBindingViewport
+}

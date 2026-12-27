@@ -17,6 +17,8 @@ type GitDiscardTypeOptionPopUpModel struct {
 	FilePathName          string // the exact path, for the discard operation
 }
 
+func (p *GitDiscardTypeOptionPopUpModel) FocusedList() *list.Model { return &p.DiscardTypeOptionList }
+
 // ------------------------------------
 //
 //	GitDiscardConfirmPromptPopUpModel holds the discard type and the target file

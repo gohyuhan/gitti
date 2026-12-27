@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 
@@ -17,9 +16,7 @@ func (app *testApp) detail() string {
 func TestASelectedBranchShowsItsLatestCommits(t *testing.T) {
 	app := newTestApp(t, func(app *testApp) {
 		app.git("checkout", "-q", "-b", "topic")
-		for i := range 60 {
-			app.git("commit", "-q", "--allow-empty", "-m", fmt.Sprintf("topic %02d", i))
-		}
+		app.manyCommits("topic", 60)
 		app.git("commit", "-q", "--allow-empty", "-m", "odd \x1b[2J subject")
 		app.git("checkout", "-q", "main")
 	})

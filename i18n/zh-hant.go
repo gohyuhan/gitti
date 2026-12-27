@@ -1043,6 +1043,16 @@ var zhHantGlobalKeyBinding = []KeyBindingMappingFormat{
 		LineType:        INFO,
 	},
 	{
+		KeyBindingLine:  "pgup/pgdn",
+		TitleOrInfoLine: "移動或捲動一頁 [!!]",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "g/G/home/end",
+		TitleOrInfoLine: "跳到開頭或末尾 [!!]",
+		LineType:        INFO,
+	},
+	{
 		KeyBindingLine:  "1",
 		TitleOrInfoLine: "切換到分支元件",
 		LineType:        INFO,

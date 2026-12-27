@@ -43,6 +43,10 @@ type ChooseNewBranchTypeOptionPopUpModel struct {
 	NewBranchTypeOptionList list.Model
 }
 
+func (p *ChooseNewBranchTypeOptionPopUpModel) FocusedList() *list.Model {
+	return &p.NewBranchTypeOptionList
+}
+
 // ------------------------------------
 //
 //	ChooseSwitchBranchTypePopUpModel holds the option list and the target branch
@@ -55,6 +59,8 @@ type ChooseSwitchBranchTypePopUpModel struct {
 	BranchName           string
 	IsTag                bool
 }
+
+func (p *ChooseSwitchBranchTypePopUpModel) FocusedList() *list.Model { return &p.SwitchTypeOptionList }
 
 // ------------------------------------
 //
@@ -72,6 +78,10 @@ type SwitchBranchOutputPopUpModel struct {
 	IsProcessing               atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
 	HasError                   atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
 	ProcessSuccess             atomic.Bool    // has the process sucessfuly executed
+}
+
+func (p *SwitchBranchOutputPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.SwitchBranchOutputViewport
 }
 
 // ------------------------------------
@@ -98,6 +108,10 @@ type GitDeleteBranchOutputPopUpModel struct {
 	IsProcessing               atomic.Bool // indicator to prevent multiple thread spawning reacting to the key binding trigger
 	HasError                   atomic.Bool // indicate if git commit exitcode is not 0 (meaning have error)
 	ProcessSuccess             atomic.Bool // has the process sucessfuly executed
+}
+
+func (p *GitDeleteBranchOutputPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.BranchDeleteOutputViewport
 }
 
 // ------------------------------------
@@ -138,6 +152,10 @@ type CreateBranchBasedOnRemoteOutputPopUpModel struct {
 	ProcessSuccess                          atomic.Bool    // has the process sucessfuly executed
 }
 
+func (p *CreateBranchBasedOnRemoteOutputPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.CreateBranchBasedOnRemoteOutputViewport
+}
+
 func (i GitNewBranchTypeOptionItem) FilterValue() string {
 	return i.Name
 }
@@ -173,6 +191,10 @@ func (i GitSwitchBranchTypeOptionItem) OptionDescription() string { return i.Inf
 type ChooseRemoteBranchOptionPopUpModel struct {
 	RemoteBranchOptionList list.Model
 	FilteringInput         textinput.Model
+}
+
+func (p *ChooseRemoteBranchOptionPopUpModel) FocusedList() *list.Model {
+	return &p.RemoteBranchOptionList
 }
 
 // ------------------------------------
@@ -234,6 +256,13 @@ type ChooseBranchOptionForMergePopUpModel struct {
 	BranchOptionSectionSelected   atomic.Bool
 	SelectedBranchList            list.Model
 	SelectedBranchSectionSelected atomic.Bool
+}
+
+func (p *ChooseBranchOptionForMergePopUpModel) FocusedList() *list.Model {
+	if p.SelectedBranchSectionSelected.Load() {
+		return &p.SelectedBranchList
+	}
+	return &p.BranchOptionList
 }
 
 // ------------------------------------
@@ -298,4 +327,8 @@ type BranchMergeOutputPopUpModel struct {
 	IsCancelled               atomic.Bool    // flag to indicate if the operation was cancelled by user
 	// CancelFunc is used to cancel the git merge operation
 	CancelFunc context.CancelFunc
+}
+
+func (p *BranchMergeOutputPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.BranchMergeOutputViewport
 }

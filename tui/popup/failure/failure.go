@@ -30,6 +30,8 @@ type GitOperationFailedPopUpModel struct {
 	popUp types.PopUpState
 }
 
+func (p *GitOperationFailedPopUpModel) FocusedViewport() *viewport.Model { return &p.Viewport }
+
 // ------------------------------------
 //
 //	Open the oldest failure that the user has not seen, unless a popup is open

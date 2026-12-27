@@ -27,6 +27,10 @@ type GitRebaseOutputPopUpModel struct {
 	CancelFunc context.CancelFunc
 }
 
+func (p *GitRebaseOutputPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.GitRebaseOutputViewport
+}
+
 // ------------------------------------
 //
 //	GitRebaseBranchInputPopUpModel holds a focused text input for the branch name

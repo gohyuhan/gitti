@@ -1,8 +1,8 @@
 package interaction
 
 import (
-	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
+
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/layout"
 	"github.com/gohyuhan/gitti/tui/services"
@@ -11,11 +11,9 @@ import (
 
 // ------------------------------------
 //
-//	Handle a left mouse click on the main page. Maps the click coordinates to a
-//	panel (left column panels stack vertically, right column is detail above
-//	log), focuses that panel like its keybinding would, and for the left list
-//	panels also selects the clicked list row. Ignored while a popup, line
-//	editing, or panel filter typing is active.
+//	Handle a left mouse click on the main page: focus the clicked panel like its keybinding would,
+//	and select the clicked row of a list. Ignored while a popup, line editing, or panel filter
+//	typing is active.
 //
 // ------------------------------------
 func handleLeftMouseClick(msg tea.MouseClickMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
@@ -23,71 +21,29 @@ func handleLeftMouseClick(msg tea.MouseClickMsg, m *types.GittiModel) (*types.Gi
 		return m, nil
 	}
 
-	x := msg.Mouse().X
-	y := msg.Mouse().Y
-
-	// left column: each panel renders with a 1-cell border on every side,
-	// so a panel's total footprint is its content height + 2
-	if x <= m.WindowLeftPanelWidth+1 {
-		panel3Component := constant.CommitLogOrRefLogComponentPanel
-		if m.CurrentSelectedComponent == constant.CommitFilesComponentPanel ||
-			(m.CurrentSelectedComponent == constant.DetailComponentPanel && m.DetailPanelParentComponent == constant.CommitFilesComponentPanel) {
-			panel3Component = constant.CommitFilesComponentPanel
-		}
-
-		leftPanels := []struct {
-			component string
-			index     int
-			height    int
-		}{
-			{constant.GitStatusComponentPanel, 0, 1 + 2},
-			{constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel, 1, m.LocalBranchesComponentPanelHeight + 2},
-			{constant.ModifiedFilesComponentPanel, 2, m.ModifiedFilesComponentPanelHeight + 2},
-			{panel3Component, 3, m.CommitLogComponentPanelHeight + 2},
-			{constant.StashComponentPanel, 4, m.StashComponentPanelHeight + 2},
-		}
-
-		top := 0
-		for _, panel := range leftPanels {
-			if y < top+panel.height {
-				// row within the list body: skip the top border and the list title row.
-				// selection must be resolved before focusing, as focusing resizes the panels
-				selectionChanged := selectListItemFromClick(m, panel.component, y-top-2)
-				if m.CurrentSelectedComponent != panel.component {
-					m.CurrentSelectedComponent = panel.component
-					m.CurrentSelectedComponentIndex = panel.index
-					m.DetailPanelParentComponent = ""
-					layout.LeftPanelDynamicResize(m)
-					services.FetchDetailComponentPanelInfoService(m, true)
-				} else if selectionChanged {
-					services.FetchDetailComponentPanelInfoService(m, true)
-				}
-				return m, nil
-			}
-			top += panel.height
-		}
-		return m, nil
-	}
-
-	// right column: detail panel on top, log panel below
-	if y >= m.DetailComponentPanelHeight {
-		if m.CurrentSelectedComponent != constant.LogComponentPanel {
-			m.CurrentSelectedComponent = constant.LogComponentPanel
+	component, top := layout.PanelAt(m, msg.Mouse().X, msg.Mouse().Y)
+	switch component {
+	case "":
+	case constant.DetailComponentPanel, constant.DetailComponentPanelTwo:
+		focusDetailPanel(m, component)
+	case constant.LogComponentPanel:
+		if m.CurrentSelectedComponent != component {
+			m.CurrentSelectedComponent = component
 			m.DetailPanelParentComponent = ""
 			services.FetchDetailComponentPanelInfoService(m, true)
 		}
-	} else {
-		// entering the detail panel keeps the parent so esc returns to it,
-		// mirroring the enter keybinding's drill-in behavior
-		switch m.CurrentSelectedComponent {
-		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel,
-			constant.ModifiedFilesComponentPanel,
-			constant.CommitLogOrRefLogComponentPanel,
-			constant.CommitFilesComponentPanel,
-			constant.StashComponentPanel,
-			constant.LogComponentPanel:
-			m.DetailPanelParentComponent = m.CurrentSelectedComponent
-			m.CurrentSelectedComponent = constant.DetailComponentPanel
+	default:
+		// the row must be known before the panel gets the focus, which resizes the panels.
+		// the rows start below the top border and the title
+		selectionChanged := selectClickedRow(m, component, msg.Mouse().Y-top-2)
+		if m.CurrentSelectedComponent != component {
+			m.CurrentSelectedComponent = component
+			m.CurrentSelectedComponentIndex = leftPanelIndex(component)
+			m.DetailPanelParentComponent = ""
+			layout.LeftPanelDynamicResize(m)
+			services.FetchDetailComponentPanelInfoService(m, true)
+		} else if selectionChanged {
+			services.FetchDetailComponentPanelInfoService(m, true)
 		}
 	}
 	return m, nil
@@ -95,70 +51,47 @@ func handleLeftMouseClick(msg tea.MouseClickMsg, m *types.GittiModel) (*types.Gi
 
 // ------------------------------------
 //
-//	Select the list row of the clicked left panel. itemRow is the row within the
-//	list body (0 = first visible item); the absolute index is resolved through
-//	the list's paginator page. Returns true when the selection changed.
+//	Focus one of the detail panels. The panel that had the focus is remembered, so esc returns to it.
 //
 // ------------------------------------
-func selectListItemFromClick(m *types.GittiModel, component string, itemRow int) bool {
-	if itemRow < 0 {
-		return false
+func focusDetailPanel(m *types.GittiModel, component string) {
+	switch m.CurrentSelectedComponent {
+	case constant.GitStatusComponentPanel:
+		return
+	case constant.DetailComponentPanel, constant.DetailComponentPanelTwo:
+	default:
+		m.DetailPanelParentComponent = m.CurrentSelectedComponent
 	}
+	m.CurrentSelectedComponent = component
+}
 
-	var clickedList *list.Model
-	var navigationIndex *int
-	switch component {
-	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-		switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
-		case constant.SHOW_LOCAL_BRANCH:
-			clickedList = &m.CurrentRepoBranchesInfoList
-			navigationIndex = &m.ListNavigationIndexPosition.LocalBranchComponent
-		case constant.SHOW_TAG:
-			clickedList = &m.CurrentRepoTagInfoList
-			navigationIndex = &m.ListNavigationIndexPosition.TagComponent
-		case constant.SHOW_REMOTE:
-			clickedList = &m.CurrentRepoRemoteInfoList
-			navigationIndex = &m.ListNavigationIndexPosition.RemoteComponent
-		case constant.SHOW_WORKTREE:
-			clickedList = &m.CurrentRepoWorktreeInfoList
-			navigationIndex = &m.ListNavigationIndexPosition.WorktreeComponent
+func leftPanelIndex(component string) int {
+	if component == constant.CommitFilesComponentPanel {
+		component = constant.CommitLogOrRefLogComponentPanel
+	}
+	for index, panel := range constant.ComponentPanelNavigationList {
+		if panel == component {
+			return index
 		}
-	case constant.ModifiedFilesComponentPanel:
-		clickedList = &m.CurrentRepoModifiedFilesInfoList
-		navigationIndex = &m.ListNavigationIndexPosition.ModifiedFilesComponent
-	case constant.CommitLogOrRefLogComponentPanel:
-		switch m.CurrentCommitLogOrRefLogComponentShowing {
-		case constant.SHOW_COMMITLOG:
-			clickedList = &m.CurrentRepoCommitLogInfoList
-			navigationIndex = &m.ListNavigationIndexPosition.CommitLogComponent
-		case constant.SHOW_REFLOG:
-			clickedList = &m.CurrentRepoRefLogInfoList
-			navigationIndex = &m.ListNavigationIndexPosition.RefLogComponent
-		}
-	case constant.CommitFilesComponentPanel:
-		clickedList = &m.CurrentRepoCommitFilesList
-		navigationIndex = &m.ListNavigationIndexPosition.CommitFilesComponent
-	case constant.StashComponentPanel:
-		clickedList = &m.CurrentRepoStashInfoList
-		navigationIndex = &m.ListNavigationIndexPosition.StashComponent
 	}
-	if clickedList == nil {
+	return 0
+}
+
+// ------------------------------------
+//
+//	Select the clicked row of a list panel, where row 0 is the first visible item. Returns true
+//	when the selection changed.
+//
+// ------------------------------------
+func selectClickedRow(m *types.GittiModel, component string, row int) bool {
+	clickedList, navigationIndex := layout.PanelList(m, component)
+	if clickedList == nil || row < 0 || row >= clickedList.Paginator.PerPage {
 		return false
 	}
-
-	totalCount := len(clickedList.Items())
-	page := clickedList.Paginator.Page
-	perPage := clickedList.Paginator.PerPage
-	itemsOnPage := min(perPage, totalCount-page*perPage)
-	if itemRow >= itemsOnPage {
+	index := clickedList.Paginator.Page*clickedList.Paginator.PerPage + row
+	if index >= len(clickedList.Items()) || index == clickedList.Index() {
 		return false
 	}
-
-	index := page*perPage + itemRow
-	if index < 0 || index >= totalCount || index == clickedList.Index() {
-		return false
-	}
-
 	clickedList.Select(index)
 	*navigationIndex = index
 	return true

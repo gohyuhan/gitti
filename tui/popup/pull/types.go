@@ -20,6 +20,8 @@ type ChooseGitPullTypePopUpModel struct {
 	PullTypeOptionList list.Model
 }
 
+func (p *ChooseGitPullTypePopUpModel) FocusedList() *list.Model { return &p.PullTypeOptionList }
+
 // ------------------------------------
 //
 //	GitPullOutputPopUpModel holds the scrollable output viewport and dot spinner
@@ -38,6 +40,8 @@ type GitPullOutputPopUpModel struct {
 	// CancelFunc is used to cancel the git pull operation
 	CancelFunc context.CancelFunc
 }
+
+func (p *GitPullOutputPopUpModel) FocusedViewport() *viewport.Model { return &p.GitPullOutputViewport }
 
 // ------------------------------------
 //

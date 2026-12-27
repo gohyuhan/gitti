@@ -32,6 +32,20 @@ type BlamePopUpModel struct {
 	SelectedFilePath               string
 }
 
+func (p *BlamePopUpModel) FocusedList() *list.Model {
+	if p.ShowingBlameInfo {
+		return nil
+	}
+	return &p.CurrentGitTrackedFilesPathList
+}
+
+func (p *BlamePopUpModel) FocusedViewport() *viewport.Model {
+	if p.ShowingBlameInfo {
+		return &p.BlameViewport
+	}
+	return nil
+}
+
 // ------------------------------------
 //
 //	Reset the popup back to file-selection state, clearing any chosen file and blame view

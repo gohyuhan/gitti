@@ -36,6 +36,8 @@ type GitCommitPopUpModel struct {
 	CancelFunc context.CancelFunc
 }
 
+func (p *GitCommitPopUpModel) FocusedViewport() *viewport.Model { return &p.GitCommitOutputViewport }
+
 // ------------------------------------
 //
 //	GitAmendCommitPopUpModel holds two text inputs (message + description textarea)
@@ -61,6 +63,10 @@ type GitAmendCommitPopUpModel struct {
 	CancelFunc context.CancelFunc
 }
 
+func (p *GitAmendCommitPopUpModel) FocusedViewport() *viewport.Model {
+	return &p.GitAmendCommitOutputViewport
+}
+
 // ------------------------------------
 //
 //	GitResetLatestCommitTypeOptionPopUpModel holds the option list for the reset
@@ -70,6 +76,10 @@ type GitAmendCommitPopUpModel struct {
 // ------------------------------------
 type GitResetLatestCommitTypeOptionPopUpModel struct {
 	ResetLatestCommitTypeOptionList list.Model
+}
+
+func (p *GitResetLatestCommitTypeOptionPopUpModel) FocusedList() *list.Model {
+	return &p.ResetLatestCommitTypeOptionList
 }
 
 // ------------------------------------
@@ -113,6 +123,10 @@ type GitResetToSelectedCommitTypeOptionPopUpModel struct {
 	SelectedCommitHash                  string
 	CommitInfoMessage                   string
 	CommitInfoAuthor                    string
+}
+
+func (p *GitResetToSelectedCommitTypeOptionPopUpModel) FocusedList() *list.Model {
+	return &p.ResetToSelectedCommitTypeOptionList
 }
 
 // ------------------------------------
