@@ -143,6 +143,41 @@ func TestStagedFilesGlow(t *testing.T) {
 	}
 }
 
+func TestUnstagedFilesGlowRedInTheOtherDirection(t *testing.T) {
+	app := newTestApp(t, func(app *testApp) { app.write("a.txt", "b\n") })
+	app.selectPanel(constant.ModifiedFilesComponentPanel)
+	app.settle()
+	for _, want := range []struct {
+		name  string
+		isRed bool
+	}{{"stage", false}, {"unstage", true}} {
+		app.send(keyPress(t, "space"))
+		app.settle()
+		app.refresh()
+		app.model.Motion.GlowTime = time.Now().Add(-350 * time.Millisecond)
+		place := app.model.Places.Left[2]
+		cells := cellsOf(app.model.Width, app.model.Height, app.View().Content)
+		left, right := cells[place.Y+1][place.X+2].background, cells[place.Y+1][place.X+place.Width-3].background
+		shown, gone := right, left
+		if want.isRed {
+			shown, gone = left, right
+		}
+		if shown == nil {
+			t.Fatalf("%s: the side that leaves last does not glow", want.name)
+		}
+		red, green, _, _ := shown.RGBA()
+		if (red > green) != want.isRed {
+			t.Errorf("%s: the glow has the color %v", want.name, shown)
+		}
+		if gone != nil {
+			goneRed, goneGreen, _, _ := gone.RGBA()
+			if max(goneRed, goneGreen) >= max(red, green) {
+				t.Errorf("%s: the glow leaves in the wrong direction", want.name)
+			}
+		}
+	}
+}
+
 func TestCopiedTextGlowsAndIsNoLongerMarked(t *testing.T) {
 	for _, isOn := range []bool{true, false} {
 		app := openDiff(t)

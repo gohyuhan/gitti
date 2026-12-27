@@ -16,7 +16,8 @@ type Motion struct {
 	CopiedTime time.Time // when the marked text was copied
 
 	// StagedTime is when the user last staged or unstaged something, and FilesBefore are the files
-	// of the panel at that time. GlowingFiles are the paths that changed since then.
+	// of the panel at that time. GlowingFiles are the paths that changed since then: true for a file
+	// that was staged, false for one that was unstaged.
 	StagedTime   time.Time
 	FilesBefore  []list.Item
 	GlowingFiles map[string]bool

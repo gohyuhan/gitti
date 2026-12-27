@@ -277,7 +277,7 @@ Animations:
 | `stash` | stash | a vortex takes the changes in |
 | `pop` | pop or apply of a stash | the vortex lets them out |
 | `delete` | delete, drop or discard | an explosion |
-| `stage` | stage, unstage | a glow over the files |
+| `stage` | stage, unstage | a green glow over a staged file, a red one the other way over an unstaged file |
 | `copy` | copied text | a glow over the text |
 
 An animation is played after the action succeeded, inside the open popup or the selected panel. It never blocks a key.

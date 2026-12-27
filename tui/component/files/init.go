@@ -82,10 +82,22 @@ func glowChangedFiles(m *types.GittiModel, items []list.Item) {
 	for _, item := range items {
 		file := item.(GitModifiedFilesItem)
 		if state, ok := before[file.NewFilePathname]; ok && state != file.IndexState+file.WorkTree {
-			changed[file.NewFilePathname] = true
+			changed[file.NewFilePathname] = isStaged(state, file)
 		}
 	}
 	if len(changed) > 0 {
 		motion.GlowFiles(m, changed)
 	}
+}
+
+// ------------------------------------
+//
+//	Return if a file, or some of its lines, went into the index. If not, they went out of it: nothing is
+//	left there, or the work tree has changes that it did not have. before is the state of both.
+//
+// ------------------------------------
+func isStaged(before string, after GitModifiedFilesItem) bool {
+	isNothingStaged := after.IndexState == " " || after.IndexState == "?"
+	hasNewChanges := before[1:] == " " && after.WorkTree != " "
+	return !isNothingStaged && !hasNewChanges
 }

@@ -77,43 +77,53 @@ func GlowCopied(m *types.GittiModel, line string, start int, end int) string {
 	if isAnimationOn(settings.AnimationCopy) {
 		age = time.Since(m.Motion.CopiedTime)
 	}
-	return glowOver(m, line, start, end, age, 1)
+	return glowOver(m, line, start, end, age, 1, true)
 }
 
 // ------------------------------------
 //
-//	Draw the glow over a line of the files panel if its file was just staged or unstaged
+//	Draw the glow over a line of the files panel if its file was just staged or unstaged. The glow
+//	of an unstaged file is red, and it leaves in the other direction.
 //
 // ------------------------------------
 func GlowFile(m *types.GittiModel, path string, line string, width int) string {
-	if !m.Motion.GlowingFiles[path] {
+	isStaged, isGlowing := m.Motion.GlowingFiles[path]
+	if !isGlowing {
 		return line
 	}
 	age := time.Since(m.Motion.GlowTime)
-	return glowOver(m, line, 0, width, age, smooth(float64(age)/float64(appearDuration)))
+	return glowOver(m, line, 0, width, age, smooth(float64(age)/float64(appearDuration)), isStaged)
 }
 
-// glowOver draws a glow that leaves from the left to the right, with a soft edge.
-func glowOver(m *types.GittiModel, line string, start int, end int, age time.Duration, strength float64) string {
+// glowOver draws a glow that leaves with a soft edge: a green one to the right, or a red one to the left.
+func glowOver(m *types.GittiModel, line string, start int, end int, age time.Duration, strength float64, isGreen bool) string {
 	const soft = 14.0
 	if start >= end || age >= glowDuration {
 		return line
 	}
 	t := float64(age) / float64(glowDuration)
 	edge := (float64(end-start) + soft) * lerp(t, t*t, 0.6)
+	glow := rgbOf(style.ColorError, usualForeground)
+	if isGreen {
+		glow = rgbOf(style.ColorGreenSoft, usualForeground)
+	}
 	canvas := lipgloss.NewCanvas(max(end, ansi.StringWidth(line)), 1).Compose(lipgloss.NewLayer(line))
 	for column := start; column < end; column++ {
 		below := canvas.CellAt(column, 0)
 		if below == nil || below.Width == 0 {
 			continue
 		}
-		seen := strength * smooth((float64(column-start)+soft-edge)/soft)
+		way := column - start
+		if !isGreen {
+			way = end - 1 - column
+		}
+		seen := strength * smooth((float64(way)+soft-edge)/soft)
 		if seen <= barelySeen {
 			continue
 		}
 		cell := *below
 		cell.Style.Fg = rgbOf(cell.Style.Fg, foreground(m)).mix(glowText, seen).color()
-		cell.Style.Bg = rgbOf(cell.Style.Bg, background(m)).mix(rgbOf(style.ColorGreenSoft, usualForeground), seen).color()
+		cell.Style.Bg = rgbOf(cell.Style.Bg, background(m)).mix(glow, seen).color()
 		canvas.SetCell(column, 0, &cell)
 	}
 	return canvas.Render()
