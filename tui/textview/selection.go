@@ -33,16 +33,23 @@ func visibleRows(text *viewport.Model) []rowStart {
 		}
 		return rows
 	}
-	line, width := 0, max(1, text.Width())
+	width, first, end := max(1, text.Width()), text.YOffset(), text.YOffset()+text.Height()
+	line, row := 0, 0
 	for content := range strings.SplitSeq(text.GetContent(), "\n") {
-		rows = append(rows, rowStart{Line: line})
-		for column := width; column < ansi.StringWidth(content); column += width {
-			rows = append(rows, rowStart{Line: line, Column: column})
+		if row >= end {
+			break
 		}
+		lineRows := 1
+		if len(content) > width { // no text is wider than its bytes
+			lineRows = max(1, (ansi.StringWidth(content)+width-1)/width)
+		}
+		for i := max(0, first-row); i < min(lineRows, end-row); i++ {
+			rows = append(rows, rowStart{Line: line, Column: i * width})
+		}
+		row += lineRows
 		line++
 	}
-	first := min(text.YOffset(), len(rows))
-	return rows[first:min(len(rows), first+text.Height())]
+	return rows
 }
 
 // ------------------------------------

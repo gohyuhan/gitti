@@ -1,8 +1,10 @@
 package textview
 
 import (
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"charm.land/bubbles/v2/viewport"
 	"github.com/charmbracelet/x/ansi"
@@ -11,6 +13,41 @@ import (
 )
 
 // newModel shows a text in the first detail panel, which is drawn at column 10 and row 5.
+// What is visible, and only that, is the same for every scroll position as in the whole text.
+func TestVisibleRowsOfAWrappedText(t *testing.T) {
+	content := "\n" + strings.Repeat("a", 5) + "\n" + strings.Repeat("b", 10) + "\n\x1b[31m" + strings.Repeat("c", 11) + "\x1b[m\n\n日本日本日本\n" + strings.Repeat("d", 47) + "\nend"
+	var all []rowStart
+	for line, columns := range [][]int{{0}, {0}, {0, 5}, {0, 5, 10}, {0}, {0, 5, 10}, {0, 5, 10, 15, 20, 25, 30, 35, 40, 45}, {0}} {
+		for _, column := range columns {
+			all = append(all, rowStart{Line: line, Column: column})
+		}
+	}
+	for height := range 8 {
+		_, view := newModel(content, nil, 5, height)
+		view.SoftWrap = true
+		for offset := range len(all) + 2 {
+			view.SetYOffset(offset)
+			first := view.YOffset()
+			if got, want := visibleRows(view), all[min(first, len(all)):min(first+height, len(all))]; !slices.Equal(got, want) {
+				t.Fatalf("height %d, offset %d: got %v, want %v", height, first, got, want)
+			}
+		}
+	}
+}
+
+// One very long line, e.g. of a minified file, must not make every frame slow.
+func TestVisibleRowsOfAHugeLineAreQuick(t *testing.T) {
+	_, view := newModel(strings.Repeat("x", 200_000)+strings.Repeat("\nline", 20_000), nil, 100, 40)
+	view.SoftWrap = true
+	start := time.Now()
+	for range 10 {
+		visibleRows(view)
+	}
+	if took := time.Since(start); took > time.Second {
+		t.Fatalf("10 frames took %s", took)
+	}
+}
+
 func newModel(text string, diff []string, width int, height int) (*types.GittiModel, *viewport.Model) {
 	m := &types.GittiModel{}
 	m.Details[0].DetailContent = types.DetailContent{Text: text, Diff: diff}

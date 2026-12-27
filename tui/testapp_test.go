@@ -212,9 +212,8 @@ func (app *testApp) settle() {
 			msg = GitUpdateMsg(event)
 		case msg = <-app.tuiChan:
 		case <-time.After(quiet):
-			isWorking := app.ops.GitProcessLock.IsLocked() || apptest.IsWorkingInBackground()
 			// the channels last: work that has just ended can have left a message
-			if isWorking || len(app.gitChan)+len(app.logChan)+len(app.tuiChan) > 0 {
+			if apptest.IsWorkingInBackground() || len(app.gitChan)+len(app.logChan)+len(app.tuiChan) > 0 {
 				continue
 			}
 			return

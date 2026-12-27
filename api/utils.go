@@ -87,7 +87,6 @@ func PromptUserForGitInitConfirmation(repoPath string) {
 func InitGitOperations(absoluteGitRepoPath string, absoluteWorktreePath string, updateChannel chan string, gittiLogging *logging.GittiLogging) *GitOperations {
 	gitProcessLock := git.InitGitProcessLock(gittiLogging)
 	return &GitOperations{
-		GitProcessLock:         gitProcessLock,
 		GitBranch:              git.InitGitBranch(gitProcessLock, settings.GITTICONFIGSETTINGS.FfMerge, gittiLogging),
 		GitCommit:              git.InitGitCommit(updateChannel, gitProcessLock, gittiLogging),
 		GitFiles:               git.InitGitFileAt(absoluteWorktreePath, updateChannel, gitProcessLock, gittiLogging),
