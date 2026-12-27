@@ -180,6 +180,43 @@ func TestADoubleClickIsTheEnterKey(t *testing.T) {
 	app.wantPopUp((*branchPopUp.ChooseSwitchBranchTypePopUpModel)(nil))
 }
 
+// The first click gives the panel the focus, which moves its rows away from the mouse.
+func TestADoubleClickInAnotherPanelKeepsTheClickedRow(t *testing.T) {
+	app := newTestApp(t, func(app *testApp) {
+		manyCommits(app)
+		for _, name := range []string{"one", "two", "three", "four"} {
+			app.git("branch", name)
+		}
+	})
+	panels := constant.ComponentPanelNavigationList
+	lists := panels[1:] // the first panel is the status, which has no list
+	for _, from := range lists {
+		for _, to := range lists {
+			clicked, _ := layout.PanelList(app.model, to)
+			if from == to || clicked == nil || len(clicked.Items()) < 2 {
+				continue
+			}
+			app.selectPanel(to)
+			clicked.Select(0)
+			app.selectPanel(from)
+			app.screen()
+			x, y := 5, app.model.Places.Left[slices.Index(panels[:], to)].Y+2
+			app.click(x, y)
+			row := clicked.Index()
+			app.screen()
+			app.click(x, y)
+			if clicked.Index() != row {
+				t.Errorf("from %s to %s: the second click moved from row %d to row %d", from, to, row, clicked.Index())
+			}
+			if app.model.PopUp == nil && app.model.CurrentSelectedComponent == to {
+				t.Errorf("from %s to %s: the double click did nothing", from, to)
+			}
+			app.model.PopUp = nil
+			app.model.Mouse.LastRow = types.RowClick{}
+		}
+	}
+}
+
 func TestADoubleClickPicksACommit(t *testing.T) {
 	app := newTestApp(t, manyCommits)
 	for _, popUp := range everyPopUp(app) {

@@ -20,5 +20,6 @@ type Mouse struct {
 type RowClick struct {
 	List  *list.Model
 	Index int
+	Y     int // the line of the screen
 	Time  time.Time
 }

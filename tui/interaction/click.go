@@ -64,7 +64,7 @@ func handleLeftMouseClick(msg tea.MouseClickMsg, m *types.GittiModel) (*types.Gi
 			services.FetchDetailComponentPanelInfoService(m, true)
 		}
 	default:
-		return clickListPanel(m, component, mouse.X, mouse.Y-top)
+		return clickListPanel(m, component, mouse, mouse.Y-top)
 	}
 	return m, nil
 }
@@ -74,11 +74,17 @@ func handleLeftMouseClick(msg tea.MouseClickMsg, m *types.GittiModel) (*types.Gi
 //	Handle a click on the title (row 0) or on a row of a left panel
 //
 // ------------------------------------
-func clickListPanel(m *types.GittiModel, component string, x int, row int) (*types.GittiModel, tea.Cmd) {
+func clickListPanel(m *types.GittiModel, component string, mouse tea.Mouse, row int) (*types.GittiModel, tea.Cmd) {
 	// the row must be known before the panel gets the focus, which resizes the panels
 	clickedList, navigationIndex := layout.PanelList(m, component)
 	index := -1
-	if clickedList != nil {
+	last := m.Mouse.LastRow
+	isRepeated := clickedList != nil && last.List == clickedList && last.Y == mouse.Y &&
+		last.Index == clickedList.Index() && time.Since(last.Time) < doubleClickTime
+	switch {
+	case isRepeated: // the first click may have moved the rows
+		index = last.Index
+	case clickedList != nil:
 		index = clickedItem(clickedList, row-1)
 	}
 	isChanged := m.CurrentSelectedComponent != component
@@ -87,8 +93,8 @@ func clickListPanel(m *types.GittiModel, component string, x int, row int) (*typ
 		m.CurrentSelectedComponentIndex = leftPanelIndex(component)
 		m.DetailPanelParentComponent = ""
 	}
-	if row == 0 {
-		isChanged = showTab(m, component, layout.TabAt(m, component, x)) || isChanged
+	if row == 0 && !isRepeated {
+		isChanged = showTab(m, component, layout.TabAt(m, component, mouse.X)) || isChanged
 	}
 	if index >= 0 && index != clickedList.Index() {
 		clickedList.Select(index)
@@ -98,7 +104,7 @@ func clickListPanel(m *types.GittiModel, component string, x int, row int) (*typ
 	if isChanged {
 		services.FetchDetailComponentPanelInfoService(m, true)
 	}
-	if isDoubleClick(m, clickedList, index) {
+	if isDoubleClick(m, clickedList, index, mouse.Y) {
 		return GittiKeyInteraction(tea.KeyPressMsg{Code: tea.KeyEnter}, m)
 	}
 	return m, nil
@@ -153,7 +159,7 @@ func clickPopUp(m *types.GittiModel, mouse tea.Mouse) (*types.GittiModel, tea.Cm
 				view.Select(index)
 				view.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, view)
 			}
-			if isDoubleClick(m, view, index) {
+			if isDoubleClick(m, view, index, mouse.Y) {
 				key := tea.KeyPressMsg{Code: tea.KeyEnter}
 				if _, ok := m.PopUp.(types.PickPopUp); ok {
 					key = tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
@@ -210,7 +216,7 @@ func selectedRow(view string) int {
 //	Remember a click on an item of a list, and report whether it is the second one in a short time
 //
 // ------------------------------------
-func isDoubleClick(m *types.GittiModel, clicked *list.Model, index int) bool {
+func isDoubleClick(m *types.GittiModel, clicked *list.Model, index int, y int) bool {
 	last := m.Mouse.LastRow
 	m.Mouse.LastRow = types.RowClick{}
 	if index < 0 {
@@ -219,7 +225,7 @@ func isDoubleClick(m *types.GittiModel, clicked *list.Model, index int) bool {
 	if last.List == clicked && last.Index == index && time.Since(last.Time) < doubleClickTime {
 		return true
 	}
-	m.Mouse.LastRow = types.RowClick{List: clicked, Index: index, Time: time.Now()}
+	m.Mouse.LastRow = types.RowClick{List: clicked, Index: index, Y: y, Time: time.Now()}
 	return false
 }
 
