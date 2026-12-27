@@ -100,7 +100,7 @@ jobs:
           sudo apt-get install -yq zlib1g-dev libssl-dev
           mkdir "$RUNNER_TEMP/git"
           curl -sSfL "https://mirrors.edge.kernel.org/pub/software/scm/git/git-$GIT_RELEASE.tar.gz" | tar xz --strip-components=1 -C "$RUNNER_TEMP/git"
-          make -C "$RUNNER_TEMP/git" -j"$(nproc)" prefix="$HOME/oldest-git" NO_CURL=1 NO_EXPAT=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 NO_TCLTK=1 install
+          make -C "$RUNNER_TEMP/git" -j"$(nproc)" prefix="$HOME/oldest-git" CFLAGS="-O2 -std=gnu17" NO_CURL=1 NO_EXPAT=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 NO_TCLTK=1 install
 
       - name: Test
         run: |
