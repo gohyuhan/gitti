@@ -30,7 +30,7 @@ func RenderChoosePushTypePopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.PushOptionList.View(),
+			utils.PopUpPart(m, &popUp.PushOptionList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}

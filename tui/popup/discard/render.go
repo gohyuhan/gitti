@@ -28,7 +28,7 @@ func RenderGitDiscardTypeOptionPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.DiscardTypeOptionList.View(),
+			utils.PopUpPart(m, &popUp.DiscardTypeOptionList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}

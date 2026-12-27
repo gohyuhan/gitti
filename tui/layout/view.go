@@ -1,6 +1,8 @@
 package layout
 
 import (
+	"strings"
+
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
@@ -42,16 +44,15 @@ func GittiMainPageView(m *types.GittiModel) string {
 	mainView := joinRows(panels, renderKeyBindingComponentPanel(m.Width, m))
 
 	if m.ShowPopUp.Load() {
-		// Render the popup view into a string.
-		popUpComponent := popup.RenderPopUpComponent(m)
+		lines := popup.Fit(m, m.Width, m.Height-hintRows)
+		popUp := strings.Join(lines, "\n")
+		width := lipgloss.Width(popUp)
+		m.PopUpPlace = types.Place{X: (m.Width - width) / 2, Y: (m.Height - hintRows - len(lines)) / 2, Width: width, Height: len(lines)}
 
-		return m.Drawing.Part("popUp", types.DrawingInput{Width: m.Width, Height: m.Height, Contents: [5]string{mainView, popUpComponent}}, func() string {
-			// Calculate the X and Y coordinates to center the popup.
-			x := (m.Width - lipgloss.Width(popUpComponent)) / 2
-			y := (m.Height - lipgloss.Height(popUpComponent)) / 2
+		return m.Drawing.Part("popUp", types.DrawingInput{Width: m.Width, Height: m.Height, Contents: [5]string{mainView, popUp}}, func() string {
 			return lipgloss.NewCompositor(
 				lipgloss.NewLayer(mainView),
-				lipgloss.NewLayer(popUpComponent).X(x).Y(y).Z(1),
+				lipgloss.NewLayer(popUp).X(m.PopUpPlace.X).Y(m.PopUpPlace.Y).Z(1),
 			).Render()
 		})
 	}

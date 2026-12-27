@@ -25,9 +25,9 @@ func RenderWorktreeAddNewWorktreePopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			style.TitleStyle.Render(i18n.LANGUAGEMAPPING.AddNewWorktreeTitle),
-			popUp.WorktreeNameTextInput.View(),
+			utils.PopUpPart(m, &popUp.WorktreeNameTextInput),
 			style.TitleStyle.Render(i18n.LANGUAGEMAPPING.NewWorktreeBranchTitle),
-			popUp.WorktreeBranchNameTextInput.View(),
+			utils.PopUpPart(m, &popUp.WorktreeBranchNameTextInput),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
@@ -48,7 +48,7 @@ func RenderWorktreeLockReasonInputPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.WorktreeLockReasonTitle, popUp.WorktreePath)),
-			popUp.WorktreeLockReasonTextInput.View(),
+			utils.PopUpPart(m, &popUp.WorktreeLockReasonTextInput),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}

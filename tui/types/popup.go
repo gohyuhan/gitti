@@ -16,3 +16,31 @@ type ListPopUp interface {
 type ViewportPopUp interface {
 	FocusedViewport() *viewport.Model
 }
+
+// PopUpPartView is a part of a popup that the user can act on, always a pointer to one of the
+// models of bubbles.
+type PopUpPartView interface {
+	View() string
+}
+
+// SizedPart is a part of a popup that can show fewer rows: a list or a text that scrolls
+type SizedPart interface {
+	PopUpPartView
+	Height() int
+	SetHeight(rows int)
+}
+
+// PopUpPart is a part of the open popup and its place, on the screen when the popup is drawn
+type PopUpPart struct {
+	View  PopUpPartView
+	Place Place
+}
+
+// PopUpFit is what makes the open popup fit into the window
+type PopUpFit struct {
+	Part               PopUpPartView // the list or text that shows fewer rows, nil when none has to
+	Height, FullHeight int           // its rows now, and in a window that is high enough
+
+	TextOf  any // the popup that TextRow belongs to
+	TextRow int // the first visible row of a popup without a list, an input or a text that scrolls
+}

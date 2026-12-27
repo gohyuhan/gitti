@@ -22,7 +22,7 @@ func RenderGitDiscardFileLineChangeConfirmPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.DiscardFileLineChangeViewport.View(),
+			utils.PopUpPart(m, &popUp.DiscardFileLineChangeViewport),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}

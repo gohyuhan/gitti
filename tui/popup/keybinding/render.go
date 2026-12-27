@@ -25,8 +25,7 @@ func RenderKeyBindingAndFeatureInstructionsPopUp(m *types.GittiModel) string {
 		width := utils.PopUpWidth(m) - 4
 		popUp.GlobalKeyBindingViewport.SetWidth(width)
 		popUp.GlobalKeyBindingViewport.SetHeight(height)
-		popUp.GlobalKeyBindingViewport.SetYOffset(popUp.GlobalKeyBindingViewport.YOffset())
-		return style.KeyBindingPopUpStyle.Render(popUp.GlobalKeyBindingViewport.View())
+		return style.KeyBindingPopUpStyle.Render(utils.PopUpPart(m, &popUp.GlobalKeyBindingViewport))
 	}
 	return ""
 }

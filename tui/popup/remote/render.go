@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -34,9 +33,9 @@ func RenderAddRemotePromptPopUp(m *types.GittiModel) string {
 		// Rendered content
 		addRemotePrompt := style.PromptTitleStyle.Render(i18n.LANGUAGEMAPPING.AddRemotePopUpPrompt)
 		remoteNameTitle := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.AddRemotePopUpRemoteNameTitle)
-		remoteNameInputView := popUp.RemoteNameTextInput.View()
+		remoteNameInputView := utils.PopUpPart(m, &popUp.RemoteNameTextInput)
 		remoteUrlTitle := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.AddRemotePopUpRemoteUrlTitle)
-		remoteUrlTitleInputView := popUp.RemoteUrlTextInput.View()
+		remoteUrlTitleInputView := utils.PopUpPart(m, &popUp.RemoteUrlTextInput)
 
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
@@ -57,8 +56,7 @@ func RenderAddRemotePromptPopUp(m *types.GittiModel) string {
 		}
 		if popUp.AddRemoteOutputViewport.GetContent() != "" {
 			logViewPortStyle := style.PanelBorderStyle.
-				Width(popUpWidth - 2).
-				Height(constant.PopUpAddRemoteOutputViewPortHeight + 2)
+				Width(popUpWidth - 2)
 			if popUp.HasError.Load() {
 				logViewPortStyle = style.PanelBorderStyle.
 					BorderForeground(style.ColorError)
@@ -67,8 +65,7 @@ func RenderAddRemotePromptPopUp(m *types.GittiModel) string {
 					BorderForeground(style.ColorGreenSoft)
 			}
 			popUp.AddRemoteOutputViewport.SetWidth(popUpWidth - 4)
-			popUp.AddRemoteOutputViewport.SetYOffset(popUp.AddRemoteOutputViewport.YOffset())
-			logViewPort := logViewPortStyle.Render(popUp.AddRemoteOutputViewport.View())
+			logViewPort := logViewPortStyle.Render(utils.PopUpPart(m, &popUp.AddRemoteOutputViewport))
 			content = lipgloss.JoinVertical(
 				lipgloss.Left,
 				remoteNameTitle,
@@ -110,7 +107,7 @@ func RenderChooseRemotePopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.RemoteList.View(),
+			utils.PopUpPart(m, &popUp.RemoteList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
@@ -229,9 +226,9 @@ func RenderEditRemotePromptPopUp(m *types.GittiModel) string {
 
 		// Rendered content
 		newRemoteNameTitle := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.EditRemotePopUpRemoteNameTitle)
-		newRemoteNameInputView := popUp.NewRemoteNameTextInput.View()
+		newRemoteNameInputView := utils.PopUpPart(m, &popUp.NewRemoteNameTextInput)
 		newRemoteUrlTitle := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.EditRemotePopUpRemoteUrlTitle)
-		newRemoteUrlTitleInputView := popUp.NewRemoteUrlTextInput.View()
+		newRemoteUrlTitleInputView := utils.PopUpPart(m, &popUp.NewRemoteUrlTextInput)
 
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,

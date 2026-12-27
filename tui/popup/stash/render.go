@@ -33,7 +33,7 @@ func RenderGitStashMessagePopUp(m *types.GittiModel) string {
 			lipgloss.NewStyle().Width(popUpWidth-4).Render(title),
 			"",
 			i18n.LANGUAGEMAPPING.GitStashMessageTitle,
-			popUp.StashMessageInput.View(),
+			utils.PopUpPart(m, &popUp.StashMessageInput),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}

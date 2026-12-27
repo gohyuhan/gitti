@@ -2,6 +2,7 @@ package blame
 
 import (
 	"fmt"
+
 	"github.com/gohyuhan/gitti/api/git"
 
 	"charm.land/lipgloss/v2"
@@ -34,14 +35,14 @@ func RenderBlamePopUp(m *types.GittiModel) string {
 			content = lipgloss.JoinVertical(
 				lipgloss.Left,
 				i18n.LANGUAGEMAPPING.GitTrackedFileTitle,
-				popUp.CurrentGitTrackedFilesPathList.View(),
+				utils.PopUpPart(m, &popUp.CurrentGitTrackedFilesPathList),
 				utils.ListCounterWithFilterInput(&popUp.CurrentGitTrackedFilesPathList, &popUp.FilterInput, width),
 			)
 		} else {
 			content = lipgloss.JoinVertical(
 				lipgloss.Left,
 				fmt.Sprintf(i18n.LANGUAGEMAPPING.BlameViewportTitle, git.QuoteFilePathName(popUp.SelectedFilePath)),
-				popUp.BlameViewport.View(),
+				utils.PopUpPart(m, &popUp.BlameViewport),
 			)
 		}
 

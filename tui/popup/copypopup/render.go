@@ -16,6 +16,6 @@ func Render(m *types.GittiModel) string {
 	width := utils.PopUpWidth(m)
 	popUp.Options.SetWidth(width - 4)
 	title := style.TitleStyle.Width(width).Render(i18n.LANGUAGEMAPPING.CopyPopupTitle)
-	content := lipgloss.JoinVertical(lipgloss.Left, title, popUp.Options.View())
+	content := lipgloss.JoinVertical(lipgloss.Left, title, utils.PopUpPart(m, &popUp.Options))
 	return style.PopUpBorderStyle.Width(width).Render(content)
 }

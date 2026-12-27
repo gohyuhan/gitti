@@ -5,7 +5,6 @@ import (
 
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -31,9 +30,9 @@ func RenderGitCommitPopUp(m *types.GittiModel) string {
 
 		// Rendered content
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CommitPopUpMessageTitle)
-		inputView := popUp.MessageTextInput.View()
+		inputView := utils.PopUpPart(m, &popUp.MessageTextInput)
 		descLabel := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CommitPopUpDescriptionTitle)
-		descView := popUp.DescriptionTextAreaInput.View()
+		descView := utils.PopUpPart(m, &popUp.DescriptionTextAreaInput)
 
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
@@ -44,8 +43,7 @@ func RenderGitCommitPopUp(m *types.GittiModel) string {
 		)
 		if popUp.InitialCommitStarted.Load() {
 			logViewPortStyle := style.PanelBorderStyle.
-				Width(popUpWidth - 2).
-				Height(constant.PopUpGitCommitOutputViewPortHeight + 2)
+				Width(popUpWidth - 2)
 			if popUp.HasError.Load() {
 				logViewPortStyle = style.PanelBorderStyle.
 					BorderForeground(style.ColorError)
@@ -54,8 +52,7 @@ func RenderGitCommitPopUp(m *types.GittiModel) string {
 					BorderForeground(style.ColorGreenSoft)
 			}
 			popUp.GitCommitOutputViewport.SetWidth(popUpWidth - 4)
-			popUp.GitCommitOutputViewport.SetYOffset(popUp.GitCommitOutputViewport.YOffset())
-			logViewPort := logViewPortStyle.Render(popUp.GitCommitOutputViewport.View())
+			logViewPort := logViewPortStyle.Render(utils.PopUpPart(m, &popUp.GitCommitOutputViewport))
 
 			// Show spinner above viewport when processing
 			if popUp.IsProcessing.Load() {
@@ -103,9 +100,9 @@ func RenderGitAmendCommitPopUp(m *types.GittiModel) string {
 
 		// Rendered content
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CommitPopUpMessageTitleAmendVersion)
-		inputView := popUp.MessageTextInput.View()
+		inputView := utils.PopUpPart(m, &popUp.MessageTextInput)
 		descLabel := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CommitPopUpDescriptionTitleAmendVersion)
-		descView := popUp.DescriptionTextAreaInput.View()
+		descView := utils.PopUpPart(m, &popUp.DescriptionTextAreaInput)
 
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
@@ -116,8 +113,7 @@ func RenderGitAmendCommitPopUp(m *types.GittiModel) string {
 		)
 		if popUp.InitialCommitStarted.Load() {
 			logViewPortStyle := style.PanelBorderStyle.
-				Width(popUpWidth - 2).
-				Height(constant.PopUpGitCommitOutputViewPortHeight + 2)
+				Width(popUpWidth - 2)
 			if popUp.HasError.Load() {
 				logViewPortStyle = style.PanelBorderStyle.
 					BorderForeground(style.ColorError)
@@ -126,8 +122,7 @@ func RenderGitAmendCommitPopUp(m *types.GittiModel) string {
 					BorderForeground(style.ColorGreenSoft)
 			}
 			popUp.GitAmendCommitOutputViewport.SetWidth(popUpWidth - 4)
-			popUp.GitAmendCommitOutputViewport.SetYOffset(popUp.GitAmendCommitOutputViewport.YOffset())
-			logViewPort := logViewPortStyle.Render(popUp.GitAmendCommitOutputViewport.View())
+			logViewPort := logViewPortStyle.Render(utils.PopUpPart(m, &popUp.GitAmendCommitOutputViewport))
 
 			// Show spinner above viewport when processing
 			if popUp.IsProcessing.Load() {
@@ -173,7 +168,7 @@ func RenderGitResetLatestCommitTypeOptionPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.ResetLatestCommitTypeOptionList.View(),
+			utils.PopUpPart(m, &popUp.ResetLatestCommitTypeOptionList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
@@ -219,7 +214,7 @@ func RenderGitResetToSelectedCommitTypeOptionPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.ResetToSelectedCommitTypeOptionList.View(),
+			utils.PopUpPart(m, &popUp.ResetToSelectedCommitTypeOptionList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}

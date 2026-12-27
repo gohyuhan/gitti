@@ -33,14 +33,14 @@ func RenderGitRebaseBranchInputPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.BranchNameInput.View(),
+			utils.PopUpPart(m, &popUp.BranchNameInput),
 		)
 		modifiedBranchName, isValid := api.IsBranchNameValid(popUp.BranchNameInput.Value())
 		if !isValid {
 			content = lipgloss.JoinVertical(
 				lipgloss.Left,
 				title,
-				popUp.BranchNameInput.View(),
+				utils.PopUpPart(m, &popUp.BranchNameInput),
 				style.BranchInvalidWarningStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.NewBranchInvalidWarning, modifiedBranchName)),
 			)
 		}

@@ -30,7 +30,7 @@ func RenderChooseNewBranchTypePopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.NewBranchTypeOptionList.View(),
+			utils.PopUpPart(m, &popUp.NewBranchTypeOptionList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
@@ -58,14 +58,14 @@ func RenderCreateNewBranchPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.NewBranchNameInput.View(),
+			utils.PopUpPart(m, &popUp.NewBranchNameInput),
 		)
 		modifiedBranchName, isValid := api.IsBranchNameValid(popUp.NewBranchNameInput.Value())
 		if !isValid {
 			content = lipgloss.JoinVertical(
 				lipgloss.Left,
 				title,
-				popUp.NewBranchNameInput.View(),
+				utils.PopUpPart(m, &popUp.NewBranchNameInput),
 				style.BranchInvalidWarningStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.NewBranchInvalidWarning, modifiedBranchName)),
 			)
 		}
@@ -89,7 +89,7 @@ func RenderChooseSwitchBranchTypePopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.SwitchTypeOptionList.View(),
+			utils.PopUpPart(m, &popUp.SwitchTypeOptionList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
@@ -138,7 +138,7 @@ func RenderCreateBranchBasedOnRemotePopUp(m *types.GittiModel) string {
 			i18n.LANGUAGEMAPPING.RemoteOriginTitle,
 			fmt.Sprintf(" %s", popUp.RemoteOrigin),
 			i18n.LANGUAGEMAPPING.EnterRemoteBranchTitle,
-			popUp.RemoteBranchNameInput.View(),
+			utils.PopUpPart(m, &popUp.RemoteBranchNameInput),
 		)
 		modifiedBranchName, isValid := api.IsBranchNameValid(popUp.RemoteBranchNameInput.Value())
 		if !isValid {
@@ -149,7 +149,7 @@ func RenderCreateBranchBasedOnRemotePopUp(m *types.GittiModel) string {
 				i18n.LANGUAGEMAPPING.RemoteOriginTitle,
 				fmt.Sprintf(" %s", popUp.RemoteOrigin),
 				i18n.LANGUAGEMAPPING.EnterRemoteBranchTitle,
-				popUp.RemoteBranchNameInput.View(),
+				utils.PopUpPart(m, &popUp.RemoteBranchNameInput),
 				style.BranchInvalidWarningStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.NewBranchInvalidWarning, modifiedBranchName)),
 			)
 		}
@@ -173,7 +173,7 @@ func RenderChooseRemoteBranchOptionPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.RemoteBranchOptionList.View(),
+			utils.PopUpPart(m, &popUp.RemoteBranchOptionList),
 			utils.ListCounterWithFilterInput(&popUp.RemoteBranchOptionList, &popUp.FilteringInput, popUpWidth),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
@@ -198,17 +198,15 @@ func RenderChooseBranchOptionForMergePopUp(m *types.GittiModel) string {
 		popUp.BranchOptionList.SetWidth(popUpWidth - 4)
 		popUp.SelectedBranchList.SetWidth(popUpWidth - 4)
 
-		branchOptionListView := popUp.BranchOptionList.View()
-		selectedBranchList := popUp.SelectedBranchList.View()
-
+		var branchOptionListView, selectedBranchList string
 		borderWidth := popUpWidth - 2
 
 		if popUp.BranchOptionSectionSelected.Load() {
-			branchOptionListView = style.SelectedBorderStyle.Width(borderWidth).Render(popUp.BranchOptionList.View())
-			selectedBranchList = style.PanelBorderStyle.Width(borderWidth).Render(popUp.SelectedBranchList.View())
+			branchOptionListView = style.SelectedBorderStyle.Width(borderWidth).Render(utils.PopUpPart(m, &popUp.BranchOptionList))
+			selectedBranchList = style.PanelBorderStyle.Width(borderWidth).Render(utils.PopUpPart(m, &popUp.SelectedBranchList))
 		} else if popUp.SelectedBranchSectionSelected.Load() {
-			branchOptionListView = style.PanelBorderStyle.Width(borderWidth).Render(popUp.BranchOptionList.View())
-			selectedBranchList = style.SelectedBorderStyle.Width(borderWidth).Render(popUp.SelectedBranchList.View())
+			branchOptionListView = style.PanelBorderStyle.Width(borderWidth).Render(utils.PopUpPart(m, &popUp.BranchOptionList))
+			selectedBranchList = style.SelectedBorderStyle.Width(borderWidth).Render(utils.PopUpPart(m, &popUp.SelectedBranchList))
 		}
 
 		content := lipgloss.JoinVertical(

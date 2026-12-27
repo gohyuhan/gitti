@@ -60,6 +60,9 @@ type GittiModel struct {
 	ShowPopUp                                                 atomic.Bool
 	PopUpType                                                 string
 	PopUpModel                                                interface{}
+	PopUpFit                                                  PopUpFit
+	PopUpParts                                                []PopUpPart
+	PopUpPlace                                                Place
 	CopyPopupSequence                                         uint64
 	CopyInProgress                                            bool
 	IgnoreInProgress                                          bool

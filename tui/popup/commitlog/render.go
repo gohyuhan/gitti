@@ -27,7 +27,7 @@ func RenderGitCherryPickOptionSelectionPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.CherryPickedOpsOption.View(),
+			utils.PopUpPart(m, &popUp.CherryPickedOpsOption),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
@@ -53,7 +53,7 @@ func RenderGitCherryPickPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.CurrentBranchCherryPickCommitLog.View(),
+			utils.PopUpPart(m, &popUp.CurrentBranchCherryPickCommitLog),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Height(popUpHeight).Render(content)
 	}
@@ -79,7 +79,7 @@ func RenderGitEditCherryPickPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.CherryPickedCommitLog.View(),
+			utils.PopUpPart(m, &popUp.CherryPickedCommitLog),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Height(popUpHeight).Render(content)
 	}
@@ -119,7 +119,7 @@ func RenderGitRevertParentOptionSelectionPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.GitRevertParentOption.View(),
+			utils.PopUpPart(m, &popUp.GitRevertParentOption),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}

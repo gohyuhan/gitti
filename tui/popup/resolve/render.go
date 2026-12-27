@@ -27,7 +27,7 @@ func RenderGitResolveConflictOptionPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.ResolveConflictOptionList.View(),
+			utils.PopUpPart(m, &popUp.ResolveConflictOptionList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}

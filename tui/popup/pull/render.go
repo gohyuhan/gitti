@@ -25,7 +25,7 @@ func RenderChooseGitPullTypePopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.PullTypeOptionList.View(),
+			utils.PopUpPart(m, &popUp.PullTypeOptionList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}

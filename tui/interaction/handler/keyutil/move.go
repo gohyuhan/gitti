@@ -1,6 +1,7 @@
 package keyutil
 
 import (
+	"math"
 	"strings"
 
 	"charm.land/bubbles/v2/list"
@@ -137,7 +138,11 @@ func MovePopUp(m *types.GittiModel, move Move) {
 	}
 	if vp := popUpViewport(m); vp != nil {
 		Scroll(vp, move)
+		return
 	}
+	fit := &m.PopUpFit
+	const anyRow = math.MaxInt32 // the last row is only known when the popup is drawn
+	fit.TextRow = move.Index(fit.TextRow, anyRow, max(1, m.PopUpPlace.Height-2))
 }
 
 // ------------------------------------

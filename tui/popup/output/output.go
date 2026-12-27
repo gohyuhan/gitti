@@ -178,6 +178,6 @@ func Render(m *types.GittiModel) string {
 	if popUp.State == Running {
 		parts = append(parts, style.SpinnerStyle.Render(popUp.spinner.View()+" "+popUp.Waiting))
 	}
-	parts = append(parts, border.Render(popUp.viewport.View()))
+	parts = append(parts, border.Render(utils.PopUpPart(m, &popUp.viewport)))
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(lipgloss.JoinVertical(lipgloss.Left, parts...))
 }

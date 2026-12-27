@@ -28,9 +28,9 @@ func RenderCreateTagPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			i18n.LANGUAGEMAPPING.CreateTagPopUpNameTitle,
-			popUp.TagNameInput.View(),
+			utils.PopUpPart(m, &popUp.TagNameInput),
 			i18n.LANGUAGEMAPPING.CreateTagPopUpMessageTitle,
-			popUp.TagMessageTextAreaInput.View(),
+			utils.PopUpPart(m, &popUp.TagMessageTextAreaInput),
 		)
 
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
@@ -76,7 +76,7 @@ func RenderChooseDeleteTagOptionPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.DeleteOptionList.View(),
+			utils.PopUpPart(m, &popUp.DeleteOptionList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
@@ -99,7 +99,7 @@ func RenderChooseRemoteForDeleteRemoteTagPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.RemoteList.View(),
+			utils.PopUpPart(m, &popUp.RemoteList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
@@ -122,7 +122,7 @@ func RenderPushTagOptionPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.PushOptionList.View(),
+			utils.PopUpPart(m, &popUp.PushOptionList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
@@ -145,7 +145,7 @@ func RenderFetchTagOptionPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.FetchOptionList.View(),
+			utils.PopUpPart(m, &popUp.FetchOptionList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
@@ -166,7 +166,7 @@ func RenderChooseTagActionPopUp(m *types.GittiModel) string {
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			title,
-			popUp.TagActionList.View(),
+			utils.PopUpPart(m, &popUp.TagActionList),
 		)
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}

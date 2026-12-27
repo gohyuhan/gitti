@@ -109,5 +109,5 @@ func Render(m *types.GittiModel) string {
 	return style.PopUpBorderStyle.
 		BorderForeground(style.ColorError).
 		Width(popUpWidth).
-		Render(lipgloss.JoinVertical(lipgloss.Left, title, "", popUp.Viewport.View()))
+		Render(lipgloss.JoinVertical(lipgloss.Left, title, "", tuiutils.PopUpPart(m, &popUp.Viewport)))
 }
