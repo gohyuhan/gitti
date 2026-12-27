@@ -80,22 +80,27 @@ func newTestApp(t *testing.T, setup ...func(app *testApp)) *testApp {
 	return app
 }
 
+// isWorkingInBackground reports whether a goroutine of the app still runs.
+func (app *testApp) isWorkingInBackground() bool {
+	stacks := make([]byte, 1<<20)
+	all := string(stacks[:runtime.Stack(stacks, true)])
+	return strings.Contains(all, "gitti/tui/services.") || strings.Contains(all, "gitti/api/")
+}
+
 // finishBackgroundWork waits for the goroutines of the app, which read the settings, the language
 // and the repository that the next test replaces.
 func (app *testApp) finishBackgroundWork() {
 	if cancel := app.model.DetailComponentPanelInfoFetchCancelFunc; cancel != nil {
 		cancel()
 	}
-	stacks := make([]byte, 1<<20)
-	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
-		all := string(stacks[:runtime.Stack(stacks, true)])
-		if !strings.Contains(all, "gitti/tui/services.") && !strings.Contains(all, "gitti/api/") {
-			// shows the race detector that the last fetch has ended
-			app.model.IsDetailComponentPanelInfoFetchProcessing.Load()
+	for deadline := time.Now().Add(20 * time.Second); app.isWorkingInBackground(); time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			app.t.Error("the app still works in the background")
 			return
 		}
 	}
-	app.t.Errorf("the app still works in the background:\n%s", stacks[:runtime.Stack(stacks, true)])
+	// shows the race detector that the last fetch has ended
+	app.model.IsDetailComponentPanelInfoFetchProcessing.Load()
 }
 
 func (app *testApp) git(args ...string) string {
@@ -227,7 +232,7 @@ func (app *testApp) settle() {
 			msg = GitUpdateMsg(event)
 		case msg = <-app.tuiChan:
 		case <-time.After(quiet):
-			if app.ops.GitProcessLock.IsLocked() || app.model.IsDetailComponentPanelInfoFetchProcessing.Load() {
+			if app.ops.GitProcessLock.IsLocked() || app.isWorkingInBackground() {
 				continue
 			}
 			return
