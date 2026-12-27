@@ -420,8 +420,6 @@ type LanguageMapping struct {
 	GitStashDropProcessing  string
 	GitStashPopProcessing   string
 	// for stash operation confirm prompt
-	GitStashAllConfirmation   string
-	GitStashFileConfirmation  string
 	GitApplyStashConfirmation string
 	GitDropStashConfirmation  string
 	GitPopStashConfirmation   string

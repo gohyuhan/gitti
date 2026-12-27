@@ -1,6 +1,7 @@
 package services
 
 import (
+	tea "charm.land/bubbletea/v2"
 	stashPopUp "github.com/gohyuhan/gitti/tui/popup/stash"
 
 	"github.com/gohyuhan/gitti/api/git"
@@ -53,4 +54,22 @@ func GitStashOperationService(m *types.GittiModel, filePathName string, stashId 
 			Data:  data,
 		}
 	}()
+}
+
+// ------------------------------------
+//
+//	Open the stash output popup and run the stash operation. filePathName is the file for a
+//	stash of one file, stashId the entry for apply, pop and drop.
+//
+// ------------------------------------
+func StartGitStashOperation(m *types.GittiModel, stashOperationType string, filePathName string, stashId string, stashMessage string) (*types.GittiModel, tea.Cmd) {
+	m.ShowPopUp.Store(true)
+	m.IsTyping.Store(false)
+	m.PopUpType = constant.GitStashOperationOutputPopUp
+	stashPopUp.InitGitStashOperationOutputPopUpModel(m, stashOperationType)
+	GitStashOperationService(m, filePathName, stashId, stashMessage)
+	if popUp, ok := m.PopUpModel.(*stashPopUp.GitStashOperationOutputPopUpModel); ok {
+		return m, popUp.Spinner.Tick
+	}
+	return m, nil
 }

@@ -73,7 +73,7 @@ func handleNonTypingdKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 		case constant.StashComponentPanel:
 			selectedStashId := m.CurrentRepoStashInfoList.SelectedItem()
 			if selectedStashId != nil {
-				stashPopUp.InitGitStashConfirmPromptPopUpModel(m, git.DROPSTASH, "", selectedStashId.(stash.GitStashItem).Id, selectedStashId.(stash.GitStashItem).Message)
+				stashPopUp.InitGitStashConfirmPromptPopUpModel(m, git.DROPSTASH, selectedStashId.(stash.GitStashItem).Id, selectedStashId.(stash.GitStashItem).Message)
 				m.PopUpType = constant.GitStashConfirmPromptPopUp
 				m.ShowPopUp.Store(true)
 				m.IsTyping.Store(false)

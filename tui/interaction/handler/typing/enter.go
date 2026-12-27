@@ -109,16 +109,7 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 	case constant.GitStashMessagePopUp:
 		popUp, ok := m.PopUpModel.(*stashPopUp.GitStashMessagePopUpModel)
 		if ok {
-			msg := popUp.StashMessageInput.Value()
-			switch popUp.StashType {
-			case git.STASHALL:
-				stashPopUp.InitGitStashConfirmPromptPopUpModel(m, git.STASHALL, "", "", msg)
-			case git.STASHFILE:
-				stashPopUp.InitGitStashConfirmPromptPopUpModel(m, git.STASHFILE, popUp.FilePathName, "", msg)
-			}
-			m.ShowPopUp.Store(true)
-			m.IsTyping.Store(false)
-			m.PopUpType = constant.GitStashConfirmPromptPopUp
+			return services.StartGitStashOperation(m, popUp.StashType, popUp.FilePathName, "", popUp.StashMessageInput.Value())
 		}
 
 	case constant.CreateBranchBasedOnRemotePopUp:

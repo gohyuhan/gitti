@@ -366,15 +366,7 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 		case constant.GitStashConfirmPromptPopUp:
 			popUp, ok := m.PopUpModel.(*stashPopUp.GitStashConfirmPromptPopUpModel)
 			if ok {
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(false)
-				m.PopUpType = constant.GitStashOperationOutputPopUp
-				stashPopUp.InitGitStashOperationOutputPopUpModel(m, popUp.StashOperationType)
-				outputPopUp, ok := m.PopUpModel.(*stashPopUp.GitStashOperationOutputPopUpModel)
-				if ok {
-					services.GitStashOperationService(m, popUp.FilePathName, popUp.StashId, popUp.StashMessage)
-					return m, outputPopUp.Spinner.Tick
-				}
+				return services.StartGitStashOperation(m, popUp.StashOperationType, "", popUp.StashId, popUp.StashMessage)
 			}
 		case constant.GitResolveConflictOptionPopUp:
 			popUp, ok := m.PopUpModel.(*resolvePopUp.GitResolveConflictOptionPopUpModel)

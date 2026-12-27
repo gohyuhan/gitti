@@ -41,14 +41,13 @@ type GitStashOperationOutputPopUpModel struct {
 // ------------------------------------
 //
 //	GitStashConfirmPromptPopUpModel holds the details for the stash confirmation
-//	prompt shown before any stash operation executes. StashOperationType selects
-//	the localized confirmation message; FilePathName is used for single-file
-//	stash; StashMessage and StashId are used for apply/drop/pop confirmations.
+//	prompt shown before a stash is applied, popped or dropped. StashOperationType
+//	selects the localized confirmation message; StashMessage and StashId name the
+//	stash in it.
 //
 // ------------------------------------
 type GitStashConfirmPromptPopUpModel struct {
 	StashOperationType string
-	FilePathName       string
 	StashMessage       string
 	StashId            string
 }

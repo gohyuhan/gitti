@@ -68,15 +68,14 @@ func InitGitStashOperationOutputPopUpModel(m *types.GittiModel, stashOperationTy
 
 // ------------------------------------
 //
-//	Initialize the stash confirmation prompt popup with the target operation type,
-//	file path (single-file stash), stash ID, and stash message. The render
-//	function uses these fields to build the localized confirmation string.
+//	Initialize the stash confirmation prompt popup with the target operation type
+//	(apply, pop or drop), stash ID, and stash message. The render function uses
+//	these fields to build the localized confirmation string.
 //
 // ------------------------------------
-func InitGitStashConfirmPromptPopUpModel(m *types.GittiModel, stashOperationType string, filePathName string, stashId string, stashMessage string) {
+func InitGitStashConfirmPromptPopUpModel(m *types.GittiModel, stashOperationType string, stashId string, stashMessage string) {
 	popUpModel := &GitStashConfirmPromptPopUpModel{
 		StashOperationType: stashOperationType,
-		FilePathName:       filePathName,
 		StashId:            stashId,
 		StashMessage:       stashMessage,
 	}
