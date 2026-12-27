@@ -12,6 +12,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -52,11 +53,11 @@ func (p *BlamePopUpModel) FocusedViewport() *viewport.Model {
 //	Reset the popup back to file-selection state, clearing any chosen file and blame view
 //
 // ------------------------------------
-func (bPM *BlamePopUpModel) ResetSelectedBlameFile() {
+func (bPM *BlamePopUpModel) ResetSelectedBlameFile(m *types.GittiModel) {
 	bPM.ShowingBlameInfo = false
 	bPM.HasFilePathChosen = false
 	bPM.SelectedFilePath = ""
-	bPM.BlameViewport.SetContent("")
+	textview.SetText(m, &bPM.BlameViewport, "")
 }
 
 // ------------------------------------

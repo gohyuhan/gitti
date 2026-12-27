@@ -10,6 +10,7 @@ import (
 	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/services"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -174,7 +175,7 @@ func (popUp *GitCommitPopUpModel) cancel(m *types.GittiModel) tea.Cmd {
 
 	m.PopUp = nil
 	m.CommitDraft = popUp
-	popUp.GitCommitOutputViewport.SetContent("") // set the git commit output viewport to nothing
+	textview.SetText(m, &popUp.GitCommitOutputViewport, "") // set the git commit output viewport to nothing
 	popUp.IsProcessing.Store(false)
 	popUp.HasError.Store(false)
 	popUp.ProcessSuccess.Store(false)
@@ -194,7 +195,7 @@ func (popUp *GitAmendCommitPopUpModel) cancel(m *types.GittiModel) tea.Cmd {
 	m.GitOperations.GitCommit.ClearGitCommitOutput() // clear the git commit output log
 
 	m.PopUp = nil
-	popUp.GitAmendCommitOutputViewport.SetContent("") // set the git commit output viewport to nothing
+	textview.SetText(m, &popUp.GitAmendCommitOutputViewport, "") // set the git commit output viewport to nothing
 	popUp.IsProcessing.Store(false)
 	popUp.HasError.Store(false)
 	popUp.ProcessSuccess.Store(false)

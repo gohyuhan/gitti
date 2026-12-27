@@ -13,6 +13,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -108,7 +109,7 @@ func InitInteractiveRebaseFixupSquashSelectionPopUpModel(m *types.GittiModel) {
 	vp.SetHeight(height)
 	vp.SetWidth(vpWidth - 2)
 
-	vp.SetContent(i18n.LANGUAGEMAPPING.InteractiveRebaseFixupMustHaveAtLeastTwoSelectedError)
+	textview.SetText(m, &vp, i18n.LANGUAGEMAPPING.InteractiveRebaseFixupMustHaveAtLeastTwoSelectedError)
 
 	popUpModel := &InteractiveRebaseFixupSquashSelectionPopUpModel{
 		CommitList:                          iRFSSL,

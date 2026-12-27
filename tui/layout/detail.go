@@ -42,8 +42,7 @@ func UpdateDetailContent(m *types.GittiModel, update types.DetailPanelStateAndLa
 			m.Selection = types.Selection{}
 		}
 		detail.DetailContent = update.Contents[i]
-		detail.Viewport.SetContent(textview.ExpandTabs(update.Contents[i].Text))
-		textview.RefreshSearch(m, &detail.Viewport)
+		textview.SetText(m, &detail.Viewport, update.Contents[i].Text)
 	}
 	if m.CurrentSelectedComponent == constant.LogComponentPanel {
 		m.Details[0].Viewport.GotoBottom()
@@ -95,11 +94,11 @@ func ClearDetailPanels(m *types.GittiModel) {
 			stageType = detail.StageType
 		}
 		detail.DetailContent = types.DetailContent{StageType: stageType}
-		detail.Viewport.SetContent("")
+		textview.SetText(m, &detail.Viewport, "")
 		detail.Viewport.SetXOffset(0)
 		detail.Viewport.SetYOffset(0)
 	}
-	m.Details[0].Viewport.SetContent(i18n.LANGUAGEMAPPING.Loading)
+	textview.SetText(m, &m.Details[0].Viewport, i18n.LANGUAGEMAPPING.Loading)
 }
 
 // ------------------------------------

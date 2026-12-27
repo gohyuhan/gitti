@@ -11,6 +11,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	tuiutils "github.com/gohyuhan/gitti/tui/utils"
 	"github.com/gohyuhan/gitti/utils"
@@ -98,7 +99,7 @@ func (popUp *GitOperationFailedPopUpModel) Render(m *types.GittiModel) string {
 	wrappedReason := lipgloss.NewStyle().Width(contentWidth).Render(popUp.Reason)
 	popUp.Viewport.SetWidth(contentWidth)
 	popUp.Viewport.SetHeight(min(lipgloss.Height(wrappedReason), m.Height/2))
-	popUp.Viewport.SetContent(popUp.Reason)
+	textview.SetText(m, &popUp.Viewport, popUp.Reason)
 
 	title := style.TitleStyle.Foreground(style.ColorError).Render(tuiutils.TruncateString(popUp.Title, contentWidth))
 	return style.PopUpBorderStyle.

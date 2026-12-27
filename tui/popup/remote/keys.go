@@ -11,6 +11,7 @@ import (
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/services"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -127,7 +128,7 @@ func (popUp *AddRemotePromptPopUpModel) cancel(m *types.GittiModel) tea.Cmd {
 
 	m.PopUp = nil
 	m.AddRemoteDraft = popUp
-	popUp.AddRemoteOutputViewport.SetContent("") // set the git commit output viewport to nothing
+	textview.SetText(m, &popUp.AddRemoteOutputViewport, "") // set the git commit output viewport to nothing
 	popUp.IsProcessing.Store(false)
 	popUp.HasError.Store(false)
 	popUp.ProcessSuccess.Store(false)

@@ -22,6 +22,7 @@ import (
 	"github.com/gohyuhan/gitti/settings"
 
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -179,5 +180,5 @@ func ReinitGittiModel(m *types.GittiModel, repoPath string, repoName string, git
 	m.IsLineEditingState.Store(false)
 
 	m.GittiLogger.ClearLogs()
-	m.CurrentLogComponentViewport.SetContent("")
+	textview.SetText(m, &m.CurrentLogComponentViewport, "")
 }

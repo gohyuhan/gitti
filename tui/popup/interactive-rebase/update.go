@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -64,7 +65,7 @@ func UpdateInteractiveRebaseFixupSquashViewport(m *types.GittiModel) {
 			}
 		}
 
-		popUp.CommitFixupSquashViewport.SetContent(content.String())
+		textview.SetText(m, &popUp.CommitFixupSquashViewport, content.String())
 
 	}
 }

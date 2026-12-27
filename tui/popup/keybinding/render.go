@@ -25,8 +25,7 @@ func (popUp *KeybindingAndFeatureInstructionsPopUpModel) Render(m *types.GittiMo
 	text.SetHeight(height)
 	if width != text.Width() {
 		text.SetWidth(width)
-		text.SetContent(popUp.text(width))
-		textview.RefreshSearch(m, text)
+		textview.SetText(m, text, popUp.text(width))
 	}
 	return style.KeyBindingPopUpStyle.Render(utils.PopUpPart(m, text))
 }

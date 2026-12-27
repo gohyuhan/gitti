@@ -20,6 +20,7 @@ import (
 	pushPopUp "github.com/gohyuhan/gitti/tui/popup/push"
 	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
 	"github.com/gohyuhan/gitti/tui/services"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -100,7 +101,7 @@ func openCommit(m *types.GittiModel) tea.Cmd {
 	if draft, ok := m.CommitDraft.(*commitPopUp.GitCommitPopUpModel); ok {
 		m.PopUp, m.CommitDraft = draft, nil
 		draft.InitialCommitStarted.Store(false)
-		draft.GitCommitOutputViewport.SetContent("")
+		textview.SetText(m, &draft.GitCommitOutputViewport, "")
 	} else {
 		commitPopUp.InitGitCommitPopUpModel(m)
 	}

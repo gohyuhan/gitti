@@ -126,14 +126,12 @@ func TestASearchFollowsAChangedText(t *testing.T) {
 	StartSearch(m, view, 0)
 	typeSearch(m, "one")
 	NextMatch(m, 1)
-	view.SetContent("new\none\ntwo\none")
-	RefreshSearch(m, view)
+	SetText(m, view, "new\none\ntwo\none")
 	if !slices.Equal(m.Search.Matches, []int{1, 3}) || m.Search.Current != 1 {
 		t.Errorf("the matches are %v, the current one is %d", m.Search.Matches, m.Search.Current)
 	}
-	view.SetContent("")
-	View(m, view) // the search does not know yet
-	RefreshSearch(m, view)
+	SetText(m, view, "")
+	View(m, view)
 	NextMatch(m, 1)
 	View(m, view)
 }

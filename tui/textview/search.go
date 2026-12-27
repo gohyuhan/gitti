@@ -100,9 +100,6 @@ func EndSearch(m *types.GittiModel) {
 // ------------------------------------
 func NextMatch(m *types.GittiModel, step int) {
 	search := &m.Search
-	if len(search.Lines) != lineCount(search.Text) {
-		RefreshSearch(m, search.Text)
-	}
 	if len(search.Matches) == 0 {
 		return
 	}
@@ -123,7 +120,7 @@ func NextMatch(m *types.GittiModel, step int) {
 //	Search again in a text that changed. Nothing scrolls.
 //
 // ------------------------------------
-func RefreshSearch(m *types.GittiModel, text *viewport.Model) {
+func refreshSearch(m *types.GittiModel, text *viewport.Model) {
 	search := &m.Search
 	if search.Text != text || text == nil {
 		return
@@ -222,7 +219,7 @@ func highlightMatches(m *types.GittiModel, text *viewport.Model, lines []string)
 		return
 	}
 	for i, row := range visibleRows(text) {
-		if i >= len(lines) || row.Line >= len(search.Lines) {
+		if i >= len(lines) {
 			return
 		}
 		matchStyle := style.SearchMatchStyle

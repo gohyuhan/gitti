@@ -6,6 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -34,7 +35,7 @@ func (popUp *BlamePopUpModel) confirm(m *types.GittiModel) tea.Cmd {
 // ------------------------------------
 func (popUp *BlamePopUpModel) close(m *types.GittiModel) tea.Cmd {
 	if popUp.ShowingBlameInfo {
-		popUp.ResetSelectedBlameFile()
+		popUp.ResetSelectedBlameFile(m)
 	} else {
 		m.PopUp = nil
 	}
@@ -84,5 +85,5 @@ func (popUp *BlamePopUpModel) readBlame(m *types.GittiModel, filePath string) {
 		viewportContent.WriteRune('\n')
 	}
 
-	popUp.BlameViewport.SetContent(viewportContent.String())
+	textview.SetText(m, &popUp.BlameViewport, viewportContent.String())
 }

@@ -2,10 +2,12 @@ package tui
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
 	"charm.land/lipgloss/v2"
+	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 	"github.com/gohyuhan/gitti/tui/services"
@@ -86,5 +88,30 @@ func TestAMergeEndsWithAGreenOrRedPopUp(t *testing.T) {
 		if width := lipgloss.Width(app.View().Content); width > app.model.Width {
 			t.Errorf("the screen is %d wide", width)
 		}
+	}
+}
+
+func TestTheSearchFollowsTheOutputOfARunningOperation(t *testing.T) {
+	app := newTestApp(t)
+	lines := []string{"counting", "progress 10%"}
+	popUp := &outputPopUp.PopUp{ReadOutput: func() []string { return lines }}
+	outputPopUp.Open(app.model, popUp)
+	outputPopUp.UpdateOutput(app.model)
+	app.screen()
+	app.press("/")
+	app.press(strings.Split("10%", "")...)
+	if !strings.Contains(app.screen(), "1/1") {
+		t.Fatalf("10%% is not found:\n%s", app.screen())
+	}
+
+	lines = []string{"counting", "progress 20%"} // as many lines as before
+	app.send(GitUpdateMsg(git.GIT_REMOTE_PUSH_OUTPUT_UPDATE))
+	if matches := app.model.Search.Matches; len(matches) != 0 || app.model.Search.Lines[1] != "progress 20%" {
+		t.Fatalf("the search still finds lines %v in %q", matches, app.model.Search.Lines)
+	}
+	lines = []string{"counting", "progress 100%", "progress 10%"}
+	app.finish(outputPopUp.Result{PopUp: popUp, Success: true})
+	if matches := app.model.Search.Matches; !slices.Equal(matches, []int{2}) {
+		t.Fatalf("the search finds the lines %v", matches)
 	}
 }

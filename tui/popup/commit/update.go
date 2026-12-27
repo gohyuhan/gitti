@@ -6,6 +6,7 @@ import (
 	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/motion"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -29,7 +30,7 @@ func UpdatePopUpCommitOutputViewPort(m *types.GittiModel) {
 			gitCommitOutputLogString.WriteString(logLine)
 			gitCommitOutputLogString.WriteRune('\n')
 		}
-		popUp.GitCommitOutputViewport.SetContent(gitCommitOutputLogString.String())
+		textview.SetText(m, &popUp.GitCommitOutputViewport, gitCommitOutputLogString.String())
 		popUp.GitCommitOutputViewport.PageDown()
 	}
 }
@@ -54,7 +55,7 @@ func UpdatePopUpAmendCommitOutputViewPort(m *types.GittiModel) {
 			gitCommitOutputLogString.WriteString(logLine)
 			gitCommitOutputLogString.WriteRune('\n')
 		}
-		popUp.GitAmendCommitOutputViewport.SetContent(gitCommitOutputLogString.String())
+		textview.SetText(m, &popUp.GitAmendCommitOutputViewport, gitCommitOutputLogString.String())
 		popUp.GitAmendCommitOutputViewport.PageDown()
 	}
 }

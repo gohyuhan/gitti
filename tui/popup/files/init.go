@@ -24,7 +24,7 @@ func InitGitDiscardFileLineChangeConfirmPopUpModel(m *types.GittiModel) {
 	vp.SetWidth(utils.PopUpWidth(m) - 4)
 
 	if detail := utils.DetailPanel(m, m.CurrentSelectedComponent); detail != nil && detail.Line < len(detail.Diff) {
-		vp.SetContent(textview.ExpandTabs("  " + detail.Diff[detail.Line]))
+		textview.SetText(m, &vp, "  "+detail.Diff[detail.Line])
 	}
 
 	popUpModel := &GitDiscardFileLineChangeConfirmPopUpModel{

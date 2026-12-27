@@ -11,6 +11,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -81,7 +82,7 @@ func Open(m *types.GittiModel, popUp *PopUp) (context.Context, tea.Cmd) {
 func OpenFailed(m *types.GittiModel, title string, reason []string) {
 	popUp := &PopUp{Title: title}
 	Open(m, popUp)
-	popUp.finish(reason, false)
+	popUp.finish(m, reason, false)
 }
 
 // ------------------------------------
@@ -106,7 +107,7 @@ func Close(m *types.GittiModel) {
 // ------------------------------------
 func UpdateOutput(m *types.GittiModel) {
 	if popUp, ok := m.PopUp.(*PopUp); ok && popUp.ReadOutput != nil {
-		popUp.showLines(popUp.ReadOutput())
+		popUp.showLines(m, popUp.ReadOutput())
 	}
 }
 
@@ -123,20 +124,20 @@ func ShowResult(m *types.GittiModel, result Result) {
 	if result.PopUp.ReadOutput != nil {
 		lines = result.PopUp.ReadOutput()
 	}
-	result.PopUp.finish(lines, result.Success)
+	result.PopUp.finish(m, lines, result.Success)
 }
 
-func (p *PopUp) finish(lines []string, success bool) {
+func (p *PopUp) finish(m *types.GittiModel, lines []string, success bool) {
 	p.State = Failed
 	if success {
 		p.State = Succeeded
 	}
 	p.cancel()
-	p.showLines(lines)
+	p.showLines(m, lines)
 }
 
-func (p *PopUp) showLines(lines []string) {
-	p.viewport.SetContent(strings.Join(lines, "\n"))
+func (p *PopUp) showLines(m *types.GittiModel, lines []string) {
+	textview.SetText(m, &p.viewport, strings.Join(lines, "\n"))
 	p.viewport.GotoBottom()
 }
 

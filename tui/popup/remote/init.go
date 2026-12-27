@@ -10,6 +10,7 @@ import (
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup/option"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -145,7 +146,7 @@ func InitEditRemotePromptPopUpModel(m *types.GittiModel, oldRemoteName string, o
 func OpenAddRemote(m *types.GittiModel) {
 	if draft, ok := m.AddRemoteDraft.(*AddRemotePromptPopUpModel); ok {
 		m.PopUp, m.AddRemoteDraft = draft, nil
-		draft.AddRemoteOutputViewport.SetContent("")
+		textview.SetText(m, &draft.AddRemoteOutputViewport, "")
 		return
 	}
 	InitAddRemotePromptPopUpModel(m, true)

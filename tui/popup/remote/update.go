@@ -1,6 +1,9 @@
 package remote
 
 import (
+	"strings"
+
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -20,7 +23,7 @@ func UpdateAddRemoteResultEvent(m *types.GittiModel, updateData types.GitAddRemo
 	}
 
 	popUp.IsProcessing.Store(false)
-	popUp.AddRemoteOutputViewport.SetContentLines(updateData.Result)
+	textview.SetText(m, &popUp.AddRemoteOutputViewport, strings.Join(updateData.Result, "\n"))
 	popUp.AddRemoteOutputViewport.PageDown()
 
 	if updateData.Success {

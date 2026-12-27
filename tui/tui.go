@@ -31,6 +31,7 @@ import (
 	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
 	"github.com/gohyuhan/gitti/tui/services"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 	coreutils "github.com/gohyuhan/gitti/utils"
@@ -168,7 +169,7 @@ func (gAM *GittiAppModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			services.FetchDetailComponentPanelInfoService(m, needReinit)
 		case logging.NEW_LOG_UPDATE:
 			content := logComponent.InitGittiLogViewport(m, true, nil)
-			m.CurrentLogComponentViewport.SetContent(content)
+			textview.SetText(m, &m.CurrentLogComponentViewport, content)
 			m.CurrentLogComponentViewport.GotoBottom()
 			if m.CurrentSelectedComponent == constant.LogComponentPanel || m.DetailPanelParentComponent == constant.LogComponentPanel {
 				services.FetchDetailComponentPanelInfoService(m, true)
