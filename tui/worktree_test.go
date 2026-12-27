@@ -38,6 +38,7 @@ func TestSwitchToAnotherWorktree(t *testing.T) {
 		app.git("-C", other, "config", "--worktree", "commit.gpgsign", "true")
 	})
 	home := app.model.RepoPath
+	t.Chdir(home) // leaves the other worktree at the end: Windows cannot delete the current folder
 	app.selectPanel(constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel)
 	for app.model.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing != constant.SHOW_WORKTREE {
 		app.press(">")
