@@ -141,6 +141,15 @@ func gitStateActionArgs(gitState string, action string) []string {
 
 // ------------------------------------
 //
+//	Report whether the paused operation, as returned by GetCurrentGitState, can be skipped
+//
+// ------------------------------------
+func CanSkipGitState(gitState string) bool {
+	return len(gitStateActionArgs(gitState, "skip")) > 0
+}
+
+// ------------------------------------
+//
 //	Return the git command of the paused operation without its action, e.g. "git rebase", or "" if
 //	no paused operation accepts the action ("continue", "abort" or "skip")
 //

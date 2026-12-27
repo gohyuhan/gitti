@@ -56,3 +56,25 @@ func TestTheHintLineShowsTheMostUsefulKeysAt80Columns(t *testing.T) {
 		t.Errorf("the popup hint %q does not show the way out", line)
 	}
 }
+
+func TestThePausedOperationKeysAreShownFirst(t *testing.T) {
+	for _, test := range []struct {
+		command []string
+		want    string
+	}{
+		{[]string{"merge", "main"}, "[C] continue | [ctrl+a] abort | [r] resolve conflict | "},
+		{[]string{"rebase", "main"}, "[C] continue | [ctrl+a] abort | [ctrl+k] skip | "},
+		{[]string{"cherry-pick", "main"}, "[C] continue | [ctrl+a] abort | [ctrl+k] skip | "},
+	} {
+		app := newTestApp(t, setupPaused(test.command...))
+		app.selectPanel(constant.ModifiedFilesComponentPanel)
+		if line := strings.TrimSpace(hintLine(app)); !strings.HasPrefix(line, test.want) {
+			t.Errorf("git %v: the hint line is %q, want it to start with %q", test.command, line, test.want)
+		}
+		app.git(test.command[0], "--abort")
+		app.refresh()
+		if line := hintLine(app); strings.Contains(line, "abort") {
+			t.Errorf("git %v: the hint line after the end is %q", test.command, line)
+		}
+	}
+}

@@ -137,6 +137,8 @@ type LanguageMapping struct {
 	CherryPickOpsSelectionTitle string
 	CherryPickApplyConfirmTitle string
 	// for Key Bindings
+	KeyBindingPausedOperationContinueAndAbort                  []string
+	KeyBindingPausedOperationSkip                              string
 	KeyBindingForGitStatusComponent                            []string
 	KeyBindingLocalBranchComponentIsCheckOut                   []string
 	KeyBindingLocalBranchComponentIsDetached                   []string

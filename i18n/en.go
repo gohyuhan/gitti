@@ -109,6 +109,11 @@ var eN = LanguageMapping{
 	ApplyCherryPickTitle:                "Apply Cherry Pick to Current Branch: \n %s",
 	CherryPickOpsSelectionTitle:         "Cherry Pick Operation Selection",
 	CherryPickApplyConfirmTitle:         "Are you sure you want to apply cherry picked commit to current checked out branch: \n %s",
+	KeyBindingPausedOperationContinueAndAbort: []string{
+		"[C] continue",
+		"[ctrl+a] abort",
+	},
+	KeyBindingPausedOperationSkip: "[ctrl+k] skip",
 	KeyBindingForGitStatusComponent: []string{
 		"[c] commit",
 		"[p] push",

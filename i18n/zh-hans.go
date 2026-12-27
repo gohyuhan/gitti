@@ -109,6 +109,11 @@ var zH_HANS = LanguageMapping{
 	ApplyCherryPickTitle:                "将遴选应用到当前分支: \n %s",
 	CherryPickOpsSelectionTitle:         "遴选操作选择",
 	CherryPickApplyConfirmTitle:         "您确定要将遴选的提交应用到当前检出的分支吗: \n %s",
+	KeyBindingPausedOperationContinueAndAbort: []string{
+		"[C] 继续",
+		"[ctrl+a] 中止",
+	},
+	KeyBindingPausedOperationSkip: "[ctrl+k] 跳过",
 	KeyBindingForGitStatusComponent: []string{
 		"[c] 提交",
 		"[p] 推送",

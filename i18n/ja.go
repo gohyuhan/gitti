@@ -109,6 +109,11 @@ var jA = LanguageMapping{
 	ApplyCherryPickTitle:                "現在のブランチにチェリーピックを適用: \n %s",
 	CherryPickOpsSelectionTitle:         "チェリーピック操作の選択",
 	CherryPickApplyConfirmTitle:         "チェリーピックされたコミットを現在のチェックアウト中のブランチに適用してもよろしいですか: \n %s",
+	KeyBindingPausedOperationContinueAndAbort: []string{
+		"[C] 続行",
+		"[ctrl+a] 中止",
+	},
+	KeyBindingPausedOperationSkip: "[ctrl+k] スキップ",
 	KeyBindingForGitStatusComponent: []string{
 		"[c] コミット",
 		"[p] プッシュ",

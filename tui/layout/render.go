@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/gohyuhan/gitti/api/git"
 	gitticonst "github.com/gohyuhan/gitti/constant"
 	"github.com/gohyuhan/gitti/i18n"
 	branchComponent "github.com/gohyuhan/gitti/tui/component/branch"
@@ -654,6 +655,14 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 		case constant.LogComponentPanel:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingLogComponent
 		}
+	}
+
+	if m.CurrentGitRepoStatus != "" && !m.ShowPopUp.Load() && !m.IsLineEditingState.Load() {
+		pausedOperationKeys := slices.Clone(i18n.LANGUAGEMAPPING.KeyBindingPausedOperationContinueAndAbort)
+		if git.CanSkipGitState(m.CurrentGitRepoStatus) {
+			pausedOperationKeys = append(pausedOperationKeys, i18n.LANGUAGEMAPPING.KeyBindingPausedOperationSkip)
+		}
+		keys = append(pausedOperationKeys, keys...)
 	}
 
 	processedWidth := width - lipgloss.Width(gitticonst.APPVERSION) - 3

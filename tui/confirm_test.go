@@ -50,19 +50,23 @@ func TestInteractiveRebaseDropAsksFirst(t *testing.T) {
 	app.waitFor("dropped commits", func() bool { return app.git("log", "--format=%s") == "first commit" })
 }
 
-func TestAbortAndSkipAskFirst(t *testing.T) {
-	setupPausedRebase := func(app *testApp) {
+// setupPaused stops the git command, run on "topic", in a conflict between "topic" and "main".
+func setupPaused(command ...string) func(app *testApp) {
+	return func(app *testApp) {
 		app.git("checkout", "-q", "-b", "topic")
 		app.commit("a.txt", "topic\n", "topic commit")
 		app.git("checkout", "-q", "main")
 		app.commit("a.txt", "main\n", "main commit")
 		app.git("checkout", "-q", "topic")
-		cmd := exec.Command("git", "rebase", "main")
+		cmd := exec.Command("git", command...)
 		cmd.Dir = app.dir
 		if output, err := cmd.CombinedOutput(); err == nil {
-			t.Fatalf("the rebase has no conflict: %s", output)
+			app.t.Fatalf("git %v has no conflict: %s", command, output)
 		}
 	}
+}
+
+func TestAbortAndSkipAskFirst(t *testing.T) {
 	isPaused := func(app *testApp) bool {
 		return app.ops.GitStateUniversalUtils.PausedCommandFor("abort") != ""
 	}
@@ -71,7 +75,7 @@ func TestAbortAndSkipAskFirst(t *testing.T) {
 		{"ctrl+k", "Skip the current commit of the git rebase", "main commit"},
 	} {
 		t.Run(test.key, func(t *testing.T) {
-			app := newTestApp(t, setupPausedRebase)
+			app := newTestApp(t, setupPaused("rebase", "main"))
 			app.press(test.key)
 			app.wantPopUp(constant.ConfirmPopUp)
 			if !strings.Contains(app.screen(), test.question) {
