@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 // signCommits makes git sign every commit and print the signature check in every log. A small
@@ -104,5 +106,37 @@ func TestColumnLayoutDoesNotJoinNames(t *testing.T) {
 	}
 	if !slices.Equal(names, []string{"v-one", "v-three", "v-two"}) {
 		t.Errorf("tags %q", names)
+	}
+}
+
+// Settings that change how git prints a diff must not change what gitti can stage from it.
+func TestStageLineWithCustomDiffSettings(t *testing.T) {
+	for name, settings := range map[string][][2]string{
+		"no prefix":       {{"diff.noprefix", "true"}},
+		"mnemonic prefix": {{"diff.mnemonicPrefix", "true"}},
+		"own prefixes":    {{"diff.srcPrefix", "before/"}, {"diff.dstPrefix", "after/"}},
+		"no context":      {{"diff.context", "0"}},
+		"blank empty":     {{"diff.suppressBlankEmpty", "true"}},
+		"external tool":   {{"diff.external", "echo external"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newTestRepo(t)
+			r.commit("dir/f.txt", "\none\n\ntwo\n", "A")
+			for _, setting := range settings {
+				r.git("config", setting[0], setting[1])
+			}
+			r.write("dir/f.txt", "\none\n\nnew\ntwo\nlast\n")
+
+			gf := r.gitFiles()
+			status, _ := gf.fileStatusByPath("dir/f.txt")
+			diffLines := gf.GetFilesDiffInfo(context.Background(), status, GETUNSTAGEDDIFF)
+			for index := range diffLines {
+				diffLines[index] = ansi.Strip(diffLines[index])
+			}
+			gf.StageLine("dir/f.txt", diffLines, 0, slices.Index(diffLines, "+new"))
+			if got := r.stagedContent("dir/f.txt"); got != "\none\n\nnew\ntwo\n" {
+				t.Fatalf("staged %q from\n%s", got, strings.Join(diffLines, "\n"))
+			}
+		})
 	}
 }

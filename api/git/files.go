@@ -204,11 +204,11 @@ func (gf *GitFiles) GetFilesDiffInfo(ctx context.Context, fileStatus FileStatus,
 	var gitArgs []string
 	switch DiffType {
 	case GETSTAGEDDIFF:
-		gitArgs = []string{"diff", "--cached", "--", literalPathspec(filePathName)}
+		gitArgs = []string{"--cached", "--", literalPathspec(filePathName)}
 	case GETUNSTAGEDDIFF:
-		gitArgs = []string{"diff", "--", literalPathspec(filePathName)}
+		gitArgs = []string{"--", literalPathspec(filePathName)}
 	case GETCOMBINEDDIFF:
-		gitArgs = []string{"diff", "HEAD", "--", literalPathspec(filePathName)}
+		gitArgs = []string{"HEAD", "--", literalPathspec(filePathName)}
 	}
 	// the file is untracked
 	isNewFile := fileStatus.WorkTree == "?" ||
@@ -221,8 +221,11 @@ func (gf *GitFiles) GetFilesDiffInfo(ctx context.Context, fileStatus FileStatus,
 		if runtime.GOOS == "windows" {
 			nullFile = "NUL"
 		}
-		gitArgs = []string{"diff", "--no-index", nullFile, "--", filePathName}
+		gitArgs = []string{"--no-index", nullFile, "--", filePathName}
 	}
+	// single lines are staged from this output, so it must stay a plain patch whatever the user's
+	// diff settings are (external diff tool, no or other path prefixes, less context)
+	gitArgs = append([]string{"-c", "diff.suppressBlankEmpty=false", "diff", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "--unified=3"}, gitArgs...)
 
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 	gitOutput, err := cmdExecutor.Output()
