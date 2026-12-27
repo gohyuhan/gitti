@@ -85,7 +85,9 @@ func getConfigPath() (string, error) {
 //
 // ------------------------------------
 func InitOrReadConfig() {
-	GITTICONFIGSETTINGS = &GittiDefaultConfigSettings
+	// a copy, so updating a setting never changes the defaults
+	defaultSettings := GittiDefaultConfigSettings
+	GITTICONFIGSETTINGS = &defaultSettings
 
 	cfgPath, err := getConfigPath()
 	if err != nil {
@@ -104,7 +106,9 @@ func InitOrReadConfig() {
 		return
 	}
 
-	var cfg GittiConfigSettings
+	// start from the defaults, so a field missing from the file keeps its default and a field
+	// set to false stays false
+	cfg := GittiDefaultConfigSettings
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		// Bad JSON → reset
 		writeDefaultConfig(cfgPath)
@@ -144,7 +148,8 @@ func InitOrReadConfig() {
 
 // ------------------------------------
 //
-//	Check every field against the default and assign default values if zero
+//	Check every field against the default and assign default values if zero.
+//	A false bool is a valid choice, so bools are left as they are.
 //
 // ------------------------------------
 func ensureConfigIntegrity(cfg *GittiConfigSettings, def *GittiConfigSettings) bool {
@@ -157,6 +162,8 @@ func ensureConfigIntegrity(cfg *GittiConfigSettings, def *GittiConfigSettings) b
 		defaultField := defVal.Field(i)
 
 		switch field.Kind() {
+		case reflect.Bool:
+			continue
 		case reflect.String:
 			if field.String() == "" {
 				field.SetString(defaultField.String())
