@@ -2,253 +2,156 @@ package keybinding
 
 import (
 	"strings"
-	"unicode/utf8"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
 //
-//	Render the keybinding and feature instructions popup. Sizes the viewport to 80% of the
-//	terminal dimensions (clamped to constants) and renders it inside the keybinding
-//	popup border style.
+//	Render the popup at 80% of the size of the terminal, but not below a minimum. The text is
+//	wrapped again when the width changes.
 //
 // ------------------------------------
 func (popUp *KeybindingAndFeatureInstructionsPopUpModel) Render(m *types.GittiModel) string {
 	height := max(constant.PopUpGlobalKeyBindingViewPortHeight, int(float64(m.Height)*0.8))
 	width := utils.PopUpWidth(m) - 4
-	popUp.GlobalKeyBindingViewport.SetWidth(width)
-	popUp.GlobalKeyBindingViewport.SetHeight(height)
-	return style.KeyBindingPopUpStyle.Render(utils.PopUpPart(m, &popUp.GlobalKeyBindingViewport))
-}
-
-// ------------------------------------
-//
-//	Return the text of the popup: the keys of the selected panel, the keys that work everywhere,
-//	and the features with their steps
-//
-// ------------------------------------
-func keyBindingAndFeatureInstructions(m *types.GittiModel) string {
-	var contentLine strings.Builder
-	contentLine.WriteRune('\n')
-
-	// context aware, only show the key binding of the current user selected component panel related keybinding
-	renderSelectedComponentKeyBindingPart(m, &contentLine)
-
-	// Global key binding and its instructions
-	renderGlobalKeyBindingPart(m, &contentLine)
-
-	// available features and its instuctions and steps
-	renderFeaturesInstuctionsAndStepsPart(&contentLine)
-
-	return contentLine.String()
-}
-
-// ------------------------------------
-//
-//	Append the global keybinding section to contentLine. On the first call per
-//	session, scans all global keybinding entries to find the longest key string
-//	and caches it in m.GlobalKeyBindingKeyMapLargestLen for consistent alignment.
-//	Renders each entry as a title (section header), info (key → description), or
-//	warn (highlighted warning) line.
-//
-// ------------------------------------
-func renderGlobalKeyBindingPart(m *types.GittiModel, contentLine *strings.Builder) {
-	// this will usually only be run once for the entire gitti session
-	// to determine the largest keybinding line so that everything is render nicely
-	if m.GlobalKeyBindingKeyMapLargestLen < 1 {
-		maxLen := 0
-		for index := range i18n.LANGUAGEMAPPING.GlobalKeyBinding {
-			if l := utf8.RuneCountInString(i18n.LANGUAGEMAPPING.GlobalKeyBinding[index].KeyBindingLine); l > maxLen {
-				maxLen = l
-			}
-		}
-		m.GlobalKeyBindingKeyMapLargestLen = maxLen
+	text := &popUp.GlobalKeyBindingViewport
+	text.SetHeight(height)
+	if width != text.Width() {
+		text.SetWidth(width)
+		text.SetContent(popUp.text(width))
+		textview.RefreshSearch(m, text)
 	}
-
-	for index := range i18n.LANGUAGEMAPPING.GlobalKeyBinding {
-		globalKeybinding := i18n.LANGUAGEMAPPING.GlobalKeyBinding[index]
-		contentLine.WriteString(" ")
-		switch globalKeybinding.LineType {
-		case i18n.TITLE:
-			contentLine.WriteString(globalKeybinding.KeyBindingLine)
-			pad := m.GlobalKeyBindingKeyMapLargestLen - utf8.RuneCountInString(globalKeybinding.KeyBindingLine)
-			if pad > 0 {
-				for range pad {
-					contentLine.WriteString(" ")
-				}
-			}
-			contentLine.WriteString("  ")
-			contentLine.WriteString(style.KeyBindingAndFeatureInstructionsTitleLineStyle.Render(globalKeybinding.TitleOrInfoLine))
-		case i18n.INFO:
-			contentLine.WriteString(style.KeyBindingKeyMappingInfoStyle.Render(globalKeybinding.KeyBindingLine))
-			pad := m.GlobalKeyBindingKeyMapLargestLen - utf8.RuneCountInString(globalKeybinding.KeyBindingLine)
-			if pad > 0 {
-				for range pad {
-					contentLine.WriteString(" ")
-				}
-			}
-			contentLine.WriteString("  ")
-			contentLine.WriteString(globalKeybinding.TitleOrInfoLine)
-		case i18n.WARN:
-			contentLine.WriteString(style.KeyBindingKeyMappingInfoStyle.Render(globalKeybinding.KeyBindingLine))
-			contentLine.WriteString(style.KeyBindingAndFeatureInstructionsWarnStyle.Render(globalKeybinding.TitleOrInfoLine))
-		}
-
-		contentLine.WriteString(" \n")
-	}
-	contentLine.WriteRune('\n')
-	contentLine.WriteRune('\n')
-	contentLine.WriteRune('\n')
+	return style.KeyBindingPopUpStyle.Render(utils.PopUpPart(m, text))
 }
 
 // ------------------------------------
 //
-//	Append the active component's keybinding section to contentLine. Selects the
-//	correct i18n keybinding slice based on m.CurrentSelectedComponent (and the
-//	active sub-view for multi-mode panels such as branch/tag/remote and
-//	commitlog/reflog). Returns early for the git-status panel, which has no
-//	per-component bindings. On the first call per component per session, scans the
-//	slice to find the longest key string and caches it for column alignment.
+//	Return the text of the popup in lines of at most width cells: the keys of the panel, the keys
+//	that work everywhere, and the features with their steps
 //
 // ------------------------------------
-func renderSelectedComponentKeyBindingPart(m *types.GittiModel, contentLine *strings.Builder) {
-	// this will usually only be run once for the entire gitti session
-	// to determine the largest keybinding line so that everything is render nicely
+func (popUp *KeybindingAndFeatureInstructionsPopUpModel) text(width int) string {
+	const sectionEnd = "\n\n\n"
+	var text strings.Builder
+	text.WriteRune('\n')
+	if popUp.PanelKeys != nil {
+		writeKeys(&text, popUp.PanelKeys, width)
+		text.WriteString(sectionEnd)
+	}
+	writeKeys(&text, i18n.LANGUAGEMAPPING.GlobalKeyBinding, width)
+	text.WriteString(sectionEnd)
+	writeFeatures(&text, width)
+	text.WriteString(sectionEnd)
+	return text.String()
+}
 
-	var selectedComponenti18nKeybinding []i18n.KeyBindingMappingFormat
-	var selectedComponentKeyBindingKeyMapLargestLen *int
+// ------------------------------------
+//
+//	Return the key instructions of the focused panel, nil if it has none
+//
+// ------------------------------------
+func keysOfFocusedPanel(m *types.GittiModel) []i18n.KeyBindingMappingFormat {
 	switch m.CurrentSelectedComponent {
 	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
 		switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
 		case constant.SHOW_LOCAL_BRANCH:
-			selectedComponentKeyBindingKeyMapLargestLen = &m.LocalBranchComponentKeyBindingKeyMapLargestLen
-			selectedComponenti18nKeybinding = i18n.LANGUAGEMAPPING.LocalBranchComponentKeyBinding
+			return i18n.LANGUAGEMAPPING.LocalBranchComponentKeyBinding
 		case constant.SHOW_TAG:
-			selectedComponentKeyBindingKeyMapLargestLen = &m.TagComponentKeyBindingKeyMapLargestLen
-			selectedComponenti18nKeybinding = i18n.LANGUAGEMAPPING.TagComponentKeyBinding
+			return i18n.LANGUAGEMAPPING.TagComponentKeyBinding
 		case constant.SHOW_REMOTE:
-			selectedComponentKeyBindingKeyMapLargestLen = &m.RemoteComponentKeyBindingKeyMapLargestLen
-			selectedComponenti18nKeybinding = i18n.LANGUAGEMAPPING.RemoteComponentKeyBinding
+			return i18n.LANGUAGEMAPPING.RemoteComponentKeyBinding
 		case constant.SHOW_WORKTREE:
-			selectedComponentKeyBindingKeyMapLargestLen = &m.WorktreeComponentKeyBindingKeyMapLargestLen
-			selectedComponenti18nKeybinding = i18n.LANGUAGEMAPPING.WorktreeComponentKeyBinding
+			return i18n.LANGUAGEMAPPING.WorktreeComponentKeyBinding
 		}
 	case constant.ModifiedFilesComponentPanel:
-		selectedComponentKeyBindingKeyMapLargestLen = &m.ModifiedFilesComponentKeyBindingKeyMapLargestLen
-		selectedComponenti18nKeybinding = i18n.LANGUAGEMAPPING.ModifiedFilesComponentKeyBinding
+		return i18n.LANGUAGEMAPPING.ModifiedFilesComponentKeyBinding
 	case constant.CommitLogOrRefLogComponentPanel:
 		switch m.CurrentCommitLogOrRefLogComponentShowing {
 		case constant.SHOW_COMMITLOG:
-			selectedComponentKeyBindingKeyMapLargestLen = &m.CommitLogComponentKeyBindingKeyMapLargestLen
-			selectedComponenti18nKeybinding = i18n.LANGUAGEMAPPING.CommitLogComponentKeyBinding
+			return i18n.LANGUAGEMAPPING.CommitLogComponentKeyBinding
 		case constant.SHOW_REFLOG:
-			selectedComponentKeyBindingKeyMapLargestLen = &m.RefLogComponentKeyBindingKeyMapLargestLen
-			selectedComponenti18nKeybinding = i18n.LANGUAGEMAPPING.RefLogComponentKeyBinding
+			return i18n.LANGUAGEMAPPING.RefLogComponentKeyBinding
 		}
 	case constant.CommitFilesComponentPanel:
-		selectedComponentKeyBindingKeyMapLargestLen = &m.CommitFilesComponentKeyBindingKeyMapLargestLen
-		selectedComponenti18nKeybinding = i18n.LANGUAGEMAPPING.CommitFilesComponentKeyBinding
+		return i18n.LANGUAGEMAPPING.CommitFilesComponentKeyBinding
 	case constant.StashComponentPanel:
-		selectedComponentKeyBindingKeyMapLargestLen = &m.StashComponentKeyBindingKeyMapLargestLen
-		selectedComponenti18nKeybinding = i18n.LANGUAGEMAPPING.StashComponentKeyBinding
+		return i18n.LANGUAGEMAPPING.StashComponentKeyBinding
 	case constant.DetailComponentPanel, constant.DetailComponentPanelTwo:
-		selectedComponentKeyBindingKeyMapLargestLen = &m.DetailComponentKeyBindingKeyMapLargestLen
-		selectedComponenti18nKeybinding = i18n.LANGUAGEMAPPING.DetailComponentKeyBinding
+		return i18n.LANGUAGEMAPPING.DetailComponentKeyBinding
 	case constant.LogComponentPanel:
-		selectedComponentKeyBindingKeyMapLargestLen = &m.LogComponentKeyBindingKeyMapLargestLen
-		selectedComponenti18nKeybinding = i18n.LANGUAGEMAPPING.LogComponentKeyBinding
-	case constant.GitStatusComponentPanel:
-		return
+		return i18n.LANGUAGEMAPPING.LogComponentKeyBinding
 	}
-
-	if *selectedComponentKeyBindingKeyMapLargestLen < 1 {
-		maxLen := 0
-		for index := range selectedComponenti18nKeybinding {
-			if l := utf8.RuneCountInString(selectedComponenti18nKeybinding[index].KeyBindingLine); l > maxLen {
-				maxLen = l
-			}
-		}
-		*selectedComponentKeyBindingKeyMapLargestLen = maxLen
-	}
-
-	for index := range selectedComponenti18nKeybinding {
-		selectedComponentKeyBinding := selectedComponenti18nKeybinding[index]
-		contentLine.WriteString(" ")
-		switch selectedComponentKeyBinding.LineType {
-		case i18n.TITLE:
-			contentLine.WriteString(selectedComponentKeyBinding.KeyBindingLine)
-			pad := *selectedComponentKeyBindingKeyMapLargestLen - utf8.RuneCountInString(selectedComponentKeyBinding.KeyBindingLine)
-			if pad > 0 {
-				for range pad {
-					contentLine.WriteString(" ")
-				}
-			}
-			contentLine.WriteString("  ")
-			contentLine.WriteString(style.KeyBindingAndFeatureInstructionsTitleLineStyle.Render(selectedComponentKeyBinding.TitleOrInfoLine))
-		case i18n.INFO:
-			contentLine.WriteString(style.KeyBindingKeyMappingInfoStyle.Render(selectedComponentKeyBinding.KeyBindingLine))
-			pad := *selectedComponentKeyBindingKeyMapLargestLen - utf8.RuneCountInString(selectedComponentKeyBinding.KeyBindingLine)
-			if pad > 0 {
-				for range pad {
-					contentLine.WriteString(" ")
-				}
-			}
-			contentLine.WriteString("  ")
-			contentLine.WriteString(selectedComponentKeyBinding.TitleOrInfoLine)
-		case i18n.WARN:
-			contentLine.WriteString(style.KeyBindingKeyMappingInfoStyle.Render(selectedComponentKeyBinding.KeyBindingLine))
-			contentLine.WriteString(style.KeyBindingAndFeatureInstructionsWarnStyle.Render(selectedComponentKeyBinding.TitleOrInfoLine))
-		}
-
-		contentLine.WriteString(" \n")
-	}
-	contentLine.WriteRune('\n')
-	contentLine.WriteRune('\n')
-	contentLine.WriteRune('\n')
+	return nil
 }
 
 // ------------------------------------
 //
-//	Append the feature instructions section to contentLine. Iterates all entries
-//	in i18n.LANGUAGEMAPPING.FeatureInstructions and renders each as a title
-//	(section header), info (feature name + numbered steps), or warn (highlighted
-//	warning) line.
+//	Write one key per line, with what the keys do in a column of its own
 //
 // ------------------------------------
-func renderFeaturesInstuctionsAndStepsPart(contentLine *strings.Builder) {
-	for index := range i18n.LANGUAGEMAPPING.FeatureInstructions {
-		featureInstruction := i18n.LANGUAGEMAPPING.FeatureInstructions[index]
-		contentLine.WriteString(" ")
-		switch featureInstruction.LineType {
-		case i18n.TITLE:
-			contentLine.WriteString(featureInstruction.Feature)
-			contentLine.WriteString("       ")
-			contentLine.WriteString(style.KeyBindingAndFeatureInstructionsTitleLineStyle.Render(featureInstruction.InstructionLines...))
-			contentLine.WriteString(" \n")
-		case i18n.INFO:
-			contentLine.WriteString(style.FeatureInfoLineStyle.Bold(true).Render("// " + featureInstruction.Feature + " //"))
-			for index := range featureInstruction.InstructionLines {
-				instructionLine := featureInstruction.InstructionLines[index]
-				contentLine.WriteString(" \n")
-				contentLine.WriteString("   ")
-				contentLine.WriteString(instructionLine)
-			}
-			contentLine.WriteString(" \n")
-		case i18n.WARN:
-			contentLine.WriteString(style.FeatureInfoLineStyle.Render(featureInstruction.Feature))
-			contentLine.WriteString(style.KeyBindingAndFeatureInstructionsWarnStyle.Render(featureInstruction.InstructionLines...))
-		}
-
-		contentLine.WriteString(" \n")
+func writeKeys(text *strings.Builder, keys []i18n.KeyBindingMappingFormat, width int) {
+	column := 0
+	for _, key := range keys {
+		column = max(column, ansi.StringWidth(key.KeyBindingLine))
 	}
-	contentLine.WriteRune('\n')
-	contentLine.WriteRune('\n')
-	contentLine.WriteRune('\n')
+	indent := strings.Repeat(" ", column+3)
+	for _, key := range keys {
+		pad := strings.Repeat(" ", column-ansi.StringWidth(key.KeyBindingLine)+2)
+		switch key.LineType {
+		case i18n.TITLE:
+			write(text, " "+key.KeyBindingLine+pad, indent, key.TitleOrInfoLine, style.KeyBindingAndFeatureInstructionsTitleLineStyle.Render, width)
+		case i18n.INFO:
+			write(text, " "+style.KeyBindingKeyMappingInfoStyle.Render(key.KeyBindingLine)+pad, indent, key.TitleOrInfoLine, nil, width)
+		case i18n.WARN:
+			write(text, " "+style.KeyBindingKeyMappingInfoStyle.Render(key.KeyBindingLine), " ", key.TitleOrInfoLine, style.KeyBindingAndFeatureInstructionsWarnStyle.Render, width)
+		}
+	}
+}
+
+func writeFeatures(text *strings.Builder, width int) {
+	for _, feature := range i18n.LANGUAGEMAPPING.FeatureInstructions {
+		lines := strings.Join(feature.InstructionLines, " ")
+		switch feature.LineType {
+		case i18n.TITLE:
+			write(text, " "+feature.Feature+"       ", " ", lines, style.KeyBindingAndFeatureInstructionsTitleLineStyle.Render, width)
+		case i18n.INFO:
+			write(text, " ", " ", "// "+feature.Feature+" //", style.FeatureInfoLineStyle.Bold(true).Render, width)
+			for _, line := range feature.InstructionLines {
+				write(text, "   ", "      ", line, nil, width)
+			}
+			text.WriteRune('\n')
+		case i18n.WARN:
+			write(text, " "+style.FeatureInfoLineStyle.Render(feature.Feature), " ", lines, style.KeyBindingAndFeatureInstructionsWarnStyle.Render, width)
+		}
+	}
+}
+
+// ------------------------------------
+//
+//	Write content after start, on as many lines as it needs. The lines after the first begin with
+//	indent.
+//
+// ------------------------------------
+func write(text *strings.Builder, start string, indent string, content string, render func(...string) string, width int) {
+	room := max(10, width-max(ansi.StringWidth(start), ansi.StringWidth(indent))-1)
+	for i, line := range strings.Split(ansi.Wrap(content, room, ""), "\n") {
+		if i > 0 {
+			start = indent
+		}
+		if render != nil {
+			line = render(line)
+		}
+		text.WriteString(start)
+		text.WriteString(line)
+		text.WriteRune('\n')
+	}
 }
 
 func (popUp *KeybindingAndFeatureInstructionsPopUpModel) Hints() []string {

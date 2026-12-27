@@ -71,18 +71,6 @@ type GittiModel struct {
 	CopyInProgress                                            bool
 	IgnoreInProgress                                          bool
 	GitOperations                                             *api.GitOperations
-	GlobalKeyBindingKeyMapLargestLen                          int                // this was use for global key binding pop up styling, we save it once so we don't have to recompute
-	LocalBranchComponentKeyBindingKeyMapLargestLen            int                // this was use for local branch component key binding pop up styling, we save it once so we don't have to recompute
-	TagComponentKeyBindingKeyMapLargestLen                    int                // this was use for tag component key binding pop up styling, we save it once so we don't have to recompute
-	RemoteComponentKeyBindingKeyMapLargestLen                 int                // this was use for remote component key binding pop up styling, we save it once so we don't have to recompute
-	WorktreeComponentKeyBindingKeyMapLargestLen               int                // this was use for worktree component key binding pop up styling, we save it once so we don't have to recompute
-	ModifiedFilesComponentKeyBindingKeyMapLargestLen          int                // this was use for modified files component key binding pop up styling, we save it once so we don't have to recompute
-	CommitLogComponentKeyBindingKeyMapLargestLen              int                // this was use for commit log component key binding pop up styling, we save it once so we don't have to recompute
-	RefLogComponentKeyBindingKeyMapLargestLen                 int                // this was use for ref log component key binding pop up styling, we save it once so we don't have to recompute
-	StashComponentKeyBindingKeyMapLargestLen                  int                // this was use for stash component key binding pop up styling, we save it once so we don't have to recompute
-	LogComponentKeyBindingKeyMapLargestLen                    int                // this was use for log component key binding pop up styling, we save it once so we don't have to recompute
-	DetailComponentKeyBindingKeyMapLargestLen                 int                // this was use for detail component key binding pop up styling, we save it once so we don't have to recompute
-	CommitFilesComponentKeyBindingKeyMapLargestLen            int                // this was use for commit files component key binding pop up styling, we save it once so we don't have to recompute
 	DetailComponentPanelInfoFetchCancelFunc                   context.CancelFunc // this was to cancel the fetch detail oepration
 	IsDetailComponentPanelInfoFetchProcessing                 atomic.Bool
 	IsLineEditingState                                        atomic.Bool

@@ -92,17 +92,6 @@ func InitGittiModel(tuiUpdateChannel chan interface{}, repoPath string, repoName
 		CurrentLogComponentViewport:                               logVp,
 		ListNavigationIndexPosition:                               types.GittiComponentsCurrentListNavigationIndexPosition{LocalBranchComponent: 0, ModifiedFilesComponent: 0, StashComponent: 0, RefLogComponent: 0, TagComponent: 0, RemoteComponent: 0, WorktreeComponent: 0},
 		GitOperations:                                             gitOperations,
-		GlobalKeyBindingKeyMapLargestLen:                          0,
-		LocalBranchComponentKeyBindingKeyMapLargestLen:            0,
-		TagComponentKeyBindingKeyMapLargestLen:                    0,
-		RemoteComponentKeyBindingKeyMapLargestLen:                 0,
-		ModifiedFilesComponentKeyBindingKeyMapLargestLen:          0,
-		CommitLogComponentKeyBindingKeyMapLargestLen:              0,
-		CommitFilesComponentKeyBindingKeyMapLargestLen:            0,
-		RefLogComponentKeyBindingKeyMapLargestLen:                 0,
-		StashComponentKeyBindingKeyMapLargestLen:                  0,
-		LogComponentKeyBindingKeyMapLargestLen:                    0,
-		DetailComponentKeyBindingKeyMapLargestLen:                 0,
 		CherryPickedCommitInfo:                                    types.CherryPickedCommitInfo{LatestSequenceCounter: 0, CherryPickedCommitMap: make(map[string]git.CherryPickedCommitLog)},
 		PanelFilterQuery:                                          make(map[string]string),
 		PanelFilterInput:                                          panelFilterInput,
@@ -178,17 +167,6 @@ func ReinitGittiModel(m *types.GittiModel, repoPath string, repoName string, git
 	m.CommitDraft = nil
 	m.AddRemoteDraft = nil
 	m.GitOperations = gitOperations
-	m.GlobalKeyBindingKeyMapLargestLen = 0
-	m.LocalBranchComponentKeyBindingKeyMapLargestLen = 0
-	m.TagComponentKeyBindingKeyMapLargestLen = 0
-	m.RemoteComponentKeyBindingKeyMapLargestLen = 0
-	m.ModifiedFilesComponentKeyBindingKeyMapLargestLen = 0
-	m.CommitLogComponentKeyBindingKeyMapLargestLen = 0
-	m.CommitFilesComponentKeyBindingKeyMapLargestLen = 0
-	m.RefLogComponentKeyBindingKeyMapLargestLen = 0
-	m.StashComponentKeyBindingKeyMapLargestLen = 0
-	m.LogComponentKeyBindingKeyMapLargestLen = 0
-	m.DetailComponentKeyBindingKeyMapLargestLen = 0
 	m.CherryPickedCommitInfo = types.CherryPickedCommitInfo{LatestSequenceCounter: 0, CherryPickedCommitMap: make(map[string]git.CherryPickedCommitLog)}
 	m.PanelFilterQuery = make(map[string]string)
 	m.PendingBranchRename = types.RenamedBranchInfo{}
