@@ -8,8 +8,8 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"github.com/atotto/clipboard"
-	"github.com/gohyuhan/gitti/tui/interaction/handler/keyutil"
-	"github.com/gohyuhan/gitti/tui/interaction/handler/nontyping"
+	"github.com/gohyuhan/gitti/tui/interaction/movement"
+	"github.com/gohyuhan/gitti/tui/interaction/panel"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -32,17 +32,17 @@ func handlePopUpKey(m *types.GittiModel, msg tea.KeyPressMsg) (*types.GittiModel
 	if m.IsTyping() {
 		return m, handleInputKey(m, msg)
 	}
-	if move, ok := keyutil.MoveOfKey(key); ok {
-		keyutil.MovePopUp(m, move)
+	if move, ok := movement.OfKey(key); ok {
+		movement.MovePopUp(m, move)
 		return m, nil
 	}
 	switch key {
 	case "left", "h":
-		keyutil.ScrollPopUpSideways(m, -1)
+		movement.ScrollPopUpSideways(m, -1)
 	case "right", "l":
-		keyutil.ScrollPopUpSideways(m, 1)
+		movement.ScrollPopUpSideways(m, 1)
 	case "ctrl+s", "ctrl+u", "ctrl+g", "ctrl+l":
-		return nontyping.Handle(msg, m)
+		return m, panel.HandleKey(m, key)
 	}
 	return m, nil
 }
@@ -102,16 +102,16 @@ func moveFilteredList(m *types.GittiModel, key string) bool {
 			return false
 		}
 	case "left":
-		keyutil.ScrollPopUpSideways(m, -1)
+		movement.ScrollPopUpSideways(m, -1)
 		return isTextShown
 	case "right":
-		keyutil.ScrollPopUpSideways(m, 1)
+		movement.ScrollPopUpSideways(m, 1)
 		return isTextShown
 	default:
 		return false
 	}
-	move, _ := keyutil.MoveOfKey(key)
-	keyutil.MovePopUp(m, move)
+	move, _ := movement.OfKey(key)
+	movement.MovePopUp(m, move)
 	return true
 }
 

@@ -3,7 +3,7 @@ package interaction
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/gohyuhan/gitti/tui/interaction/handler/keyutil"
+	"github.com/gohyuhan/gitti/tui/interaction/movement"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -29,7 +29,7 @@ func handleSelectionKey(m *types.GittiModel, key string) (cmd tea.Cmd, isUsed bo
 	}
 
 	if m.Selection.State == types.SelectionByKeys {
-		if move, ok := keyutil.MoveOfKey(key); ok {
+		if move, ok := movement.OfKey(key); ok {
 			textview.MoveEnd(m, move.Index)
 			return nil, true
 		}
@@ -37,10 +37,10 @@ func handleSelectionKey(m *types.GittiModel, key string) (cmd tea.Cmd, isUsed bo
 		case "y":
 			return copySelection(m), true
 		case "left", "h":
-			keyutil.ScrollSideways(m.Selection.Text, -1)
+			movement.ScrollSideways(m.Selection.Text, -1)
 			return nil, true
 		case "right", "l":
-			keyutil.ScrollSideways(m.Selection.Text, 1)
+			movement.ScrollSideways(m.Selection.Text, 1)
 			return nil, true
 		}
 	}

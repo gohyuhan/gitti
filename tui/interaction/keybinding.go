@@ -3,8 +3,7 @@ package interaction
 import (
 	"strings"
 
-	"github.com/gohyuhan/gitti/api"
-	"github.com/gohyuhan/gitti/tui/interaction/handler/nontyping"
+	"github.com/gohyuhan/gitti/tui/interaction/panel"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -20,10 +19,7 @@ import (
 // ------------------------------------
 func GittiKeyInteraction(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
 	if msg.String() == "ctrl+c" {
-		if api.GITDAEMON != nil {
-			api.GITDAEMON.Stop()
-		}
-		return m, tea.Quit
+		return m, panel.Quit(m)
 	}
 
 	// panel list filter typing mode captures all remaining keys
@@ -49,7 +45,7 @@ func GittiKeyInteraction(msg tea.KeyPressMsg, m *types.GittiModel) (*types.Gitti
 	if m.PopUp != nil {
 		return handlePopUpKey(m, msg)
 	}
-	return nontyping.Handle(msg, m)
+	return m, panel.HandleKey(m, msg.String())
 }
 
 // ------------------------------------
