@@ -12,9 +12,7 @@ import (
 
 // ------------------------------------
 //
-//	Render the keybinding and feature instructions popup. Builds the full content
-//	string by appending the active component's keybindings, then the global
-//	keybindings, then the feature instructions. Sizes the viewport to 80% of the
+//	Render the keybinding and feature instructions popup. Sizes the viewport to 80% of the
 //	terminal dimensions (clamped to constants) and renders it inside the keybinding
 //	popup border style.
 //
@@ -22,27 +20,36 @@ import (
 func RenderKeyBindingAndFeatureInstructionsPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*KeybindingAndFeatureInstructionsPopUpModel)
 	if ok {
-		var contentLine strings.Builder
-		contentLine.WriteRune('\n')
-
-		// context aware, only show the key binding of the current user selected component panel related keybinding
-		renderSelectedComponentKeyBindingPart(m, &contentLine)
-
-		// Global key binding and its instructions
-		renderGlobalKeyBindingPart(m, &contentLine)
-
-		// available features and its instuctions and steps
-		renderFeaturesInstuctionsAndStepsPart(&contentLine)
-
 		height := max(constant.PopUpGlobalKeyBindingViewPortHeight, int(float64(m.Height)*0.8))
 		width := min(constant.MaxKeybindingAndFeatureInstructionsPopUpWidth, int(float64(m.Width)*0.8)-4)
 		popUp.GlobalKeyBindingViewport.SetWidth(width)
-		popUp.GlobalKeyBindingViewport.SetYOffset(popUp.GlobalKeyBindingViewport.YOffset())
 		popUp.GlobalKeyBindingViewport.SetHeight(height)
-		popUp.GlobalKeyBindingViewport.SetContent(contentLine.String())
+		popUp.GlobalKeyBindingViewport.SetYOffset(popUp.GlobalKeyBindingViewport.YOffset())
 		return style.KeyBindingPopUpStyle.Render(popUp.GlobalKeyBindingViewport.View())
 	}
 	return ""
+}
+
+// ------------------------------------
+//
+//	Return the text of the popup: the keys of the selected panel, the keys that work everywhere,
+//	and the features with their steps
+//
+// ------------------------------------
+func keyBindingAndFeatureInstructions(m *types.GittiModel) string {
+	var contentLine strings.Builder
+	contentLine.WriteRune('\n')
+
+	// context aware, only show the key binding of the current user selected component panel related keybinding
+	renderSelectedComponentKeyBindingPart(m, &contentLine)
+
+	// Global key binding and its instructions
+	renderGlobalKeyBindingPart(m, &contentLine)
+
+	// available features and its instuctions and steps
+	renderFeaturesInstuctionsAndStepsPart(&contentLine)
+
+	return contentLine.String()
 }
 
 // ------------------------------------

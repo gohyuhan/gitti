@@ -25,6 +25,22 @@ import (
 
 // ------------------------------------
 //
+//	Draw a border around the content of a panel, or return the last result when nothing changed
+//
+// ------------------------------------
+func drawPanel(m *types.GittiModel, name string, isSelected bool, width int, height int, content string) string {
+	input := types.DrawingInput{IsSelected: isSelected, Width: width, Height: height, Contents: [5]string{content}}
+	return m.Drawing.Part(name, input, func() string {
+		borderStyle := style.PanelBorderStyle
+		if isSelected {
+			borderStyle = style.SelectedBorderStyle
+		}
+		return borderStyle.Width(width).Height(height).Render(content)
+	})
+}
+
+// ------------------------------------
+//
 //	Render the git status panel (top of the left column). Shows the repo name,
 //	tracked branch with upstream icon, and remote sync counters (↑/↓). When a
 //	git operation is in progress (e.g. rebase, merge), shows a warning line
@@ -32,10 +48,7 @@ import (
 //
 // ------------------------------------
 func renderGitStatusComponentPanel(m *types.GittiModel) string {
-	borderStyle := style.PanelBorderStyle
-	if m.CurrentSelectedComponent == constant.GitStatusComponentPanel {
-		borderStyle = style.SelectedBorderStyle
-	}
+	isSelected := m.CurrentSelectedComponent == constant.GitStatusComponentPanel
 	if m.CurrentGitRepoStatus == "" {
 		var remoteSyncStateLineString string
 		additionalWidth := 0
@@ -61,19 +74,13 @@ func renderGitStatusComponentPanel(m *types.GittiModel) string {
 		// the max width is the window width - padding - the length of RemoteSyncStateLineString
 		repoTrackBranchName = utils.TruncateString(repoTrackBranchName, m.WindowLeftPanelWidth-constant.ListItemOrTitleWidthPad-additionalWidth)
 
-		return borderStyle.
-			Width(m.WindowLeftPanelWidth).
-			Height(1).
-			Render(fmt.Sprintf("%s%s", remoteSyncStateLineString, repoTrackBranchName))
+		return drawPanel(m, "status", isSelected, m.WindowLeftPanelWidth, 1, remoteSyncStateLineString+repoTrackBranchName)
 	} else {
 		var gitStateInProgress string
 
 		gitStateInProgress = utils.TruncateString(fmt.Sprintf(i18n.LANGUAGEMAPPING.GitCertainStateStillInProgress, m.CurrentGitRepoStatus), m.WindowLeftPanelWidth-constant.ListItemOrTitleWidthPad-2)
 
-		return borderStyle.
-			Width(m.WindowLeftPanelWidth).
-			Height(1).
-			Render(fmt.Sprintf("%s %s", lipgloss.NewStyle().Foreground(style.ColorError).Render("!"), gitStateInProgress))
+		return drawPanel(m, "status", isSelected, m.WindowLeftPanelWidth, 1, lipgloss.NewStyle().Foreground(style.ColorError).Render("!")+" "+gitStateInProgress)
 	}
 }
 
@@ -102,10 +109,6 @@ func renderPanelList(panelList *list.Model, width int, height int) string {
 //
 // ------------------------------------
 func renderLocalBranchesOrTagOrRemoteOrWorktreeComponentPanel(width int, height int, m *types.GittiModel) string {
-	borderStyle := style.PanelBorderStyle
-	if m.CurrentSelectedComponent == constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel {
-		borderStyle = style.SelectedBorderStyle
-	}
 	var content string
 	switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
 	case constant.SHOW_LOCAL_BRANCH:
@@ -117,10 +120,8 @@ func renderLocalBranchesOrTagOrRemoteOrWorktreeComponentPanel(width int, height 
 	case constant.SHOW_WORKTREE:
 		content = renderPanelList(&m.CurrentRepoWorktreeInfoList, width, height)
 	}
-	return borderStyle.
-		Width(width).
-		Height(height).
-		Render(content)
+	isSelected := m.CurrentSelectedComponent == constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel
+	return drawPanel(m, "branches", isSelected, width, height, content)
 }
 
 // ------------------------------------
@@ -130,14 +131,8 @@ func renderLocalBranchesOrTagOrRemoteOrWorktreeComponentPanel(width int, height 
 //
 // ------------------------------------
 func renderModifiedFilesComponentPanel(width int, height int, m *types.GittiModel) string {
-	borderStyle := style.PanelBorderStyle
-	if m.CurrentSelectedComponent == constant.ModifiedFilesComponentPanel {
-		borderStyle = style.SelectedBorderStyle
-	}
-	return borderStyle.
-		Width(width).
-		Height(height).
-		Render(renderPanelList(&m.CurrentRepoModifiedFilesInfoList, width, height))
+	isSelected := m.CurrentSelectedComponent == constant.ModifiedFilesComponentPanel
+	return drawPanel(m, "files", isSelected, width, height, renderPanelList(&m.CurrentRepoModifiedFilesInfoList, width, height))
 }
 
 // ------------------------------------
@@ -147,10 +142,6 @@ func renderModifiedFilesComponentPanel(width int, height int, m *types.GittiMode
 //
 // ------------------------------------
 func renderCommitLogOrRefLogComponentPanel(width int, height int, m *types.GittiModel) string {
-	borderStyle := style.PanelBorderStyle
-	if m.CurrentSelectedComponent == constant.CommitLogOrRefLogComponentPanel || m.CurrentSelectedComponent == constant.CommitFilesComponentPanel {
-		borderStyle = style.SelectedBorderStyle
-	}
 
 	var content string
 	if m.CurrentSelectedComponent == constant.CommitFilesComponentPanel ||
@@ -165,10 +156,8 @@ func renderCommitLogOrRefLogComponentPanel(width int, height int, m *types.Gitti
 		}
 	}
 
-	return borderStyle.
-		Width(width).
-		Height(height).
-		Render(content)
+	isSelected := m.CurrentSelectedComponent == constant.CommitLogOrRefLogComponentPanel || m.CurrentSelectedComponent == constant.CommitFilesComponentPanel
+	return drawPanel(m, "commits", isSelected, width, height, content)
 }
 
 // ------------------------------------
@@ -180,127 +169,68 @@ func renderCommitLogOrRefLogComponentPanel(width int, height int, m *types.Gitti
 //
 // ------------------------------------
 func renderDetailComponentPanel(width int, height int, m *types.GittiModel) string {
-	detailComponentBorderStyle := style.PanelBorderStyle
-	detailComponentTwoBorderStyle := style.PanelBorderStyle
+	const titleHeight = 3
+	isLineEditing, isSplit := m.IsLineEditingState.Load(), m.ShowDetailPanelTwo.Load()
+	isSideBySide := isSplit && m.DetailComponentPanelLayout == constant.HORIZONTAL
 
-	// determine the border style based on the current selected component
-	switch m.CurrentSelectedComponent {
-	case constant.DetailComponentPanel:
-		detailComponentBorderStyle = style.SelectedBorderStyle
-	case constant.DetailComponentPanelTwo:
-		detailComponentTwoBorderStyle = style.SelectedBorderStyle
+	var title string
+	contentHeight := height
+	if isLineEditing {
+		title = style.PanelBorderStyle.Width(width).Render(utils.TruncateString(i18n.LANGUAGEMAPPING.LineEditingModeTitle, width-4))
+		contentHeight -= titleHeight
 	}
 
-	var content string
-	ogHeight := height
-	ogWidth := width
-
-	// if it is in line editing mode, we need to minus 3 for the title
-	if m.IsLineEditingState.Load() {
-		ogHeight = height - 3
+	panelWidth, panelHeight, panelTwoWidth, panelTwoHeight := width, contentHeight, width, contentHeight
+	if isSideBySide {
+		panelWidth = width / 2
+		panelTwoWidth = width - panelWidth
+	} else if isSplit {
+		panelHeight = contentHeight / 2
+		panelTwoHeight = contentHeight - panelHeight
 	}
 
-	if m.IsLineEditingState.Load() {
-		// we first define the border height
-		borderHeight := 2
-		if m.ShowDetailPanelTwo.Load() {
-			detailPanelHeight := int(ogHeight / 2)
-			detailPanelWidth := int(ogWidth / 2)
-			if m.DetailComponentPanelLayout == constant.HORIZONTAL {
-				// Horizontal Split Layout for Line Editing
-				// Join Cursor Viewport + Content Viewport for Panel 1
-				detailPanelViewportContent := lipgloss.JoinHorizontal(
-					lipgloss.Top,
-					style.NewStyle.Width(3).Height(ogHeight-borderHeight).Render(m.LineEditingIndexCursorViewport.View()),
-					style.NewStyle.Width(detailPanelWidth-3).Height(ogHeight-borderHeight).Render(m.DetailPanelViewport.View()),
-				)
-				// Join Cursor Viewport + Content Viewport for Panel 2
-				detailPanelTwoViewportContent := lipgloss.JoinHorizontal(
-					lipgloss.Top,
-					style.NewStyle.Width(3).Height(ogHeight-borderHeight).Render(m.LineEditingIndexCursorTwoViewport.View()),
-					style.NewStyle.Width(detailPanelWidth-3).Height(ogHeight-borderHeight).Render(m.DetailPanelTwoViewport.View()),
-				)
+	var cursor, cursorTwo, panelTwo string
+	if isLineEditing {
+		cursor, cursorTwo = m.LineEditingIndexCursorViewport.View(), m.LineEditingIndexCursorTwoViewport.View()
+	}
+	panel := drawDetailPanel(m, "detail", m.CurrentSelectedComponent == constant.DetailComponentPanel, panelWidth, panelHeight, cursor, m.DetailPanelViewport.View())
+	if isSplit {
+		panelTwo = drawDetailPanel(m, "detailTwo", m.CurrentSelectedComponent == constant.DetailComponentPanelTwo, panelTwoWidth, panelTwoHeight, cursorTwo, m.DetailPanelTwoViewport.View())
+	}
 
-				// Combine both panels horizontally
-				content = lipgloss.JoinHorizontal(
-					lipgloss.Top,
-					detailComponentBorderStyle.Width(detailPanelWidth).Height(ogHeight).Render(detailPanelViewportContent),
-					detailComponentTwoBorderStyle.Width(width-detailPanelWidth).Height(ogHeight).Render(detailPanelTwoViewportContent),
-				)
-			} else {
-				// Vertical Split Layout for Line Editing
-				// Join Cursor + Content for Panel 1 (Top)
-				detailPanelViewportContent := lipgloss.JoinHorizontal(
-					lipgloss.Top,
-					style.NewStyle.Width(3).Height(detailPanelHeight-borderHeight).Render(m.LineEditingIndexCursorViewport.View()),
-					style.NewStyle.Width(ogWidth-3).Height(detailPanelHeight-borderHeight).Render(m.DetailPanelViewport.View()),
-				)
-				// Join Cursor + Content for Panel 2 (Bottom)
-				detailPanelTwoViewportContent := lipgloss.JoinHorizontal(
-					lipgloss.Top,
-					style.NewStyle.Width(3).Height(ogHeight-detailPanelHeight-borderHeight).Render(m.LineEditingIndexCursorTwoViewport.View()),
-					style.NewStyle.Width(ogWidth-3).Height(ogHeight-detailPanelHeight-borderHeight).Render(m.DetailPanelTwoViewport.View()),
-				)
-
-				// Combine both panels vertically
-				content = lipgloss.JoinVertical(
-					lipgloss.Left,
-					detailComponentBorderStyle.Width(ogWidth).Height(detailPanelHeight).Render(detailPanelViewportContent),
-					detailComponentTwoBorderStyle.Width(ogWidth).Height(ogHeight-detailPanelHeight).Render(detailPanelTwoViewportContent),
-				)
-			}
-		} else {
-			// Single Panel Layout for Line Editing
-			detailPanelViewportContent := lipgloss.JoinHorizontal(
-				lipgloss.Top,
-				style.NewStyle.Width(3).Height(ogHeight-borderHeight).Render(m.LineEditingIndexCursorViewport.View()),
-				style.NewStyle.Width(ogWidth-3).Height(ogHeight-borderHeight).Render(m.DetailPanelViewport.View()),
-			)
-			content = lipgloss.JoinHorizontal(
-				lipgloss.Top,
-				detailComponentBorderStyle.Width(ogWidth).Height(ogHeight).Render(detailPanelViewportContent),
-			)
+	input := types.DrawingInput{IsSelected: isSideBySide, Width: width, Height: height, Contents: [5]string{title, panel, panelTwo}}
+	return m.Drawing.Part("details", input, func() string {
+		content := panel
+		if isSideBySide {
+			content = lipgloss.JoinHorizontal(lipgloss.Top, panel, panelTwo)
+		} else if isSplit {
+			content = lipgloss.JoinVertical(lipgloss.Left, panel, panelTwo)
 		}
-	} else {
-		// Standard Rendering (Not Line Editing Mode)
-		if m.ShowDetailPanelTwo.Load() {
-			detailPanelHeight := int(ogHeight / 2)
-			detailPanelWidth := int(ogWidth / 2)
-			if m.DetailComponentPanelLayout == constant.HORIZONTAL {
-				content = lipgloss.JoinHorizontal(
-					lipgloss.Top,
-					detailComponentBorderStyle.Width(detailPanelWidth).Height(ogHeight).Render(m.DetailPanelViewport.View()),
-					detailComponentTwoBorderStyle.Width(width-detailPanelWidth).Height(ogHeight).Render(m.DetailPanelTwoViewport.View()),
-				)
-			} else {
-				content = lipgloss.JoinVertical(
-					lipgloss.Left,
-					detailComponentBorderStyle.Width(ogWidth).Height(detailPanelHeight).Render(m.DetailPanelViewport.View()),
-					detailComponentTwoBorderStyle.Width(ogWidth).Height(ogHeight-detailPanelHeight).Render(m.DetailPanelTwoViewport.View()),
-				)
-			}
-		} else {
-			content = lipgloss.JoinHorizontal(
-				lipgloss.Top,
-				detailComponentBorderStyle.Width(ogWidth).Height(ogHeight).Render(m.DetailPanelViewport.View()),
-			)
+		if isLineEditing {
+			content = lipgloss.JoinVertical(lipgloss.Top, title, content)
 		}
-	}
+		return style.NewStyle.Width(width).Height(height).Render(content)
+	})
+}
 
-	// Add Title Block for Line Editing Mode
-	if m.IsLineEditingState.Load() {
-		inLineEditingModeNotifyBlock := style.PanelBorderStyle.Width(ogWidth).Render(utils.TruncateString(i18n.LANGUAGEMAPPING.LineEditingModeTitle, ogWidth-4))
-		content = lipgloss.JoinVertical(
+// ------------------------------------
+//
+//	Draw one of the detail panels, with the line cursor in front of its text when there is one
+//
+// ------------------------------------
+func drawDetailPanel(m *types.GittiModel, name string, isSelected bool, width int, height int, cursor string, text string) string {
+	if cursor == "" {
+		return drawPanel(m, name, isSelected, width, height, text)
+	}
+	const borders, cursorWidth = 2, 3
+	content := m.Drawing.Part(name+"Lines", types.DrawingInput{Width: width, Height: height, Contents: [5]string{cursor, text}}, func() string {
+		return lipgloss.JoinHorizontal(
 			lipgloss.Top,
-			inLineEditingModeNotifyBlock,
-			content,
+			style.NewStyle.Width(cursorWidth).Height(height-borders).Render(cursor),
+			style.NewStyle.Width(width-cursorWidth).Height(height-borders).Render(text),
 		)
-	}
-
-	return style.NewStyle.
-		Width(width).
-		Height(height).
-		Render(content)
+	})
+	return drawPanel(m, name, isSelected, width, height, content)
 }
 
 // ------------------------------------
@@ -309,14 +239,8 @@ func renderDetailComponentPanel(width int, height int, m *types.GittiModel) stri
 //
 // ------------------------------------
 func renderStashComponentPanel(width int, height int, m *types.GittiModel) string {
-	borderStyle := style.PanelBorderStyle
-	if m.CurrentSelectedComponent == constant.StashComponentPanel {
-		borderStyle = style.SelectedBorderStyle
-	}
-	return borderStyle.
-		Width(width).
-		Height(height).
-		Render(renderPanelList(&m.CurrentRepoStashInfoList, width, height))
+	isSelected := m.CurrentSelectedComponent == constant.StashComponentPanel
+	return drawPanel(m, "stash", isSelected, width, height, renderPanelList(&m.CurrentRepoStashInfoList, width, height))
 }
 
 // ------------------------------------
@@ -326,14 +250,8 @@ func renderStashComponentPanel(width int, height int, m *types.GittiModel) strin
 //
 // ------------------------------------
 func renderLogComponentPanel(width int, height int, m *types.GittiModel) string {
-	borderStyle := style.PanelBorderStyle
-	if m.CurrentSelectedComponent == constant.LogComponentPanel {
-		borderStyle = style.SelectedBorderStyle
-	}
-	return borderStyle.
-		Width(width).
-		Height(height).
-		Render(m.CurrentLogComponentViewport.View())
+	isSelected := m.CurrentSelectedComponent == constant.LogComponentPanel
+	return drawPanel(m, "log", isSelected, width, height, m.CurrentLogComponentViewport.View())
 }
 
 // ------------------------------------
@@ -687,20 +605,13 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 		keys = append(pausedOperationKeys, keys...)
 	}
 
-	processedWidth := width - lipgloss.Width(gitticonst.APPVERSION) - 3
-	keyBindingLine := fitKeyBindingLine(keys, processedWidth)
-	versionLine := style.NewStyle.Foreground(style.ColorYellowWarm).Render(gitticonst.APPVERSION)
-	parsedKeyBindingLine := style.NewStyle.Width(processedWidth).Align(lipgloss.Left).Render(keyBindingLine)
-
-	content := lipgloss.JoinHorizontal(
-		lipgloss.Top,
-		parsedKeyBindingLine,
-		" ",
-		versionLine,
-	)
-
-	return style.BottomKeyBindingStyle.
-		Width(width).
-		Height(constant.MainPageKeyBindingLayoutPanelHeight).
-		Render(content)
+	return m.Drawing.Part("keys", types.DrawingInput{Width: width, Contents: [5]string{strings.Join(keys, "\x00")}}, func() string {
+		keysWidth := width - lipgloss.Width(gitticonst.APPVERSION) - 3
+		keysLine := style.NewStyle.Width(keysWidth).Align(lipgloss.Left).Render(fitKeyBindingLine(keys, keysWidth))
+		version := style.NewStyle.Foreground(style.ColorYellowWarm).Render(gitticonst.APPVERSION)
+		return style.BottomKeyBindingStyle.
+			Width(width).
+			Height(constant.MainPageKeyBindingLayoutPanelHeight).
+			Render(lipgloss.JoinHorizontal(lipgloss.Top, keysLine, " ", version))
+	})
 }

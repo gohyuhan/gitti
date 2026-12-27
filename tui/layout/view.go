@@ -75,33 +75,30 @@ func GittiMainPageView(m *types.GittiModel) string {
 	logPanel := renderLogComponentPanel(m.DetailComponentPanelWidth, m.LogComponentPanelHeight, m)
 	bottomBar := renderKeyBindingComponentPanel(m.Width, m)
 
-	leftPanel := lipgloss.JoinVertical(lipgloss.Left, GitStatusPanel, localBranchesOrTagOrRemotePanel, modifiedFilesPanel, commitLogOrRefLogPanel, stashFilesPanel)
-	rightPanel := lipgloss.JoinVertical(lipgloss.Left, detailPanel, logPanel)
-
-	// Combine panels horizontally with explicit top alignment
-	content := lipgloss.JoinHorizontal(lipgloss.Top, leftPanel, rightPanel)
-
-	// Stack vertically with explicit left alignment
-	mainView := lipgloss.JoinVertical(lipgloss.Left, content, bottomBar)
+	leftPanels := [5]string{GitStatusPanel, localBranchesOrTagOrRemotePanel, modifiedFilesPanel, commitLogOrRefLogPanel, stashFilesPanel}
+	leftColumn := m.Drawing.Part("leftColumn", types.DrawingInput{Contents: leftPanels}, func() string {
+		return lipgloss.JoinVertical(lipgloss.Left, leftPanels[:]...)
+	})
+	rightColumn := m.Drawing.Part("rightColumn", types.DrawingInput{Contents: [5]string{detailPanel, logPanel}}, func() string {
+		return lipgloss.JoinVertical(lipgloss.Left, detailPanel, logPanel)
+	})
+	mainView := m.Drawing.Part("mainPage", types.DrawingInput{Contents: [5]string{leftColumn, rightColumn, bottomBar}}, func() string {
+		return lipgloss.JoinVertical(lipgloss.Left, lipgloss.JoinHorizontal(lipgloss.Top, leftColumn, rightColumn), bottomBar)
+	})
 
 	if m.ShowPopUp.Load() {
 		// Render the popup view into a string.
 		popUpComponent := popup.RenderPopUpComponent(m)
 
-		// Calculate the X and Y coordinates to center the popup.
-		popUpWidth := lipgloss.Width(popUpComponent)
-		popUpHeight := lipgloss.Height(popUpComponent)
-		x := (m.Width - popUpWidth) / 2
-		y := (m.Height - popUpHeight) / 2
-
-		layers := []*lipgloss.Layer{
-			lipgloss.NewLayer(mainView),
-			lipgloss.NewLayer(popUpComponent).X(x).Y(y).Z(1),
-		}
-
-		compositor := lipgloss.NewCompositor(layers...)
-
-		return compositor.Render()
+		return m.Drawing.Part("popUp", types.DrawingInput{Width: m.Width, Height: m.Height, Contents: [5]string{mainView, popUpComponent}}, func() string {
+			// Calculate the X and Y coordinates to center the popup.
+			x := (m.Width - lipgloss.Width(popUpComponent)) / 2
+			y := (m.Height - lipgloss.Height(popUpComponent)) / 2
+			return lipgloss.NewCompositor(
+				lipgloss.NewLayer(mainView),
+				lipgloss.NewLayer(popUpComponent).X(x).Y(y).Z(1),
+			).Render()
+		})
 	}
 
 	return mainView

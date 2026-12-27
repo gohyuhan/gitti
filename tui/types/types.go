@@ -13,6 +13,7 @@ import (
 )
 
 type GittiModel struct {
+	Drawing                                                   Drawing
 	GittiLogger                                               *logging.GittiLogging
 	DaemonUpdateChannel                                       chan string // this is use to signal some trigger that will be handle by the daemon but we want it to be trigger manually also by user intention
 	GitUpdateChannel                                          chan string // this is for git api to send signal to the main thread, we store it here so it can be reuse (like when worktree swtiching)
