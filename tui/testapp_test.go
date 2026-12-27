@@ -90,6 +90,8 @@ func (app *testApp) finishBackgroundWork() {
 	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
 		all := string(stacks[:runtime.Stack(stacks, true)])
 		if !strings.Contains(all, "gitti/tui/services.") && !strings.Contains(all, "gitti/api/") {
+			// shows the race detector that the last fetch has ended
+			app.model.IsDetailComponentPanelInfoFetchProcessing.Load()
 			return
 		}
 	}
@@ -225,7 +227,7 @@ func (app *testApp) settle() {
 			msg = GitUpdateMsg(event)
 		case msg = <-app.tuiChan:
 		case <-time.After(quiet):
-			if app.ops.GitProcessLock.IsLocked() {
+			if app.ops.GitProcessLock.IsLocked() || app.model.IsDetailComponentPanelInfoFetchProcessing.Load() {
 				continue
 			}
 			return
