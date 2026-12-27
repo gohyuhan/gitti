@@ -22,6 +22,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/worktree"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/utils"
 )
@@ -226,7 +227,7 @@ func gitOutputDetail(title string, output []string) types.DetailContent {
 	if len(output) == 0 {
 		return types.DetailContent{}
 	}
-	return types.DetailContent{Title: title, Text: strings.Join(output, "\n")}
+	return types.DetailContent{Title: title, Text: strings.Join(textview.HighlightChangedWords(output), "\n")}
 }
 
 // ------------------------------------
@@ -371,7 +372,7 @@ func fileDetails(ctx context.Context, m *types.GittiModel, selectedItem list.Ite
 			detail.Label = i18n.LANGUAGEMAPPING.UnstagedTitle
 		}
 		if detail.Diff != nil {
-			detail.Text = strings.Join(detail.Diff, "\n")
+			detail.Text = strings.Join(textview.HighlightChangedWords(detail.Diff), "\n")
 		}
 		return detail
 	}

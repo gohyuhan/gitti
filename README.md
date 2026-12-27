@@ -37,7 +37,7 @@ Gitti is built for terminal-focused developers who need visual Git operations wi
 - 🌳 **Branch Management** - View, switch, rename, and manage branches with ease
 - 📝 **Interactive Staging** - Visually select and stage files, including line-level staging and unstaging
 - 🚫 **Ignore Untracked Files** - Press `i` in the files panel to add an exact rule to the nearest `.gitignore`
-- 🔍 **Diff Viewer** - Review changes with syntax-aware diff display
+- 🔍 **Diff Viewer** - Review changes in color, with the words that changed inside a line highlighted
 - 💬 **Commit Interface** - Write commits with a dedicated UI
 - 🚀 **Push/Pull Operations** - Manage remote operations seamlessly
 - 🔄 **Merge** - Merge branches with configurable fast-forward options and signing support
