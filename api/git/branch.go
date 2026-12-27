@@ -99,7 +99,8 @@ func (gb *GitBranch) IsRepoUnborn() bool {
 //
 // ------------------------------------
 func (gb *GitBranch) GetLatestBranchesInfo() {
-	gitArgs := []string{"branch", "--format=%(HEAD)%(refname)"}
+	// --no-column: column.ui or column.branch could put several branches on one line
+	gitArgs := []string{"branch", "--no-column", "--format=%(HEAD)%(refname)"}
 	allBranches := []BranchInfo{}
 	var currentCheckOut BranchInfo
 	isRepoUnborn := false

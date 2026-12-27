@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -72,5 +73,36 @@ func TestSignatureOutputDoesNotReachParsedData(t *testing.T) {
 	}
 	if parents := commitLog.GetCommitHashParentInfo(hash); len(parents) != 1 || parents[0].ParentCommitMessage != "first title" {
 		t.Errorf("parents of the commit are %+v", parents)
+	}
+}
+
+// column.ui=always puts several names on one line.
+func TestColumnLayoutDoesNotJoinNames(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	r.git("config", "column.ui", "always")
+	for _, name := range []string{"one", "two", "three"} {
+		r.git("branch", name)
+		r.git("tag", "v-"+name)
+	}
+
+	gitBranch := InitGitBranch(r.lock, false, r.logger)
+	gitBranch.GetLatestBranchesInfo()
+	names := []string{}
+	for _, branch := range gitBranch.AllBranches() {
+		names = append(names, branch.BranchName)
+	}
+	if current := gitBranch.CurrentCheckOut().BranchName; current != "main" || !slices.Equal(names, []string{"one", "three", "two"}) {
+		t.Errorf("current branch %q, other branches %q", current, names)
+	}
+
+	gitTag := InitGitTag(make(chan string, 100), r.lock, r.logger)
+	gitTag.GetLatestGitTag()
+	names = []string{}
+	for _, tag := range gitTag.AllTag() {
+		names = append(names, tag.TagName)
+	}
+	if !slices.Equal(names, []string{"v-one", "v-three", "v-two"}) {
+		t.Errorf("tags %q", names)
 	}
 }

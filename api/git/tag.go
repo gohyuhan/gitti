@@ -92,7 +92,8 @@ func (gt *GitTag) FetchTagOutput() []string {
 // ------------------------------------
 func (gt *GitTag) GetLatestGitTag() {
 	var latestTags []TagInfo
-	gitArgs := []string{"tag"}
+	// --no-column: column.ui or column.tag could put several tags on one line
+	gitArgs := []string{"tag", "--no-column"}
 
 	getLatestGitTagCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	getLatestGitTagCmdOutput, getLatestGitTagCmdErr := getLatestGitTagCmdExecutor.Output()
