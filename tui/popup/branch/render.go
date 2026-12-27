@@ -161,6 +161,10 @@ func RenderGitDeleteBranchConfirmPromptPopUp(m *types.GittiModel) string {
 		popUpWidth := min(constant.MaxGitDeleteBranchConfirmPromptPopUpWidth, int(float64(m.Width)*0.8))
 		deleteConfirmationPrompt := fmt.Sprintf(i18n.LANGUAGEMAPPING.GitDeleteBranchComfirmPrompt, style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.BranchName))
 
+		if popUp.CommitsOnlyOnBranch > 0 {
+			warning := fmt.Sprintf(i18n.LANGUAGEMAPPING.GitDeleteBranchLosesCommits, popUp.CommitsOnlyOnBranch)
+			deleteConfirmationPrompt += "\n\n" + style.NewStyle.Foreground(style.ColorError).Render(warning)
+		}
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(deleteConfirmationPrompt)
 	}
 

@@ -49,6 +49,7 @@ func handleNonTypingdKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 						m.PopUpType = constant.GitDeleteBranchConfirmPromptPopUp
 						m.ShowPopUp.Store(true)
 						m.IsTyping.Store(false)
+						services.CountCommitsOnlyOnBranchService(m, branchItem.BranchName)
 					}
 				}
 			case constant.SHOW_TAG:

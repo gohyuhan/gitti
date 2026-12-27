@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -405,6 +406,30 @@ func (gb *GitBranch) GitSwitchBranchWithChanges(branchName string, detach bool) 
 		return gitOpsOutput, false
 	}
 	return gitOpsOutput, true
+}
+
+// ------------------------------------
+//
+//	Count the commits that only this local branch leads to: no other branch, remote branch or tag,
+//	and not HEAD. They are lost when the branch is deleted.
+//
+// ------------------------------------
+func (gb *GitBranch) CountCommitsOnlyOnBranch(branchName string) (int, error) {
+	gitArgs := []string{"rev-list", "--count", "refs/heads/" + branchName, "--not", "--exclude=" + escapeGlob(branchName), "--branches", "--remotes", "--tags", "HEAD", "--"}
+	output, err := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false).Output()
+	if err != nil {
+		return 0, err
+	}
+	return strconv.Atoi(strings.TrimSpace(string(output)))
+}
+
+// ------------------------------------
+//
+//	Escape the glob characters of a ref name ("*", "?" and "\\" cannot be in one)
+//
+// ------------------------------------
+func escapeGlob(name string) string {
+	return strings.ReplaceAll(name, "[", "\\[")
 }
 
 // ------------------------------------

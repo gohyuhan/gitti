@@ -438,6 +438,7 @@ type LanguageMapping struct {
 	// for git delete branch
 	GitDeleteBranchTitle         string
 	GitDeleteBranchComfirmPrompt string
+	GitDeleteBranchLosesCommits  string // count
 	DeletingBranch               string
 	// for git reset latest commit
 	GitResetLatestCommitTypeOptionTitle       string

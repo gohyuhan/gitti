@@ -384,3 +384,37 @@ func TestGitSwitchBranchKeepsStashWhenHookFailsBetweenTags(t *testing.T) {
 		t.Fatalf("expected the changes to stay stashed after the checkout ran, got %q", status)
 	}
 }
+
+func TestCountCommitsOnlyOnBranch(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	r.git("branch", "merged")
+	r.git("checkout", "-q", "-b", "topic")
+	r.commit("b.txt", "b\n", "B")
+	r.commit("c.txt", "c\n", "C")
+	r.git("branch", "copy")
+	r.git("branch", "topic-2", "topic~1")
+	r.git("checkout", "-q", "main")
+	gb := InitGitBranch(r.lock, true, r.logger)
+
+	want := func(branchName string, want int) {
+		t.Helper()
+		if got, err := gb.CountCommitsOnlyOnBranch(branchName); err != nil || got != want {
+			t.Fatalf("%s: got %d commits (%v), want %d", branchName, got, err, want)
+		}
+	}
+	want("merged", 0)
+	want("topic", 0) // copy has them
+	r.git("branch", "-D", "copy")
+	want("topic", 1) // topic-2 has B
+	r.git("branch", "-D", "topic-2")
+	want("topic", 2)
+	r.git("tag", "keep", "topic")
+	want("topic", 0)
+	r.git("tag", "-d", "keep")
+	r.git("update-ref", "refs/remotes/origin/topic", "topic~1")
+	want("topic", 1)
+	if _, err := gb.CountCommitsOnlyOnBranch("missing"); err == nil {
+		t.Fatal("a missing branch has no count")
+	}
+}

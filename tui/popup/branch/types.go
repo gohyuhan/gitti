@@ -81,7 +81,8 @@ type SwitchBranchOutputPopUpModel struct {
 //
 // ------------------------------------
 type GitDeleteBranchConfirmPromptPopUpModel struct {
-	BranchName string
+	BranchName          string
+	CommitsOnlyOnBranch int // lost with the branch; 0 until they are counted
 }
 
 // ------------------------------------

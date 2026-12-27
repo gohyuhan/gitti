@@ -33,6 +33,11 @@ type GitSwitchBranchResultEventDataStructure struct {
 	Success bool
 }
 
+type CommitsOnlyOnBranchEventDataStructure struct {
+	BranchName string
+	Count      int
+}
+
 type GitDeleteBranchResultEventDataStructure struct {
 	Result  []string
 	Success bool

@@ -232,3 +232,21 @@ func GitMergeCancelService(m *types.GittiModel) {
 		popUp.ProcessSuccess.Store(false)
 	}
 }
+
+// ------------------------------------
+//
+//	Count the commits that are lost with the branch in the background, for the delete confirmation
+//
+// ------------------------------------
+func CountCommitsOnlyOnBranchService(m *types.GittiModel, branchName string) {
+	go func() {
+		count, err := m.GitOperations.GitBranch.CountCommitsOnlyOnBranch(branchName)
+		if err != nil {
+			return
+		}
+		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
+			Event: constant.COMMITS_ONLY_ON_BRANCH_COUNTED_EVENT,
+			Data:  types.CommitsOnlyOnBranchEventDataStructure{BranchName: branchName, Count: count},
+		}
+	}()
+}
