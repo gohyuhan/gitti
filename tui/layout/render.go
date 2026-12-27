@@ -5,7 +5,9 @@ import (
 	"slices"
 	"strings"
 
+	"charm.land/bubbles/v2/list"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/api/git"
 	gitticonst "github.com/gohyuhan/gitti/constant"
 	"github.com/gohyuhan/gitti/i18n"
@@ -77,6 +79,24 @@ func renderGitStatusComponentPanel(m *types.GittiModel) string {
 
 // ------------------------------------
 //
+//	Render the list of a left panel. A panel with a single line shows the title and, at the right
+//	edge, the position in the list and its filter.
+//
+// ------------------------------------
+func renderPanelList(panelList *list.Model, width int, height int) string {
+	if height > constant.CompactPanelHeight || panelList.AdditionalShortHelpKeys == nil {
+		return panelList.View()
+	}
+	const borders = 2
+	width -= borders
+	counter := utils.TruncateString(panelList.AdditionalShortHelpKeys()[0].Help().Key, width/2)
+	title := ansi.Truncate(panelList.Title, width-lipgloss.Width(counter)-1, "…")
+	gap := strings.Repeat(" ", max(0, width-lipgloss.Width(title)-lipgloss.Width(counter)))
+	return title + gap + panelList.Help.Styles.ShortKey.Render(counter)
+}
+
+// ------------------------------------
+//
 //	Render the left-column panel that switches between local branches, tags,
 //	remotes, and worktrees based on m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing.
 //
@@ -89,13 +109,13 @@ func renderLocalBranchesOrTagOrRemoteOrWorktreeComponentPanel(width int, height 
 	var content string
 	switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
 	case constant.SHOW_LOCAL_BRANCH:
-		content = m.CurrentRepoBranchesInfoList.View()
+		content = renderPanelList(&m.CurrentRepoBranchesInfoList, width, height)
 	case constant.SHOW_TAG:
-		content = m.CurrentRepoTagInfoList.View()
+		content = renderPanelList(&m.CurrentRepoTagInfoList, width, height)
 	case constant.SHOW_REMOTE:
-		content = m.CurrentRepoRemoteInfoList.View()
+		content = renderPanelList(&m.CurrentRepoRemoteInfoList, width, height)
 	case constant.SHOW_WORKTREE:
-		content = m.CurrentRepoWorktreeInfoList.View()
+		content = renderPanelList(&m.CurrentRepoWorktreeInfoList, width, height)
 	}
 	return borderStyle.
 		Width(width).
@@ -117,7 +137,7 @@ func renderModifiedFilesComponentPanel(width int, height int, m *types.GittiMode
 	return borderStyle.
 		Width(width).
 		Height(height).
-		Render(m.CurrentRepoModifiedFilesInfoList.View())
+		Render(renderPanelList(&m.CurrentRepoModifiedFilesInfoList, width, height))
 }
 
 // ------------------------------------
@@ -135,13 +155,13 @@ func renderCommitLogOrRefLogComponentPanel(width int, height int, m *types.Gitti
 	var content string
 	if m.CurrentSelectedComponent == constant.CommitFilesComponentPanel ||
 		(m.CurrentSelectedComponent == constant.DetailComponentPanel && m.DetailPanelParentComponent == constant.CommitFilesComponentPanel) {
-		content = m.CurrentRepoCommitFilesList.View()
+		content = renderPanelList(&m.CurrentRepoCommitFilesList, width, height)
 	} else {
 		switch m.CurrentCommitLogOrRefLogComponentShowing {
 		case constant.SHOW_COMMITLOG:
-			content = m.CurrentRepoCommitLogInfoList.View()
+			content = renderPanelList(&m.CurrentRepoCommitLogInfoList, width, height)
 		case constant.SHOW_REFLOG:
-			content = m.CurrentRepoRefLogInfoList.View()
+			content = renderPanelList(&m.CurrentRepoRefLogInfoList, width, height)
 		}
 	}
 
@@ -296,7 +316,7 @@ func renderStashComponentPanel(width int, height int, m *types.GittiModel) strin
 	return borderStyle.
 		Width(width).
 		Height(height).
-		Render(m.CurrentRepoStashInfoList.View())
+		Render(renderPanelList(&m.CurrentRepoStashInfoList, width, height))
 }
 
 // ------------------------------------

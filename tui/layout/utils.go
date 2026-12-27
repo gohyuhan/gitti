@@ -76,100 +76,49 @@ func TuiWindowSizing(m *types.GittiModel) {
 
 // ------------------------------------
 //
-//	Resize all left-column panels so the focused panel is taller and the rest
-//	share the remaining height equally. Called when the selected component
-//	changes or on window resize.
+//	Resize the panels of the left column. The focused panel gets the most room and the others
+//	share the rest. In a short window the others shrink to one line, so the focused one can show
+//	more than a single item.
 //
 // ------------------------------------
 func LeftPanelDynamicResize(m *types.GittiModel) {
-	var unSelectedComponentPanelHeightPerComponent int
-	var selectedComponentPanelHeight int
-	remainingHeight := 0
-	// this is after reserving the height for the gitti status panel and also Padding
-	leftPanelRemainingHeight := m.WindowCoreContentHeight - 1 - ((len(constant.ComponentPanelNavigationList) - 1) * 2)
+	const borders = 2
+	// every panel below the status panel, which always has one line
+	panelCount := len(constant.ComponentPanelNavigationList) - 1
+	available := m.WindowCoreContentHeight - 1 - panelCount*borders
 
-	// we minus 2 if GitStatusComponent is not the one chosen is because GitStatusComponent
-	// and the one that got selected will not be account in to the dynamic height calculation
-	// ( gitti status component's height is fix at 3, while the selected one will always get 40% )
-	componentWithDynamicHeight := (len(constant.ComponentPanelNavigationList) - 2)
-
-	// because log component is not a member of left panel, so if this panel was selected, we need top adjust the component with dynamic height as no component in left panel is selected in that case
-	if m.CurrentSelectedComponent == constant.LogComponentPanel {
-		componentWithDynamicHeight = (len(constant.ComponentPanelNavigationList) - 1)
-		unSelectedComponentPanelHeightPerComponent = int(leftPanelRemainingHeight / componentWithDynamicHeight)
-		// there will be possibility of some height remaining after divide and turn to int, so we use the original - (divided height*the count of component)
-		// the remainingHeight will be added to the height for modified file component
-		remainingHeight = leftPanelRemainingHeight - (unSelectedComponentPanelHeightPerComponent * componentWithDynamicHeight)
-	} else {
-		unSelectedComponentPanelHeightPerComponent = int(int(float64(leftPanelRemainingHeight)*(1.0-constant.SelectedLeftPanelComponentHeightRatio)) / componentWithDynamicHeight)
-		selectedComponentPanelHeight = leftPanelRemainingHeight - (unSelectedComponentPanelHeightPerComponent * componentWithDynamicHeight)
+	focused := focusedLeftPanel(m)
+	var focusedHeight, otherHeight int
+	switch {
+	case focused == "":
+		otherHeight = max(constant.MinUnSelectedComponentPanelHeight, available/panelCount)
+	case m.Height < constant.CompactLeftPanelWindowHeight:
+		otherHeight = constant.CompactPanelHeight
+	default:
+		otherHeight = max(constant.MinUnSelectedComponentPanelHeight, int(float64(available)*(1.0-constant.SelectedLeftPanelComponentHeightRatio))/(panelCount-1))
 	}
+	focusedHeight = available - otherHeight*(panelCount-1)
 
-	if unSelectedComponentPanelHeightPerComponent < constant.MinUnSelectedComponentPanelHeight {
-		unSelectedComponentPanelHeightPerComponent = constant.MinUnSelectedComponentPanelHeight
-		selectedComponentPanelHeight = leftPanelRemainingHeight - (unSelectedComponentPanelHeightPerComponent * componentWithDynamicHeight)
-	}
-
-	m.LocalBranchesComponentPanelHeight = unSelectedComponentPanelHeightPerComponent
-	m.TagsComponentPanelHeight = unSelectedComponentPanelHeightPerComponent
-	m.RemoteComponentPanelHeight = unSelectedComponentPanelHeightPerComponent
-	m.WorktreeComponentPanelHeight = unSelectedComponentPanelHeightPerComponent
-	m.ModifiedFilesComponentPanelHeight = unSelectedComponentPanelHeightPerComponent + remainingHeight
-	m.CommitLogComponentPanelHeight = unSelectedComponentPanelHeightPerComponent
-	m.RefLogComponentPanelHeight = unSelectedComponentPanelHeightPerComponent
-	m.StashComponentPanelHeight = unSelectedComponentPanelHeightPerComponent
-
-	switch m.CurrentSelectedComponent {
-	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-		m.LocalBranchesComponentPanelHeight = selectedComponentPanelHeight
-		m.TagsComponentPanelHeight = selectedComponentPanelHeight
-		m.RemoteComponentPanelHeight = selectedComponentPanelHeight
-		m.WorktreeComponentPanelHeight = selectedComponentPanelHeight
-	case constant.ModifiedFilesComponentPanel:
-		m.ModifiedFilesComponentPanelHeight = selectedComponentPanelHeight
-	case constant.CommitLogOrRefLogComponentPanel, constant.CommitFilesComponentPanel:
-		m.CommitLogComponentPanelHeight = selectedComponentPanelHeight
-		m.RefLogComponentPanelHeight = selectedComponentPanelHeight
-	case constant.StashComponentPanel:
-		m.StashComponentPanelHeight = selectedComponentPanelHeight
-	case constant.GitStatusComponentPanel:
-		// if it was the Gitti status component panel that got selected (because its height is fix),
-		// the next panel will get the selected height which is the branch component panel
-		m.LocalBranchesComponentPanelHeight = selectedComponentPanelHeight
-		m.TagsComponentPanelHeight = selectedComponentPanelHeight
-		m.RemoteComponentPanelHeight = selectedComponentPanelHeight
-		m.WorktreeComponentPanelHeight = selectedComponentPanelHeight
-	case constant.DetailComponentPanelTwo:
-		switch m.DetailPanelParentComponent {
-		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-			m.LocalBranchesComponentPanelHeight = selectedComponentPanelHeight
-			m.TagsComponentPanelHeight = selectedComponentPanelHeight
-			m.RemoteComponentPanelHeight = selectedComponentPanelHeight
-			m.WorktreeComponentPanelHeight = selectedComponentPanelHeight
-		case constant.ModifiedFilesComponentPanel:
-			m.ModifiedFilesComponentPanelHeight = selectedComponentPanelHeight
-		case constant.CommitLogOrRefLogComponentPanel, constant.CommitFilesComponentPanel:
-			m.CommitLogComponentPanelHeight = selectedComponentPanelHeight
-			m.RefLogComponentPanelHeight = selectedComponentPanelHeight
-		case constant.StashComponentPanel:
-			m.StashComponentPanelHeight = selectedComponentPanelHeight
+	heightOf := func(component string) int {
+		if component == focused {
+			return focusedHeight
 		}
-	case constant.DetailComponentPanel:
-		switch m.DetailPanelParentComponent {
-		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-			m.LocalBranchesComponentPanelHeight = selectedComponentPanelHeight
-			m.TagsComponentPanelHeight = selectedComponentPanelHeight
-			m.RemoteComponentPanelHeight = selectedComponentPanelHeight
-			m.WorktreeComponentPanelHeight = selectedComponentPanelHeight
-		case constant.ModifiedFilesComponentPanel:
-			m.ModifiedFilesComponentPanelHeight = selectedComponentPanelHeight
-		case constant.CommitLogOrRefLogComponentPanel, constant.CommitFilesComponentPanel:
-			m.CommitLogComponentPanelHeight = selectedComponentPanelHeight
-			m.RefLogComponentPanelHeight = selectedComponentPanelHeight
-		case constant.StashComponentPanel:
-			m.StashComponentPanelHeight = selectedComponentPanelHeight
-		}
+		return otherHeight
 	}
+	branchHeight := heightOf(constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel)
+	m.LocalBranchesComponentPanelHeight = branchHeight
+	m.TagsComponentPanelHeight = branchHeight
+	m.RemoteComponentPanelHeight = branchHeight
+	m.WorktreeComponentPanelHeight = branchHeight
+	m.ModifiedFilesComponentPanelHeight = heightOf(constant.ModifiedFilesComponentPanel)
+	if focused == "" {
+		// the files get the lines that cannot be shared equally
+		m.ModifiedFilesComponentPanelHeight = focusedHeight
+	}
+	commitHeight := heightOf(constant.CommitLogOrRefLogComponentPanel)
+	m.CommitLogComponentPanelHeight = commitHeight
+	m.RefLogComponentPanelHeight = commitHeight
+	m.StashComponentPanelHeight = heightOf(constant.StashComponentPanel)
 
 	// update all components Width and Height
 	m.CurrentRepoBranchesInfoList.SetWidth(m.WindowLeftPanelWidth - 2)
@@ -198,6 +147,28 @@ func LeftPanelDynamicResize(m *types.GittiModel) {
 
 	m.CurrentRepoStashInfoList.SetWidth(m.WindowLeftPanelWidth - 2)
 	m.CurrentRepoStashInfoList.SetHeight(m.StashComponentPanelHeight)
+}
+
+// ------------------------------------
+//
+//	Return the left panel that gets the most room: the focused one, the one whose details have the
+//	focus, or the branches while the status panel has it. "" when the log panel has the focus.
+//
+// ------------------------------------
+func focusedLeftPanel(m *types.GittiModel) string {
+	component := m.CurrentSelectedComponent
+	if component == constant.DetailComponentPanel || component == constant.DetailComponentPanelTwo {
+		component = m.DetailPanelParentComponent
+	}
+	switch component {
+	case constant.GitStatusComponentPanel:
+		return constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel
+	case constant.CommitFilesComponentPanel:
+		return constant.CommitLogOrRefLogComponentPanel
+	case constant.LogComponentPanel:
+		return ""
+	}
+	return component
 }
 
 // ------------------------------------

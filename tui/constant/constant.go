@@ -82,6 +82,8 @@ const (
 
 const (
 	SelectedLeftPanelComponentHeightRatio = 0.40
+	CompactLeftPanelWindowHeight          = 28 // in a window with fewer rows, the left panels without focus shrink to one line
+	CompactPanelHeight                    = 1
 	MinUnSelectedComponentPanelHeight     = 3 // this will ensure it will at least show 1 item within the list (so at its smallest. it will show, title, 1 item of the list and list counter)
 )
 
