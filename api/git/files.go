@@ -491,11 +491,18 @@ func (gf *GitFiles) GitResolveConflict(filePathName string, resolveType string) 
 		default:
 			return
 		}
-		changesDiscardCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-		err := changesDiscardCmdExecutor.Run()
-		gf.logging.RegisterNewLog(logging.DISCARD_FILE_CHANGES_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-		if err != nil {
-			gf.logging.RegisterNewLog(logging.RESOLVE_CONFLICT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.RESOLVE_CONFLICT_OPS, err.Error()), true)
+		commands := [][]string{gitArgs}
+		if gitArgs[0] == "checkout" && resolveType != RESETCONFLICT {
+			// staging the chosen version marks the conflict as resolved
+			commands = append(commands, []string{"add", "--force", "--", literalPathspec(filePathName)})
+		}
+		for _, gitArgs := range commands {
+			err := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false).Run()
+			gf.logging.RegisterNewLog(logging.RESOLVE_CONFLICT_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
+			if err != nil {
+				gf.logging.RegisterNewLog(logging.RESOLVE_CONFLICT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.RESOLVE_CONFLICT_OPS, err.Error()), true)
+				return
+			}
 		}
 	}
 }

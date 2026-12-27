@@ -57,7 +57,7 @@ func TestAcceptingOneSideOfEveryConflictKind(t *testing.T) {
 				if got != want {
 					t.Fatalf("got %q, want %q", got, want)
 				}
-				if unmerged := r.git("ls-files", "--unmerged", "--", test.kind); want == removed && unmerged != "" {
+				if unmerged := r.git("ls-files", "--unmerged", "--", test.kind); unmerged != "" {
 					t.Fatalf("still in conflict: %s", unmerged)
 				}
 			})
