@@ -32,6 +32,10 @@ func (gf *GitFiles) DiffSource(fileStatus FileStatus) DiffSource {
 		// a submodule changes without a change of its folder
 		return DiffSource{}
 	}
+	// Windows reads the identity of a file at the first comparison, so compare now
+	if !os.SameFile(file, file) {
+		return DiffSource{}
+	}
 	return DiffSource{status: fileStatus, file: file, isSettled: isModificationTimeSettled(file.ModTime())}
 }
 
