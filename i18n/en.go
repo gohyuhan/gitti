@@ -44,6 +44,7 @@ var eN = LanguageMapping{
 	OtherGitOpsIsRunningWarning:         "There are other git operarion running within gitti, please try again shortly",
 	GittiDoesNotSupportBareRepo:         "Gitti does not support bare repositories\n",
 	LanguageNotSupportedPanic:           "[%s] is not supported, Please choose between %v",
+	SettingNotSaved:                     "The setting could not be saved: %w",
 	LanguageSet:                         "Language set to %s",
 	GittiDefaultBranchSet:               "Gitti default init branch set to '%s'",
 	GittiDefaultAndGitDefaultBranchSet:  "Both gitti and git default init branch set to '%s'",

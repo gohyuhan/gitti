@@ -170,11 +170,14 @@ func (gb *GitBranch) GetLatestBranchesInfo() {
 //	Set The Global Default Branch Name when git init
 //
 // ------------------------------------
-func SetGitInitDefaultBranch(branchName string, cwd string) {
+func SetGitInitDefaultBranch(branchName string, cwd string) error {
 	gitArgs := []string{"config", "--global", "init.defaultBranch", branchName}
 
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	_ = cmdExecutor.Run()
+	if output, err := cmdExecutor.CombinedOutput(); err != nil {
+		return fmt.Errorf("git %s: %w\n%s", strings.Join(gitArgs, " "), err, output)
+	}
+	return nil
 }
 
 // ------------------------------------

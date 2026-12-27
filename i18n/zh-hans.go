@@ -44,6 +44,7 @@ var zH_HANS = LanguageMapping{
 	OtherGitOpsIsRunningWarning:         "Gitti 中有其他 Git 操作正在运行, 请稍后再试",
 	GittiDoesNotSupportBareRepo:         "Gitti 不支持裸仓库\n",
 	LanguageNotSupportedPanic:           "不支持[%s], 请选择 %v 之一",
+	SettingNotSaved:                     "无法保存设置：%w",
 	LanguageSet:                         "语言已设置为 %s",
 	GittiDefaultBranchSet:               "Gitti 默认初始化分支已设置为“%s”",
 	GittiDefaultAndGitDefaultBranchSet:  "Gitti 和 Git 的默认初始化分支已设置为“%s”",

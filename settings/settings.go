@@ -8,10 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strings"
 	"time"
 
-	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/constant"
 )
 
@@ -229,7 +227,7 @@ func writeDefaultConfig(cfgPath string) {
 //	crash while saving never leaves a half-written file.
 //
 // ------------------------------------
-func saveConfig(cfgPath string, cfg GittiConfigSettings) {
+func saveConfig(cfgPath string, cfg GittiConfigSettings) error {
 	// write through a symlink (e.g. into a dotfiles folder) instead of replacing it
 	if target, err := filepath.EvalSymlinks(cfgPath); err == nil {
 		cfgPath = target
@@ -241,176 +239,44 @@ func saveConfig(cfgPath string, cfg GittiConfigSettings) {
 
 	data, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
-		return
+		return err
 	}
 	tempFile, err := os.CreateTemp(filepath.Dir(cfgPath), ".config-*.json")
 	if err != nil {
-		return
+		return err
 	}
 	defer os.Remove(tempFile.Name())
 	_, writeErr := tempFile.Write(append(data, '\n'))
-	closeErr := tempFile.Close()
-	if writeErr != nil || closeErr != nil || os.Chmod(tempFile.Name(), mode) != nil {
-		return
+	if err := errors.Join(writeErr, tempFile.Close(), os.Chmod(tempFile.Name(), mode)); err != nil {
+		return err
 	}
-	_ = os.Rename(tempFile.Name(), cfgPath)
+	return os.Rename(tempFile.Name(), cfgPath)
 }
 
 // ------------------------------------
 //
-//	Update and persist the language code setting
+//	Change a setting now and in the settings file. The file is read again first, so a value that
+//	another gitti saved in the meantime stays.
 //
 // ------------------------------------
-func UpdateLanguageCode(languageCode string) {
-	GITTICONFIGSETTINGS.LanguageCode = strings.ToUpper(languageCode)
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
+func Update(change func(settings *GittiConfigSettings)) error {
+	change(GITTICONFIGSETTINGS)
 
-// ------------------------------------
-//
-//	Update and persist the default branch name, optionally applying it to git global config
-//
-// ------------------------------------
-func UpdateDefaultBranch(branchName string, applyToGit bool, cwd string) {
-	GITTICONFIGSETTINGS.GitInitDefaultBranch = branchName
 	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-		if applyToGit {
-			git.SetGitInitDefaultBranch(branchName, cwd)
+	if err != nil {
+		return err
+	}
+	saved := *GITTICONFIGSETTINGS
+	data, err := os.ReadFile(cfgPath)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if len(bytes.TrimSpace(data)) > 0 {
+		saved = GittiDefaultConfigSettings
+		if err := json.Unmarshal(data, &saved); err != nil {
+			return fmt.Errorf("%s (line %d): %w", cfgPath, jsonErrorLine(data, err), err)
 		}
 	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the last update check time to current UTC time
-//
-// ------------------------------------
-func UpdateLastFetchTime() {
-	GITTICONFIGSETTINGS.LastUpdateCheckTime = time.Now().UTC()
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the auto update setting
-//
-// ------------------------------------
-func UpdateAutoUpdate(autoUpdate bool) {
-	GITTICONFIGSETTINGS.AutoUpdate = autoUpdate
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the editor preference
-//
-// ------------------------------------
-func UpdateEditor(editor string) {
-	GITTICONFIGSETTINGS.Editor = editor
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the maximum commit log count
-//
-// ------------------------------------
-func UpdateMaxCommitLogCount(maxCount int) {
-	GITTICONFIGSETTINGS.MaxCommitLogCount = maxCount
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the maximum reflog count
-//
-// ------------------------------------
-func UpdateMaxRefLogCount(maxCount int) {
-	GITTICONFIGSETTINGS.MaxRefLogCount = maxCount
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the commit graph write permission setting
-//
-// ------------------------------------
-func UpdateAllowCommitGraphWrite(allow bool) {
-	GITTICONFIGSETTINGS.AllowCommitGraphWrite = allow
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the maximum log count
-//
-// ------------------------------------
-func UpdateMaxLogCount(maxLog int) {
-	GITTICONFIGSETTINGS.MaxLogCount = maxLog
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the number of latest logs to display
-//
-// ------------------------------------
-func UpdateShowXLog(x int) {
-	GITTICONFIGSETTINGS.ShowXLog = x
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the signing UI suspend override setting
-//
-// ------------------------------------
-func UpdateOverrideSigningUISuspend(override bool) {
-	GITTICONFIGSETTINGS.OverrideSigningUISuspend = override
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the merge setting (fast forward or non fast forward)
-//
-// ------------------------------------
-func UpdateFfMerge(ffMerge bool) {
-	GITTICONFIGSETTINGS.FfMerge = ffMerge
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
+	change(&saved)
+	return saveConfig(cfgPath, saved)
 }

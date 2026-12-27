@@ -8,6 +8,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/api"
+	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/logging"
@@ -23,8 +24,8 @@ func SetLanguage(langCode string) (string, error) {
 	if !i18n.IsLanguageCodeSupported(langCode) {
 		return "", fmt.Errorf(i18n.LANGUAGEMAPPING.LanguageNotSupportedPanic, langCode, i18n.SUPPORTED_LANGUAGE_CODE)
 	}
-	settings.UpdateLanguageCode(langCode)
-	return fmt.Sprintf(i18n.LANGUAGEMAPPING.LanguageSet, langCode), nil
+	return save(func(s *settings.GittiConfigSettings) { s.LanguageCode = strings.ToUpper(langCode) },
+		fmt.Sprintf(i18n.LANGUAGEMAPPING.LanguageSet, langCode))
 }
 
 // ------------------------------------
@@ -33,8 +34,8 @@ func SetLanguage(langCode string) (string, error) {
 //
 // ------------------------------------
 func SetInitBranch(branchName string) (string, error) {
-	settings.UpdateDefaultBranch(branchName, false, "")
-	return fmt.Sprintf(i18n.LANGUAGEMAPPING.GittiDefaultBranchSet, branchName), nil
+	return save(func(s *settings.GittiConfigSettings) { s.GitInitDefaultBranch = branchName },
+		fmt.Sprintf(i18n.LANGUAGEMAPPING.GittiDefaultBranchSet, branchName))
 }
 
 // ------------------------------------
@@ -43,7 +44,7 @@ func SetInitBranch(branchName string) (string, error) {
 //
 // ------------------------------------
 func SetAutoUpdate(autoUpdate string) (string, error) {
-	return setSwitch(autoUpdate, settings.UpdateAutoUpdate, i18n.LANGUAGEMAPPING.UpdaterAutoUpdaterEnable,
+	return setSwitch(autoUpdate, func(s *settings.GittiConfigSettings, isOn bool) { s.AutoUpdate = isOn }, i18n.LANGUAGEMAPPING.UpdaterAutoUpdaterEnable,
 		i18n.LANGUAGEMAPPING.UpdaterAutoUpdaterDisable, i18n.LANGUAGEMAPPING.UpdaterAutoUpdaterSetError)
 }
 
@@ -53,8 +54,11 @@ func SetAutoUpdate(autoUpdate string) (string, error) {
 //
 // ------------------------------------
 func SetGlobalInitBranch(branchName string, cwd string) (string, error) {
-	settings.UpdateDefaultBranch(branchName, true, cwd)
-	return fmt.Sprintf(i18n.LANGUAGEMAPPING.GittiDefaultAndGitDefaultBranchSet, branchName), nil
+	if err := git.SetGitInitDefaultBranch(branchName, cwd); err != nil {
+		return "", err
+	}
+	return save(func(s *settings.GittiConfigSettings) { s.GitInitDefaultBranch = branchName },
+		fmt.Sprintf(i18n.LANGUAGEMAPPING.GittiDefaultAndGitDefaultBranchSet, branchName))
 }
 
 // ------------------------------------
@@ -66,8 +70,8 @@ func SetMaxCommitLogCount(maxCommitLogCount int) (string, error) {
 	if maxCommitLogCount < 10 {
 		return "", errors.New(i18n.LANGUAGEMAPPING.MaxCommitLogCountSetError)
 	}
-	settings.UpdateMaxCommitLogCount(maxCommitLogCount)
-	return fmt.Sprintf(i18n.LANGUAGEMAPPING.MaxCommitLogCountSet, maxCommitLogCount), nil
+	return save(func(s *settings.GittiConfigSettings) { s.MaxCommitLogCount = maxCommitLogCount },
+		fmt.Sprintf(i18n.LANGUAGEMAPPING.MaxCommitLogCountSet, maxCommitLogCount))
 }
 
 // ------------------------------------
@@ -79,8 +83,8 @@ func SetMaxRefLogCount(maxRefLogCount int) (string, error) {
 	if maxRefLogCount < 10 {
 		return "", errors.New(i18n.LANGUAGEMAPPING.MaxRefLogCountSetError)
 	}
-	settings.UpdateMaxRefLogCount(maxRefLogCount)
-	return fmt.Sprintf(i18n.LANGUAGEMAPPING.MaxRefLogCountSet, maxRefLogCount), nil
+	return save(func(s *settings.GittiConfigSettings) { s.MaxRefLogCount = maxRefLogCount },
+		fmt.Sprintf(i18n.LANGUAGEMAPPING.MaxRefLogCountSet, maxRefLogCount))
 }
 
 // ------------------------------------
@@ -89,7 +93,7 @@ func SetMaxRefLogCount(maxRefLogCount int) (string, error) {
 //
 // ------------------------------------
 func SetOverrideSigningUISuspend(override string) (string, error) {
-	return setSwitch(override, settings.UpdateOverrideSigningUISuspend, i18n.LANGUAGEMAPPING.OverrideSigningUISuspendEnabled,
+	return setSwitch(override, func(s *settings.GittiConfigSettings, isOn bool) { s.OverrideSigningUISuspend = isOn }, i18n.LANGUAGEMAPPING.OverrideSigningUISuspendEnabled,
 		i18n.LANGUAGEMAPPING.OverrideSigningUISuspendDisabled, i18n.LANGUAGEMAPPING.OverrideSigningUISuspendSetError)
 }
 
@@ -99,7 +103,7 @@ func SetOverrideSigningUISuspend(override string) (string, error) {
 //
 // ------------------------------------
 func SetFfMerge(ffMerge string) (string, error) {
-	return setSwitch(ffMerge, settings.UpdateFfMerge, i18n.LANGUAGEMAPPING.FfMergeEnabled,
+	return setSwitch(ffMerge, func(s *settings.GittiConfigSettings, isOn bool) { s.FfMerge = isOn }, i18n.LANGUAGEMAPPING.FfMergeEnabled,
 		i18n.LANGUAGEMAPPING.FfMergeDisabled, i18n.LANGUAGEMAPPING.FfMergeSetError)
 }
 
@@ -109,7 +113,7 @@ func SetFfMerge(ffMerge string) (string, error) {
 //
 // ------------------------------------
 func SetAllowCommitGraphWrite(allow string) (string, error) {
-	return setSwitch(allow, settings.UpdateAllowCommitGraphWrite, i18n.LANGUAGEMAPPING.AllowCommitGraphWriteEnabled,
+	return setSwitch(allow, func(s *settings.GittiConfigSettings, isOn bool) { s.AllowCommitGraphWrite = isOn }, i18n.LANGUAGEMAPPING.AllowCommitGraphWriteEnabled,
 		i18n.LANGUAGEMAPPING.AllowCommitGraphWriteDisabled, i18n.LANGUAGEMAPPING.AllowCommitGraphWriteSetError)
 }
 
@@ -118,16 +122,26 @@ func SetAllowCommitGraphWrite(allow string) (string, error) {
 //	Save an on/off setting given as "true" or "false" in any letter case
 //
 // ------------------------------------
-func setSwitch(value string, save func(bool), enabled string, disabled string, invalid string) (string, error) {
+func setSwitch(value string, change func(s *settings.GittiConfigSettings, isOn bool), enabled string, disabled string, invalid string) (string, error) {
 	switch strings.ToLower(value) {
 	case "true":
-		save(true)
-		return enabled, nil
+		return save(func(s *settings.GittiConfigSettings) { change(s, true) }, enabled)
 	case "false":
-		save(false)
-		return disabled, nil
+		return save(func(s *settings.GittiConfigSettings) { change(s, false) }, disabled)
 	}
 	return "", errors.New(invalid)
+}
+
+// ------------------------------------
+//
+//	Save a changed setting and return the text for success, or why it could not be saved
+//
+// ------------------------------------
+func save(change func(*settings.GittiConfigSettings), success string) (string, error) {
+	if err := settings.Update(change); err != nil {
+		return "", fmt.Errorf(i18n.LANGUAGEMAPPING.SettingNotSaved, err)
+	}
+	return success, nil
 }
 
 // ------------------------------------
@@ -139,8 +153,8 @@ func SetMaxLogCount(maxLog int) (string, error) {
 	if shown := settings.GITTICONFIGSETTINGS.ShowXLog; maxLog < shown {
 		return "", fmt.Errorf(i18n.LANGUAGEMAPPING.MaxLogCountSetError, shown, shown)
 	}
-	settings.UpdateMaxLogCount(maxLog)
-	return fmt.Sprintf(i18n.LANGUAGEMAPPING.MaxLogCountSet, maxLog), nil
+	return save(func(s *settings.GittiConfigSettings) { s.MaxLogCount = maxLog },
+		fmt.Sprintf(i18n.LANGUAGEMAPPING.MaxLogCountSet, maxLog))
 }
 
 // ------------------------------------
@@ -155,8 +169,8 @@ func SetShowXLog(x int) (string, error) {
 	if kept := settings.GITTICONFIGSETTINGS.MaxLogCount; x > kept {
 		return "", fmt.Errorf(i18n.LANGUAGEMAPPING.ShowXLogSetError, kept, kept)
 	}
-	settings.UpdateShowXLog(x)
-	return fmt.Sprintf(i18n.LANGUAGEMAPPING.ShowXLogSet, x), nil
+	return save(func(s *settings.GittiConfigSettings) { s.ShowXLog = x },
+		fmt.Sprintf(i18n.LANGUAGEMAPPING.ShowXLogSet, x))
 }
 
 // ------------------------------------
@@ -231,6 +245,6 @@ func ChooseAndSetEditor() (string, error) {
 	fmt.Printf("Selected: %s\n", choice)
 
 	// Save the result to your config
-	settings.UpdateEditor(strings.ToLower(choice))
-	return strings.TrimSuffix(fmt.Sprintf(i18n.LANGUAGEMAPPING.EditorSetSuccess, choice), "\n"), nil
+	return save(func(s *settings.GittiConfigSettings) { s.Editor = strings.ToLower(choice) },
+		strings.TrimSuffix(fmt.Sprintf(i18n.LANGUAGEMAPPING.EditorSetSuccess, choice), "\n"))
 }

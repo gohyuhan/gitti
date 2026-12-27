@@ -67,6 +67,7 @@ type LanguageMapping struct {
 	GittiDoesNotSupportBareRepo string
 	// i18n
 	LanguageNotSupportedPanic string
+	SettingNotSaved           string
 	LanguageSet               string
 	// init default branch
 	GittiDefaultBranchSet              string

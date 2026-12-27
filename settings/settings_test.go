@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -43,11 +44,52 @@ func readConfig(t *testing.T) {
 	}
 }
 
+func update(t *testing.T, change func(*GittiConfigSettings)) {
+	t.Helper()
+	if err := Update(change); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestASettingKeepsWhatAnotherGittiSaved(t *testing.T) {
+	path := useTempConfig(t, "{}")
+	readConfig(t)
+	if err := os.WriteFile(path, []byte(`{"editor": "zed", "ff_merge": true}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	update(t, func(s *GittiConfigSettings) { s.LanguageCode = "JA" })
+	readConfig(t)
+	if got := GITTICONFIGSETTINGS; got.Editor != "zed" || !got.FfMerge || got.LanguageCode != "JA" {
+		t.Errorf("the settings are %+v", *got)
+	}
+}
+
+func TestASettingThatCannotBeSavedIsReported(t *testing.T) {
+	path := useTempConfig(t, "{}")
+	readConfig(t)
+	if err := os.WriteFile(path, []byte("{ broken"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Update(func(s *GittiConfigSettings) { s.LanguageCode = "JA" }); err == nil {
+		t.Error("a broken file is not reported")
+	}
+	if after, _ := os.ReadFile(path); string(after) != "{ broken" {
+		t.Errorf("the broken file was replaced by %s", after)
+	}
+
+	// a folder in place of the file cannot be replaced
+	if err := errors.Join(os.Remove(path), os.MkdirAll(filepath.Join(path, "folder"), 0o755)); err != nil {
+		t.Fatal(err)
+	}
+	if err := Update(func(s *GittiConfigSettings) { s.LanguageCode = "JA" }); err == nil {
+		t.Error("a failed save is not reported")
+	}
+}
+
 func TestDisabledOptionsStayDisabledAfterRestart(t *testing.T) {
 	useTempConfig(t, "")
 	readConfig(t)
-	UpdateAutoUpdate(false)
-	UpdateAllowCommitGraphWrite(false)
+	update(t, func(s *GittiConfigSettings) { s.AutoUpdate, s.AllowCommitGraphWrite = false, false })
 
 	for restart := 0; restart < 2; restart++ {
 		readConfig(t)
@@ -134,7 +176,7 @@ func TestSavingKeepsSymlinkAndFileMode(t *testing.T) {
 		t.Fatal(err)
 	}
 	readConfig(t)
-	UpdateEditor("nano")
+	update(t, func(s *GittiConfigSettings) { s.Editor = "nano" })
 
 	if info, err := os.Lstat(path); err != nil || info.Mode()&os.ModeSymlink == 0 {
 		t.Fatalf("the symlink was replaced: %v %v", info, err)
