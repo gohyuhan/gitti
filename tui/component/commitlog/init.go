@@ -1,8 +1,11 @@
 package commitlog
 
 import (
+	"slices"
+
 	"charm.land/bubbles/v2/list"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -30,17 +33,23 @@ func InitGitCommitLogList(m *types.GittiModel) bool {
 
 	titleWidthLimit := m.WindowLeftPanelWidth - constant.ListItemOrTitleWidthPad - 2
 
+	// the lines of the graph would join commits that are not in a filtered list
+	isFiltered := m.PanelFilterQuery[constant.SHOW_COMMITLOG] != ""
 	for index, commitLog := range latestGitCommitLog {
 		//  we use hash here to determine if it was the same commit log as the hash is unique
 		if previousSelectedCommitLog != nil && commitLog.Hash == prevHash {
 			selectedCommitLogPosition = index
+		}
+		graph := commitLog.LaneCharInfo
+		if commit := slices.IndexFunc(graph, git.Cell.IsCommit); isFiltered && commit >= 0 {
+			graph = graph[commit : commit+1]
 		}
 		latestGitCommitLogItemArray = append(latestGitCommitLogItemArray, GitCommitLogItem{
 			Hash:    commitLog.Hash,
 			Parents: commitLog.Parents,
 			Message: commitLog.Message,
 			Author:  commitLog.Author,
-			Graph:   commitLog.LaneCharInfo,
+			Graph:   graph,
 			ColorID: commitLog.ColorID,
 		})
 	}
