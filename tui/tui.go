@@ -54,11 +54,12 @@ func NewGittiAppModel(tuiUpdateChannel chan interface{}, repoPath string, repoNa
 
 // ------------------------------------
 //
-//	Bubble tea Init function, called once when the program starts
+//	Bubble tea Init function, called once when the program starts. The size is asked for again, because
+//	Bubble Tea misses a resize between its first look at the size and the start of its signal handler.
 //
 // ------------------------------------
 func (gAM *GittiAppModel) Init() tea.Cmd {
-	return tea.Batch(tea.RequestBackgroundColor, tea.RequestForegroundColor)
+	return tea.Batch(tea.RequestWindowSize, tea.RequestBackgroundColor, tea.RequestForegroundColor)
 }
 
 // ------------------------------------
