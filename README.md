@@ -260,6 +260,18 @@ Only turn on `--override-signing-ui-suspend` if signing needs no passphrase or a
 
 Each flag above runs, then exits without opening the TUI. Pass one flag per command. The only pair is `--init-dbranch` with `--global`.
 
+List every flag:
+
+```bash
+gitti --help
+```
+
+Complete flags with the tab key (`gitti completion --help` shows how to set it up for bash, zsh, fish and PowerShell):
+
+```bash
+gitti completion zsh
+```
+
 ## Changelog
 
 ### [v0.10.0]

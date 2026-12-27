@@ -42,6 +42,10 @@ type LanguageMapping struct {
 	UpdaterAutoUpdaterDisable           string
 	UpdaterAutoUpdaterSetError          string
 	// flag expalnation
+	CommandDescription           string
+	FlagsOneAtATime              string
+	FlagGlobalAlone              string
+	FlagNeedsValue               string
 	FlagVersion                  string
 	FlagLangCode                 string
 	FlagInitDefaultBranch        string
@@ -89,6 +93,7 @@ type LanguageMapping struct {
 	MaxLogCountSet                   string
 	MaxLogCountSetError              string
 	ShowXLogSet                      string
+	ShowXLogTooSmall                 string
 	ShowXLogSetError                 string
 	OverrideSigningUISuspendEnabled  string
 	OverrideSigningUISuspendDisabled string

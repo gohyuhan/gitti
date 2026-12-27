@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -18,15 +19,12 @@ import (
 //	Set the application language code for i18n and persist to config
 //
 // ------------------------------------
-func SetLanguage(langCode string) {
-	if i18n.IsLanguageCodeSupported(langCode) {
-		settings.UpdateLanguageCode(langCode)
-		fmt.Printf(i18n.LANGUAGEMAPPING.LanguageSet+"\n", langCode)
-		os.Exit(0)
-	} else {
-		fmt.Printf(i18n.LANGUAGEMAPPING.LanguageNotSupportedPanic+"\n", langCode, i18n.SUPPORTED_LANGUAGE_CODE)
-		os.Exit(1)
+func SetLanguage(langCode string) (string, error) {
+	if !i18n.IsLanguageCodeSupported(langCode) {
+		return "", fmt.Errorf(i18n.LANGUAGEMAPPING.LanguageNotSupportedPanic, langCode, i18n.SUPPORTED_LANGUAGE_CODE)
 	}
+	settings.UpdateLanguageCode(langCode)
+	return fmt.Sprintf(i18n.LANGUAGEMAPPING.LanguageSet, langCode), nil
 }
 
 // ------------------------------------
@@ -34,10 +32,9 @@ func SetLanguage(langCode string) {
 //	Set the default git init branch name only for gitti
 //
 // ------------------------------------
-func SetInitBranch(branchName string) {
+func SetInitBranch(branchName string) (string, error) {
 	settings.UpdateDefaultBranch(branchName, false, "")
-	fmt.Printf(i18n.LANGUAGEMAPPING.GittiDefaultBranchSet+"\n", branchName)
-	os.Exit(0)
+	return fmt.Sprintf(i18n.LANGUAGEMAPPING.GittiDefaultBranchSet, branchName), nil
 }
 
 // ------------------------------------
@@ -45,19 +42,9 @@ func SetInitBranch(branchName string) {
 //	Set the auto-update configuration and persist to config
 //
 // ------------------------------------
-func SetAutoUpdate(autoUpdateString string) {
-	if strings.ToLower(autoUpdateString) == "true" {
-		settings.UpdateAutoUpdate(true)
-		lipgloss.Println(i18n.LANGUAGEMAPPING.UpdaterAutoUpdaterEnable)
-		os.Exit(0)
-	} else if strings.ToLower(autoUpdateString) == "false" {
-		settings.UpdateAutoUpdate(false)
-		lipgloss.Println(i18n.LANGUAGEMAPPING.UpdaterAutoUpdaterDisable)
-		os.Exit(0)
-	} else {
-		lipgloss.Println(i18n.LANGUAGEMAPPING.UpdaterAutoUpdaterSetError)
-		os.Exit(1)
-	}
+func SetAutoUpdate(autoUpdate string) (string, error) {
+	return setSwitch(autoUpdate, settings.UpdateAutoUpdate, i18n.LANGUAGEMAPPING.UpdaterAutoUpdaterEnable,
+		i18n.LANGUAGEMAPPING.UpdaterAutoUpdaterDisable, i18n.LANGUAGEMAPPING.UpdaterAutoUpdaterSetError)
 }
 
 // ------------------------------------
@@ -65,10 +52,9 @@ func SetAutoUpdate(autoUpdateString string) {
 //	Set the default git init branch name for both gitti and git
 //
 // ------------------------------------
-func SetGlobalInitBranch(branchName string, cwd string) {
+func SetGlobalInitBranch(branchName string, cwd string) (string, error) {
 	settings.UpdateDefaultBranch(branchName, true, cwd)
-	fmt.Printf(i18n.LANGUAGEMAPPING.GittiDefaultAndGitDefaultBranchSet+"\n", branchName)
-	os.Exit(0)
+	return fmt.Sprintf(i18n.LANGUAGEMAPPING.GittiDefaultAndGitDefaultBranchSet, branchName), nil
 }
 
 // ------------------------------------
@@ -76,14 +62,12 @@ func SetGlobalInitBranch(branchName string, cwd string) {
 //	Set the max commit log count to be retrieved and displayed
 //
 // ------------------------------------
-func SetMaxCommitLogCount(maxCommitLogCount int) {
+func SetMaxCommitLogCount(maxCommitLogCount int) (string, error) {
 	if maxCommitLogCount < 10 {
-		lipgloss.Println(i18n.LANGUAGEMAPPING.MaxCommitLogCountSetError)
-		os.Exit(1)
+		return "", errors.New(i18n.LANGUAGEMAPPING.MaxCommitLogCountSetError)
 	}
 	settings.UpdateMaxCommitLogCount(maxCommitLogCount)
-	fmt.Printf(i18n.LANGUAGEMAPPING.MaxCommitLogCountSet+"\n", maxCommitLogCount)
-	os.Exit(0)
+	return fmt.Sprintf(i18n.LANGUAGEMAPPING.MaxCommitLogCountSet, maxCommitLogCount), nil
 }
 
 // ------------------------------------
@@ -91,14 +75,12 @@ func SetMaxCommitLogCount(maxCommitLogCount int) {
 //	Set the max reflog count to be retrieved and displayed
 //
 // ------------------------------------
-func SetMaxRefLogCount(maxRefLogCount int) {
+func SetMaxRefLogCount(maxRefLogCount int) (string, error) {
 	if maxRefLogCount < 10 {
-		lipgloss.Println(i18n.LANGUAGEMAPPING.MaxRefLogCountSetError)
-		os.Exit(1)
+		return "", errors.New(i18n.LANGUAGEMAPPING.MaxRefLogCountSetError)
 	}
 	settings.UpdateMaxRefLogCount(maxRefLogCount)
-	fmt.Printf(i18n.LANGUAGEMAPPING.MaxRefLogCountSet+"\n", maxRefLogCount)
-	os.Exit(0)
+	return fmt.Sprintf(i18n.LANGUAGEMAPPING.MaxRefLogCountSet, maxRefLogCount), nil
 }
 
 // ------------------------------------
@@ -106,19 +88,9 @@ func SetMaxRefLogCount(maxRefLogCount int) {
 //	Set the override for signing UI suspend behavior and persist to config
 //
 // ------------------------------------
-func SetOverrideSigningUISuspend(override string) {
-	if strings.ToLower(override) == "true" {
-		settings.UpdateOverrideSigningUISuspend(true)
-		lipgloss.Println(i18n.LANGUAGEMAPPING.OverrideSigningUISuspendEnabled)
-		os.Exit(0)
-	} else if strings.ToLower(override) == "false" {
-		settings.UpdateOverrideSigningUISuspend(false)
-		lipgloss.Println(i18n.LANGUAGEMAPPING.OverrideSigningUISuspendDisabled)
-		os.Exit(0)
-	} else {
-		lipgloss.Println(i18n.LANGUAGEMAPPING.OverrideSigningUISuspendSetError)
-		os.Exit(1)
-	}
+func SetOverrideSigningUISuspend(override string) (string, error) {
+	return setSwitch(override, settings.UpdateOverrideSigningUISuspend, i18n.LANGUAGEMAPPING.OverrideSigningUISuspendEnabled,
+		i18n.LANGUAGEMAPPING.OverrideSigningUISuspendDisabled, i18n.LANGUAGEMAPPING.OverrideSigningUISuspendSetError)
 }
 
 // ------------------------------------
@@ -126,19 +98,9 @@ func SetOverrideSigningUISuspend(override string) {
 //	Set the ffMerge behaviour (ff or non ff for merge ops) and persist to config
 //
 // ------------------------------------
-func SetFfMerge(ffMerge string) {
-	if strings.ToLower(ffMerge) == "true" {
-		settings.UpdateFfMerge(true)
-		lipgloss.Println(i18n.LANGUAGEMAPPING.FfMergeEnabled)
-		os.Exit(0)
-	} else if strings.ToLower(ffMerge) == "false" {
-		settings.UpdateFfMerge(false)
-		lipgloss.Println(i18n.LANGUAGEMAPPING.FfMergeDisabled)
-		os.Exit(0)
-	} else {
-		lipgloss.Println(i18n.LANGUAGEMAPPING.FfMergeSetError)
-		os.Exit(1)
-	}
+func SetFfMerge(ffMerge string) (string, error) {
+	return setSwitch(ffMerge, settings.UpdateFfMerge, i18n.LANGUAGEMAPPING.FfMergeEnabled,
+		i18n.LANGUAGEMAPPING.FfMergeDisabled, i18n.LANGUAGEMAPPING.FfMergeSetError)
 }
 
 // ------------------------------------
@@ -146,19 +108,26 @@ func SetFfMerge(ffMerge string) {
 //	Enable or disable commit graph write and persist to config
 //
 // ------------------------------------
-func SetAllowCommitGraphWrite(allow string) {
-	if strings.ToLower(allow) == "true" {
-		settings.UpdateAllowCommitGraphWrite(true)
-		lipgloss.Println(i18n.LANGUAGEMAPPING.AllowCommitGraphWriteEnabled)
-		os.Exit(0)
-	} else if strings.ToLower(allow) == "false" {
-		settings.UpdateAllowCommitGraphWrite(false)
-		lipgloss.Println(i18n.LANGUAGEMAPPING.AllowCommitGraphWriteDisabled)
-		os.Exit(0)
-	} else {
-		lipgloss.Println(i18n.LANGUAGEMAPPING.AllowCommitGraphWriteSetError)
-		os.Exit(1)
+func SetAllowCommitGraphWrite(allow string) (string, error) {
+	return setSwitch(allow, settings.UpdateAllowCommitGraphWrite, i18n.LANGUAGEMAPPING.AllowCommitGraphWriteEnabled,
+		i18n.LANGUAGEMAPPING.AllowCommitGraphWriteDisabled, i18n.LANGUAGEMAPPING.AllowCommitGraphWriteSetError)
+}
+
+// ------------------------------------
+//
+//	Save an on/off setting given as "true" or "false" in any letter case
+//
+// ------------------------------------
+func setSwitch(value string, save func(bool), enabled string, disabled string, invalid string) (string, error) {
+	switch strings.ToLower(value) {
+	case "true":
+		save(true)
+		return enabled, nil
+	case "false":
+		save(false)
+		return disabled, nil
 	}
+	return "", errors.New(invalid)
 }
 
 // ------------------------------------
@@ -166,15 +135,12 @@ func SetAllowCommitGraphWrite(allow string) {
 //	Set the maximum number of log entries to retain and persist to config
 //
 // ------------------------------------
-func SetMaxLogCount(maxLog int) {
-	if maxLog < settings.GITTICONFIGSETTINGS.ShowXLog {
-		fmt.Printf(i18n.LANGUAGEMAPPING.MaxLogCountSetError+"\n", maxLog, settings.GITTICONFIGSETTINGS.ShowXLog)
-		os.Exit(1)
-	} else {
-		settings.UpdateMaxLogCount(maxLog)
-		fmt.Printf(i18n.LANGUAGEMAPPING.MaxLogCountSet+"\n", maxLog)
-		os.Exit(0)
+func SetMaxLogCount(maxLog int) (string, error) {
+	if shown := settings.GITTICONFIGSETTINGS.ShowXLog; maxLog < shown {
+		return "", fmt.Errorf(i18n.LANGUAGEMAPPING.MaxLogCountSetError, shown, shown)
 	}
+	settings.UpdateMaxLogCount(maxLog)
+	return fmt.Sprintf(i18n.LANGUAGEMAPPING.MaxLogCountSet, maxLog), nil
 }
 
 // ------------------------------------
@@ -182,15 +148,15 @@ func SetMaxLogCount(maxLog int) {
 //	Set the number of latest log entries to display in the log component and persist to config
 //
 // ------------------------------------
-func SetShowXLog(x int) {
-	if x > settings.GITTICONFIGSETTINGS.MaxLogCount {
-		fmt.Printf(i18n.LANGUAGEMAPPING.ShowXLogSetError+"\n", x, settings.GITTICONFIGSETTINGS.MaxLogCount)
-		os.Exit(1)
-	} else {
-		settings.UpdateShowXLog(x)
-		fmt.Printf(i18n.LANGUAGEMAPPING.ShowXLogSet+"\n", x)
-		os.Exit(0)
+func SetShowXLog(x int) (string, error) {
+	if x < 1 {
+		return "", errors.New(i18n.LANGUAGEMAPPING.ShowXLogTooSmall)
 	}
+	if kept := settings.GITTICONFIGSETTINGS.MaxLogCount; x > kept {
+		return "", fmt.Errorf(i18n.LANGUAGEMAPPING.ShowXLogSetError, kept, kept)
+	}
+	settings.UpdateShowXLog(x)
+	return fmt.Sprintf(i18n.LANGUAGEMAPPING.ShowXLogSet, x), nil
 }
 
 // ------------------------------------
@@ -231,7 +197,7 @@ func InitGlobalSettingAndLanguage() {
 //	Interactive CLI menu to select and persist the default editor
 //
 // ------------------------------------
-func ChooseAndSetEditor() {
+func ChooseAndSetEditor() (string, error) {
 	editors := []string{
 		"Vim",
 		"Neovim",
@@ -257,9 +223,7 @@ func ChooseAndSetEditor() {
 
 	// 3. Validate input
 	if err != nil || selection < 1 || selection > len(editors) {
-		// clear the invalid input from buffer if needed, or just loop
-		lipgloss.Println(i18n.LANGUAGEMAPPING.EditorSetError)
-		os.Exit(1)
+		return "", errors.New(i18n.LANGUAGEMAPPING.EditorSetError)
 	}
 
 	// 4. Map to internal value
@@ -268,6 +232,5 @@ func ChooseAndSetEditor() {
 
 	// Save the result to your config
 	settings.UpdateEditor(strings.ToLower(choice))
-	fmt.Printf(i18n.LANGUAGEMAPPING.EditorSetSuccess, choice)
-	os.Exit(0)
+	return strings.TrimSuffix(fmt.Sprintf(i18n.LANGUAGEMAPPING.EditorSetSuccess, choice), "\n"), nil
 }
