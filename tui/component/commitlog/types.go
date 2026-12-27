@@ -13,6 +13,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/utils"
 )
 
 const (
@@ -63,7 +64,7 @@ func (d GitCommitLogItemDelegate) Render(w io.Writer, m list.Model, index int, l
 	graphWidth := max((width-shortHashLength-initialsWidth-2)/2, minGraphWidth) &^ 1 // whole columns
 	writeGraph(&row, fitGraph(i.Graph, graphWidth))
 	row.WriteByte(' ')
-	row.WriteString(strings.ReplaceAll(i.Message, "\t", " "))
+	row.WriteString(utils.EscapeControlCharacters(strings.ReplaceAll(i.Message, "\t", " ")))
 
 	content := row.String()
 	if lipgloss.Width(content) > width {
@@ -78,7 +79,7 @@ func (d GitCommitLogItemDelegate) Render(w io.Writer, m list.Model, index int, l
 
 // ------------------------------------
 //
-//	Return the first letters of up to three names, padded or cut to three terminal columns
+//	Return the first visible letters of up to three names, padded or cut to three terminal columns
 //
 // ------------------------------------
 func initialsOf(author string) string {
@@ -86,10 +87,13 @@ func initialsOf(author string) string {
 	count := 0
 	for name := range strings.FieldsSeq(author) {
 		for _, letter := range name {
-			initials.WriteRune(letter)
-			break
+			if ansi.StringWidth(string(letter)) > 0 {
+				initials.WriteRune(letter)
+				count++
+				break
+			}
 		}
-		if count++; count == initialsWidth {
+		if count == initialsWidth {
 			break
 		}
 	}

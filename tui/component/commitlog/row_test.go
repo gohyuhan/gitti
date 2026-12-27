@@ -86,3 +86,16 @@ func TestAWideGraphLeavesRoomForTheMessage(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+// Invisible characters in a name or a message must not move or recolour the rest of the row.
+func TestInvisibleCharactersDoNotReachTheRow(t *testing.T) {
+	for author, want := range map[string]string{"\x1b[31mred x": "[x ", "\u200bzero w": "zw ", "\u202eabc d": "ad ", "\u0301x y": "xy ", "\u200b b": "b  "} {
+		if got := initialsOf(author); got != want {
+			t.Errorf("the initials of %q are %q, want %q", author, got, want)
+		}
+	}
+	item := GitCommitLogItem{Hash: testHash, Author: "Ann Bee", Message: "a\x1b[31m\tred \x07bell", Graph: graphOf("● ")}
+	if got, want := ansi.Strip(drawRow(item, 80)), `  0123456 AB  ●  a\033[31m red \abell`; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
