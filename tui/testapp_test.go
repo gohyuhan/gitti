@@ -109,7 +109,6 @@ func (app *testApp) commit(name string, content string, message string) {
 	app.git("commit", "-q", "-m", message)
 }
 
-// refresh does what the daemon does after a change of the repository.
 // manyCommits adds empty commits named "<branch> 00", "<branch> 01" and so on with a single git call.
 func (app *testApp) manyCommits(branch string, count int) {
 	app.t.Helper()
@@ -129,6 +128,7 @@ func (app *testApp) manyCommits(branch string, count int) {
 	}
 }
 
+// refresh does what the daemon does after a change of the repository.
 func (app *testApp) refresh() {
 	app.t.Helper()
 	app.ops.GitFiles.GetGitFilesStatus()
@@ -209,7 +209,9 @@ func (app *testApp) settle() {
 			msg = GitUpdateMsg(event)
 		case msg = <-app.tuiChan:
 		case <-time.After(quiet):
-			if app.ops.GitProcessLock.IsLocked() || apptest.IsWorkingInBackground() {
+			isWorking := app.ops.GitProcessLock.IsLocked() || apptest.IsWorkingInBackground()
+			// the channels last: work that has just ended can have left a message
+			if isWorking || len(app.gitChan)+len(app.logChan)+len(app.tuiChan) > 0 {
 				continue
 			}
 			return
