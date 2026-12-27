@@ -60,6 +60,7 @@ func (gIR *GitInteractiveRebase) GetCommitInfos() []CommitInfo {
 	// 1. Prepare git command
 	gitArgs := []string{
 		"log",
+		"--no-show-signature",
 		"--topo-order",
 		"--no-decorate",
 		"--no-notes",

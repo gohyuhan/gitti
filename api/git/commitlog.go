@@ -95,6 +95,7 @@ func (gCL *GitCommitLog) GetCommitLogs() {
 	// 1. Prepare git command
 	gitArgs := []string{
 		"log",
+		"--no-show-signature",
 		"--topo-order",
 		"--no-decorate",
 		"--no-notes",
@@ -658,7 +659,7 @@ func (gCL *GitCommitLog) GitRevertCommit(commitHash string, parentOrder int) {
 func (gCL *GitCommitLog) GetCommitHashParentInfo(commitHash string) []CommitHashParentInfo {
 	parentTarget := commitHash + "^@"
 
-	gitArgs := []string{"show", "-s", "--format=%H%x00%s", parentTarget}
+	gitArgs := []string{"show", "-s", "--no-show-signature", "--format=%H%x00%s", parentTarget}
 	commitHashParentInfoCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	output, err := commitHashParentInfoCmdExecutor.Output()
 	if err != nil {
@@ -712,7 +713,7 @@ func (gCL *GitCommitLog) GetCommitTouchedFiles(ctx context.Context, commitHash s
 	// a root commit lists all its files
 	// --root: list a root commit's files even with log.showRoot=false;
 	// log.diffMerges=first-parent keeps -m on the first parent when the user configured another mode
-	gitArgs := []string{"-c", "log.diffMerges=first-parent", "show", "--no-color", "--format=", "--name-status", "-M", "-m", "--first-parent", "--root", "-z", commitHash}
+	gitArgs := []string{"-c", "log.diffMerges=first-parent", "show", "--no-show-signature", "--no-color", "--format=", "--name-status", "-M", "-m", "--first-parent", "--root", "-z", commitHash}
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
 	output, err := cmdExecutor.Output()
 	if err != nil {

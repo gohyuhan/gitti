@@ -326,7 +326,7 @@ func (gb *GitBranch) restoreSwitchStash() []string {
 //
 // ------------------------------------
 func newestStashMessage() string {
-	output, err := executor.GittiCmdExecutor.RunGitCmd([]string{"log", "-g", "-1", "--format=%gs", "refs/stash", "--"}, false).Output()
+	output, err := executor.GittiCmdExecutor.RunGitCmd([]string{"log", "-g", "-1", "--no-show-signature", "--format=%gs", "refs/stash", "--"}, false).Output()
 	if err != nil {
 		return ""
 	}

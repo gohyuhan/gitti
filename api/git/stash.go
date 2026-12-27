@@ -58,7 +58,7 @@ func (gs *GitStash) AllStash() []StashInfo {
 //
 // ------------------------------------
 func (gs *GitStash) GetLatestStashInfo() {
-	gitArgs := []string{"stash", "list", "--format=%gd %s"}
+	gitArgs := []string{"stash", "list", "--no-show-signature", "--format=%gd %s"}
 	stashInfoCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	stashInfoOutput, stashInfoErr := stashInfoCmdExecutor.Output()
 	if stashInfoErr != nil {

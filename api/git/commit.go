@@ -219,7 +219,7 @@ func (gc *GitCommit) GitCommitWithSigning(message, description string, isAmendCo
 // ------------------------------------
 func (gc *GitCommit) GetLatestCommitMsgAndDesc() LatestCommitMsgAndDesc {
 	// %B is the raw message; %s would fold a multi-line first paragraph into one line
-	gitArgs := []string{"log", "-1", "--pretty=format:%B", "HEAD"}
+	gitArgs := []string{"log", "-1", "--no-show-signature", "--pretty=format:%B", "HEAD"}
 	latestCommitCmd := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	commitMsgAndDesc, cmdErr := latestCommitCmd.Output()
 	gc.logging.RegisterNewLog(logging.GET_LATEST_COMMIT_MSG_AND_DESC_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
