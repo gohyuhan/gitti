@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"slices"
 	"testing"
@@ -85,7 +86,7 @@ func (r *daemonRepo) quiet() []string {
 		select {
 		case update := <-r.updates:
 			updates = append(updates, update)
-		case <-time.After(2 * time.Second):
+		case <-time.After(time.Second):
 			return updates
 		}
 	}
@@ -109,33 +110,110 @@ func TestTheDaemonRefreshesOnlyTheFilesAfterStaging(t *testing.T) {
 
 	r.git("commit", "-qm", "second")
 	updates = r.quiet()
-	for _, want := range []string{git.GIT_FILES_STATUS_UPDATE, git.GIT_BRANCH_UPDATE, git.GIT_COMMITLOG_UPDATE, git.GIT_REFLOG_UPDATE, git.GIT_STASH_UPDATE, git.GIT_TAG_UPDATE} {
+	for _, want := range []string{git.GIT_FILES_STATUS_UPDATE, git.GIT_BRANCH_UPDATE, git.GIT_COMMITLOG_UPDATE, git.GIT_REFLOG_UPDATE, git.GIT_WORKTREE_UPDATE} {
 		if !slices.Contains(updates, want) {
 			t.Errorf("a commit does not send %s", want)
 		}
 	}
 
+	if runtime.GOOS == "linux" && (slices.Contains(updates, git.GIT_TAG_UPDATE) || slices.Contains(updates, git.GIT_STASH_UPDATE)) {
+		t.Errorf("a commit reads the tags or the stashes: %v", updates)
+	}
+
 	r.git("tag", "v1")
 	if updates = r.quiet(); !slices.Contains(updates, git.GIT_TAG_UPDATE) {
 		t.Errorf("a new tag sends %v", updates)
+	} else if runtime.GOOS == "linux" && slices.Contains(updates, git.GIT_COMMITLOG_UPDATE) {
+		t.Errorf("a new tag reads the commit log: %v", updates)
 	}
 }
 
-func TestIsIndexFile(t *testing.T) {
-	r := t.TempDir()
-	for _, folder := range []string{"refs/heads", "worktrees/a"} {
-		if err := os.MkdirAll(filepath.Join(r, folder), 0o755); err != nil {
-			t.Fatal(err)
+// panelData reads what the panels show from operations.
+func panelData(operations *GitOperations) map[string]any {
+	return map[string]any{
+		"files": operations.GitFiles.FilesStatus(), "state": operations.GitStateUniversalUtils.GetCurrentGitState(),
+		"branches": operations.GitBranch.AllBranches(), "current branch": operations.GitBranch.CurrentCheckOut(),
+		"remote branches": operations.GitBranch.RemoteBranches(), "sync": operations.GitRemote.RemoteSyncStatus(),
+		"upstream": operations.GitRemote.CurrentBranchUpStream(), "remotes": operations.GitRemote.Remote(),
+		"commits": operations.GitCommitLog.GitCommitLogOutput(), "reflog": operations.GitRefLog.RefLog(),
+		"stashes": operations.GitStash.AllStash(), "tags": operations.GitTag.AllTag(), "worktrees": operations.GitWorktree.AllWorktree(),
+	}
+}
+
+func TestTheDaemonNoticesWhatEachGitCommandChanges(t *testing.T) {
+	r := newDaemonRepo(t)
+	remote := filepath.Join(t.TempDir(), "remote.git")
+	worktree := filepath.Join(t.TempDir(), "linked")
+	gitDir := filepath.Join(r.dir, ".git")
+	for _, step := range [][]string{
+		{"init", "-q", "--bare", remote},
+		{"remote", "add", "origin", remote},
+		{"push", "-q", "-u", "origin", "main"},
+		{"commit", "-q", "--allow-empty", "-m", "ahead"},
+		{"branch", "folder/other"},
+		{"push", "-q", "origin", "folder/other"},
+		{"tag", "v1"},
+		{"checkout", "-q", "v1"},
+		{"tag", "-d", "v1"},
+		{"checkout", "-q", "-b", "side", "HEAD~1"},
+		{"commit", "-q", "--allow-empty", "-m", "side"},
+		{"merge", "-q", "--no-commit", "--no-ff", "main"},
+		{"merge", "--abort"},
+		{"rebase", "-q", "main"},
+		{"fetch", "-q", "origin"},
+		{"reset", "-q", "--soft", "HEAD~1"},
+		{"worktree", "add", "-q", worktree, "main"},
+		{"-C", worktree, "commit", "-q", "--allow-empty", "-m", "linked"},
+		{"worktree", "lock", worktree},
+		{"worktree", "remove", "-f", "-f", worktree},
+		{"stash", "push", "-q", "-u"},
+		{"stash", "drop", "-q"},
+		{"pack-refs", "--all"},
+		{"branch", "-D", "folder/other"},
+		{"branch", "-m", "side", "renamed"},
+		{"config", "remote.origin.url", "elsewhere"},
+		{"remote", "remove", "origin"},
+	} {
+		if step[0] == "stash" && step[1] == "push" {
+			r.write("untracked", "new")
+		}
+		r.git(step...)
+		r.quiet()
+		fresh := InitGitOperations(gitDir, r.dir, make(chan string, 100), GITDAEMON.gittiLogger)
+		fresh.GitFiles.GetGitFilesStatus()
+		fresh.GitStateUniversalUtils.CheckCurrentGitState()
+		fresh.GitBranch.GetLatestBranchesInfo()
+		fresh.GitBranch.GetLatestRemoteBranchesInfo()
+		fresh.GitRemote.GetLatestRemoteSyncStatusAndUpstream(false, false)
+		fresh.GitRemote.CheckRemoteExist(true)
+		fresh.GitCommitLog.GetCommitLogs()
+		fresh.GitRefLog.GetLatestRefLog()
+		fresh.GitStash.GetLatestStashInfo()
+		fresh.GitTag.GetLatestGitTag()
+		fresh.GitWorktree.GetLatestWorktreeInfos()
+		shown := panelData(GITDAEMON.gitOperations.Load())
+		for name, want := range panelData(fresh) {
+			// the versions of a file include times, which only matter for its diff
+			if got := shown[name]; name != "files" && !reflect.DeepEqual(got, want) || name == "files" && reflect.ValueOf(got).Len() != reflect.ValueOf(want).Len() {
+				t.Errorf("after git %v the %s are\n%v\nwant\n%v", step, name, got, want)
+			}
 		}
 	}
-	for _, head := range []string{"HEAD", "worktrees/a/HEAD"} {
-		if err := os.WriteFile(filepath.Join(r, head), nil, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for path, want := range map[string]bool{"index": true, "worktrees/a/index": true, "refs/heads/index": false, "HEAD": false, "index.lock": false} {
-		if got := isIndexFile(filepath.Join(r, filepath.FromSlash(path))); got != want {
-			t.Errorf("%s: %t", path, got)
+}
+
+func TestAChangeReadsOnlyWhatDependsOnIt(t *testing.T) {
+	gd := &GitDaemon{mainGitRepoPath: filepath.FromSlash("/repo/.git")}
+	head := []*refresher{&gd.files, &gd.branches, &gd.remoteSync, &gd.commitLog, &gd.refLog, &gd.worktrees}
+	for path, want := range map[string][]*refresher{
+		"index": {&gd.files}, "worktrees/a/index": {&gd.files}, "modules/sub/HEAD": {&gd.files}, "MERGE_HEAD": {&gd.files},
+		"HEAD": head, "refs/heads/index": head, "refs/heads/refs/tags/x": head, "worktrees/a/HEAD": head,
+		"refs/tags/v1": {&gd.tags, &gd.branches}, "refs/tags": {&gd.tags, &gd.branches},
+		"refs/remotes/origin/main": {&gd.remoteSync}, "refs/stash": {&gd.stashes}, "logs/HEAD": {&gd.refLog}, "logs/refs/heads/main": nil,
+		"config": gd.allParts(), "packed-refs": gd.allParts(), "refs": gd.allParts(), "": gd.allParts(), "reftable/tables.list": gd.allParts(),
+		"worktrees/a": gd.allParts(), "worktrees/a/locked": gd.allParts(), "HEADS": gd.allParts(), "refs/tagsold/x": gd.allParts(),
+	} {
+		if got := gd.partsThatDependOn(filepath.Join(gd.mainGitRepoPath, filepath.FromSlash(path))); !slices.Equal(got, want) {
+			t.Errorf("%q reads %d parts, want %d", path, len(got), len(want))
 		}
 	}
 }

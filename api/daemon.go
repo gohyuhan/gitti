@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -34,7 +35,7 @@ type GitDaemon struct {
 	remotes                             refresher
 	worktrees                           refresher
 	isFetchRequested                    atomic.Bool
-	hasMoreThanIndexChanged             bool // since the last refresh; only the event loop uses it
+	outdated                            map[*refresher]bool // changed since the last refresh; only the event loop uses it
 	isFetchRequestedByUser              atomic.Bool
 	watcherTimer                        *time.Timer
 	gitFilesActiveTimer                 *time.Timer
@@ -80,6 +81,7 @@ func InitGitDaemon(absoluteMainGitPath string, updateChannel chan string, gitOpe
 		gitRemoteSyncStatusActiveTimer:      time.NewTimer(gitRemoteSyncStatusActiveRefreshDur),
 		stopChannel:                         make(chan struct{}),
 		errorLog:                            make([]error, 0),
+		outdated:                            make(map[*refresher]bool),
 		updateChannel:                       updateChannel,
 		daemonReceiverChannel:               daemonReceiverChannel,
 		allowCommitGraphWrite:               allowCommitGraphWrite,
@@ -245,8 +247,8 @@ func (gd *GitDaemon) Start() {
 			select {
 			case event := <-gd.watcher.Events:
 				if gd.isRelevantEvent(event) {
-					if !isIndexFile(event.Name) {
-						gd.hasMoreThanIndexChanged = true
+					for _, part := range gd.partsThatDependOn(event.Name) {
+						gd.outdated[part] = true
 					}
 					gd.resetDebounce()
 				}
@@ -254,12 +256,10 @@ func (gd *GitDaemon) Start() {
 				lipgloss.Println("Watcher error:", err)
 
 			case <-gd.watcherTimer.C:
-				if gd.hasMoreThanIndexChanged {
-					gd.hasMoreThanIndexChanged = false
-					gd.gitLatestInfoFetch(false)
-				} else {
-					gd.files.request()
+				for part := range gd.outdated {
+					part.request()
 				}
+				clear(gd.outdated)
 			case <-gd.gitFilesActiveTimer.C:
 				// reset first to avoid losing ticks, then run work in background
 				gd.gitFilesActiveTimer.Reset(gd.gitFilesActiveRefreshDur)
@@ -310,11 +310,13 @@ func (gd *GitDaemon) gitLatestInfoFetch(needFetch bool) {
 	if needFetch {
 		gd.isFetchRequested.Store(true)
 	}
-	for _, part := range []*refresher{
-		&gd.files, &gd.branches, &gd.remoteSync, &gd.commitLog, &gd.refLog, &gd.stashes, &gd.tags, &gd.remotes, &gd.worktrees,
-	} {
+	for _, part := range gd.allParts() {
 		part.request()
 	}
+}
+
+func (gd *GitDaemon) allParts() []*refresher {
+	return []*refresher{&gd.files, &gd.branches, &gd.remoteSync, &gd.commitLog, &gd.refLog, &gd.stashes, &gd.tags, &gd.remotes, &gd.worktrees}
 }
 
 // ------------------------------------
@@ -376,16 +378,45 @@ func (gd *GitDaemon) isRelevantEvent(event fsnotify.Event) bool {
 
 // ------------------------------------
 //
-//	Report whether path is the index of a repository, worktree or submodule. Staging changes only
-//	the index, and nothing but the changed files depends on it.
+//	Return the parts whose data can depend on a file or folder of the git dir: all of them, unless
+//	it is known that some do not
 //
 // ------------------------------------
-func isIndexFile(path string) bool {
-	if filepath.Base(path) != "index" {
-		return false
+func (gd *GitDaemon) partsThatDependOn(path string) []*refresher {
+	name, err := filepath.Rel(gd.mainGitRepoPath, path)
+	if err != nil {
+		return gd.allParts()
 	}
-	_, err := os.Stat(filepath.Join(filepath.Dir(path), "HEAD"))
-	return err == nil
+	name = filepath.ToSlash(name)
+	// a linked worktree has its own HEAD, index and logs in worktrees/<id>
+	if inWorktrees, isInWorktrees := strings.CutPrefix(name, "worktrees/"); isInWorktrees {
+		_, name, _ = strings.Cut(inWorktrees, "/")
+	}
+
+	isIn := func(folders ...string) bool {
+		return slices.ContainsFunc(folders, func(folder string) bool {
+			return name == folder || strings.HasPrefix(name, folder+"/")
+		})
+	}
+	switch {
+	case isIn("index", "modules", "sequencer", "COMMIT_EDITMSG", "ORIG_HEAD", "MERGE_HEAD", "MERGE_MODE", "MERGE_MSG", "AUTO_MERGE", "CHERRY_PICK_HEAD", "REVERT_HEAD"):
+		return []*refresher{&gd.files}
+	case isIn("rebase-merge", "rebase-apply"):
+		return []*refresher{&gd.files, &gd.branches}
+	case isIn("HEAD", "refs/heads"):
+		return []*refresher{&gd.files, &gd.branches, &gd.remoteSync, &gd.commitLog, &gd.refLog, &gd.worktrees}
+	case isIn("refs/remotes"):
+		return []*refresher{&gd.remoteSync}
+	case isIn("refs/tags"):
+		return []*refresher{&gd.tags, &gd.branches} // a detached HEAD has the name of its tag
+	case isIn("refs/stash", "logs/refs/stash"):
+		return []*refresher{&gd.stashes}
+	case isIn("logs/HEAD"):
+		return []*refresher{&gd.refLog}
+	case isIn("logs/refs"):
+		return nil
+	}
+	return gd.allParts()
 }
 
 // ------------------------------------
