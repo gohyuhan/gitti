@@ -69,3 +69,41 @@ jobs:
 
       - name: Test
         run: go test -race ./...
+
+  # The README promises support from this version on.
+  oldest-git:
+    name: test (Git 2.36)
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GIT_RELEASE: 2.36.0
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+
+      - name: Restore Git
+        id: git
+        uses: actions/cache@v6
+        with:
+          path: ~/oldest-git
+          key: git-${{ env.GIT_RELEASE }}-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Build Git
+        if: steps.git.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq zlib1g-dev libssl-dev
+          mkdir "$RUNNER_TEMP/git"
+          curl -sSfL "https://mirrors.edge.kernel.org/pub/software/scm/git/git-$GIT_RELEASE.tar.gz" | tar xz --strip-components=1 -C "$RUNNER_TEMP/git"
+          make -C "$RUNNER_TEMP/git" -j"$(nproc)" prefix="$HOME/oldest-git" NO_CURL=1 NO_EXPAT=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 NO_TCLTK=1 install
+
+      - name: Test
+        run: |
+          export PATH="$HOME/oldest-git/bin:$PATH"
+          test "$(git --version)" = "git version $GIT_RELEASE"
+          go test ./...

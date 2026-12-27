@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -73,9 +74,26 @@ func newTestApp(t *testing.T, setup ...func(app *testApp)) *testApp {
 	logger := logging.InitGittiLogging(100, app.logChan, 10)
 	app.ops = api.InitGitOperations(filepath.Join(dir, ".git"), dir, app.gitChan, logger)
 	app.GittiAppModel = NewGittiAppModel(app.tuiChan, dir, "repo", app.ops, logger, make(chan string, 100), app.gitChan)
+	t.Cleanup(app.finishBackgroundWork)
 	app.send(tea.WindowSizeMsg{Width: 140, Height: 45})
 	app.refresh()
 	return app
+}
+
+// finishBackgroundWork waits for the goroutines of the app, which read the settings, the language
+// and the repository that the next test replaces.
+func (app *testApp) finishBackgroundWork() {
+	if cancel := app.model.DetailComponentPanelInfoFetchCancelFunc; cancel != nil {
+		cancel()
+	}
+	stacks := make([]byte, 1<<20)
+	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+		all := string(stacks[:runtime.Stack(stacks, true)])
+		if !strings.Contains(all, "gitti/tui/services.") && !strings.Contains(all, "gitti/api/") {
+			return
+		}
+	}
+	app.t.Errorf("the app still works in the background:\n%s", stacks[:runtime.Stack(stacks, true)])
 }
 
 func (app *testApp) git(args ...string) string {
