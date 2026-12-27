@@ -116,7 +116,7 @@ func InitGittiModel(tuiUpdateChannel chan interface{}, repoPath string, repoName
 	gittiModel.ShowDetailPanelTwo.Store(false)
 	gittiModel.IsLineEditingState.Store(false)
 
-	commitRequireSigning, tagRequireSigning, pushRequireSigning := api.CheckSigningRequiredOperation()
+	commitRequireSigning, tagRequireSigning, pushRequireSigning := api.CheckSigningRequiredOperation(repoPath)
 	gittiModel.GitCommitRequireSigning = commitRequireSigning
 	gittiModel.GitTagRequireSigning = tagRequireSigning
 	gittiModel.GitPushRequireSigning = pushRequireSigning
@@ -204,11 +204,6 @@ func ReinitGittiModel(m *types.GittiModel, repoPath string, repoName string, git
 	m.IsDetailComponentPanelInfoFetchProcessing.Store(false)
 	m.ShowDetailPanelTwo.Store(false)
 	m.IsLineEditingState.Store(false)
-
-	commitRequireSigning, tagRequireSigning, pushRequireSigning := api.CheckSigningRequiredOperation()
-	m.GitCommitRequireSigning = commitRequireSigning
-	m.GitTagRequireSigning = tagRequireSigning
-	m.GitPushRequireSigning = pushRequireSigning
 
 	m.GittiLogger.ClearLogs()
 	m.CurrentLogComponentViewport.SetContent("")

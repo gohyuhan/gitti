@@ -6,6 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/constant"
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 
 	"github.com/gohyuhan/gitti/api"
@@ -76,44 +77,47 @@ func UnlockWorktreeService(m *types.GittiModel, worktreePath string) {
 
 // ------------------------------------
 //
-//	Switch the running app to the worktree at worktreePath. Because all git state
-//	is path-relative, every path-derived dependency is re-pointed: the cmd
-//	executor dir, the resolved repo path info, a freshly built GitOperations, the
-//	GittiModel state (via ReinitGittiModel), and the daemon's GitOperations. A full
-//	info fetch is then triggered so the new worktree's state repopulates at once.
-//	On failure to resolve the target worktree, the cwd and executor dir are rolled
-//	back to the original repo and the switch is aborted.
+//	Read the paths and settings of another worktree in the background, for FinishWorktreeSwitch
 //
 // ------------------------------------
 func SwitchWorktreeService(m *types.GittiModel, worktreePath string) {
-	// point the cwd and cmd executor at the target worktree before resolving its
-	// path info (the executor pins cmd.Dir, so it must be updated, not just cwd)
-	currentRepoPathBeforeSwitch, _ := os.Getwd()
-	os.Chdir(worktreePath)
-	executor.GittiCmdExecutor.UpdateRepoPath(worktreePath)
+	go func() {
+		read := types.WorktreeReadEventDataStructure{}
+		read.Paths, read.Err = api.GetGitPathInfo(worktreePath)
+		if read.Err == nil {
+			read.CommitRequireSigning, read.TagRequireSigning, read.PushRequireSigning = api.CheckSigningRequiredOperation(read.Paths.TopLevelRepoPath)
+		}
+		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{Event: constant.WORKTREE_READ_EVENT, Data: read}
+	}()
+}
 
-	gitRepoPathInfo, gitRepoInfoErr := api.GetGitPathInfo()
-	if gitRepoInfoErr != nil {
-		// resolve failed, roll back cwd + executor dir to the original repo and abort
-		os.Chdir(currentRepoPathBeforeSwitch)
-		executor.GittiCmdExecutor.UpdateRepoPath(m.RepoPath)
-		m.GittiLogger.RegisterNewLog(logging.SWITCH_WORKTREE_OPS, "", logging.ERROR, "[ERROR] fail to retrieve worktree info for switching", false)
+// ------------------------------------
+//
+//	Let the running session work in the worktree that was read. Git runs in the current folder, so
+//	the current folder, the command executor, the git operations, the state of the model and the
+//	daemon all move to it, and everything is fetched again. After a failure nothing changes.
+//
+// ------------------------------------
+func FinishWorktreeSwitch(m *types.GittiModel, read types.WorktreeReadEventDataStructure) {
+	err := read.Err
+	if err == nil {
+		err = os.Chdir(read.Paths.TopLevelRepoPath)
+	}
+	if err != nil {
+		Warn(m, logging.SWITCH_WORKTREE_OPS, "fail to switch to the worktree: "+err.Error())
 		return
 	}
+	executor.GittiCmdExecutor.UpdateRepoPath(read.Paths.TopLevelRepoPath)
 
-	// re-point the executor at the resolved top level and rebuild GitOperations
-	// against the new worktree's git/worktree paths
-	executor.GittiCmdExecutor.UpdateRepoPath(gitRepoPathInfo.TopLevelRepoPath)
+	gitOperations := api.InitGitOperations(read.Paths.AbsoluteGitRepoPath, read.Paths.AbsoluteWorktreePath, m.GitUpdateChannel, m.GittiLogger)
+	initialize.ReinitGittiModel(m, read.Paths.TopLevelRepoPath, read.Paths.RepoName, gitOperations)
+	m.GitCommitRequireSigning = read.CommitRequireSigning
+	m.GitTagRequireSigning = read.TagRequireSigning
+	m.GitPushRequireSigning = read.PushRequireSigning
 
-	gitOperations := api.InitGitOperations(gitRepoPathInfo.AbsoluteGitRepoPath, gitRepoPathInfo.AbsoluteWorktreePath, m.GitUpdateChannel, m.GittiLogger)
-
-	// reset all model state in place (preserving terminal width/height) for the new worktree
-	initialize.ReinitGittiModel(m, gitRepoPathInfo.TopLevelRepoPath, gitRepoPathInfo.RepoName, gitOperations)
-
-	// rewire the daemon to the freshly rebuilt GitOperations, then trigger one full
-	// fetch so the new worktree's git state repopulates immediately
 	if api.GITDAEMON != nil {
 		api.GITDAEMON.UpdateGitOperations(gitOperations)
 		api.GITDAEMON.TriggerFullInfoFetch()
 	}
+	FetchDetailComponentPanelInfoService(m, true)
 }

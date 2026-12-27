@@ -43,13 +43,13 @@ func IsGitInstalled(repoPath string) {
 //
 // ------------------------------------
 func IsRepoGitInitialized(repoPath string) GitRepoPath {
-	gitPathInfo, err := GetGitPathInfo()
+	gitPathInfo, err := GetGitPathInfo(repoPath)
 	if err != nil {
 		// .git does not exist or some other error
 		PromptUserForGitInitConfirmation(repoPath)
 
 		// reassign again if user choose to init the repo after prompt
-		gitPathInfo, err = GetGitPathInfo()
+		gitPathInfo, err = GetGitPathInfo(repoPath)
 	}
 
 	return gitPathInfo
@@ -188,10 +188,10 @@ func IsBranchNameValid(branchName string) (string, bool) {
 //	Get the top-level, absolute git path and the absolute worktree path
 //
 // ------------------------------------
-func GetGitPathInfo() (GitRepoPath, error) {
+func GetGitPathInfo(repoPath string) (GitRepoPath, error) {
 	// get the most absolute git folder path
 	absGitPathArgs := []string{"rev-parse", "--absolute-git-dir"}
-	absGitPathCmd := executor.GittiCmdExecutor.RunGitCmd(absGitPathArgs, false)
+	absGitPathCmd := executor.RunGitCmdAt(repoPath, absGitPathArgs, false)
 	absGitPathOutput, absGitPathErr := absGitPathCmd.Output()
 
 	if absGitPathErr != nil {
@@ -200,7 +200,7 @@ func GetGitPathInfo() (GitRepoPath, error) {
 
 	// get the top level git path
 	topLevelGitPathArgs := []string{"rev-parse", "--show-toplevel"}
-	topLevelGitPathCmd := executor.GittiCmdExecutor.RunGitCmd(topLevelGitPathArgs, false)
+	topLevelGitPathCmd := executor.RunGitCmdAt(repoPath, topLevelGitPathArgs, false)
 	topLevelGitPathOutput, topLevelGitPathErr := topLevelGitPathCmd.Output()
 	if topLevelGitPathErr != nil {
 		return GitRepoPath{}, fmt.Errorf("not git initialized")
@@ -217,7 +217,7 @@ func GetGitPathInfo() (GitRepoPath, error) {
 	// may be relative to cwd, which is not reliably the repo dir)
 	repoMainGitDirPath := absoluteGitRepoPath
 	mainGitDirArgs := []string{"rev-parse", "--path-format=absolute", "--git-common-dir"}
-	mainGitDirCmd := executor.GittiCmdExecutor.RunGitCmd(mainGitDirArgs, false)
+	mainGitDirCmd := executor.RunGitCmdAt(repoPath, mainGitDirArgs, false)
 	mainGitDirOutput, mainGitDirErr := mainGitDirCmd.Output()
 	if mainGitDirErr == nil {
 		if commonDir := strings.TrimSpace(string(mainGitDirOutput)); commonDir != "" {
@@ -241,7 +241,7 @@ func GetGitPathInfo() (GitRepoPath, error) {
 //	Check if git operations require signing
 //
 // ------------------------------------
-func CheckSigningRequiredOperation() (bool, bool, bool) {
+func CheckSigningRequiredOperation(repoPath string) (bool, bool, bool) {
 	var commitRequireSigning bool
 	var tagRequireSigning bool
 	var pushRequireSigning bool
@@ -250,9 +250,9 @@ func CheckSigningRequiredOperation() (bool, bool, bool) {
 	tagSigningGitArgs := []string{"config", "--type=bool", "tag.gpgsign"}
 	pushSigningGitArgs := []string{"config", "--get", "push.gpgsign"}
 
-	commitSigningCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(commitSigningGitArgs, false)
-	tagSigningCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(tagSigningGitArgs, false)
-	pushSigningCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(pushSigningGitArgs, false)
+	commitSigningCmdExecutor := executor.RunGitCmdAt(repoPath, commitSigningGitArgs, false)
+	tagSigningCmdExecutor := executor.RunGitCmdAt(repoPath, tagSigningGitArgs, false)
+	pushSigningCmdExecutor := executor.RunGitCmdAt(repoPath, pushSigningGitArgs, false)
 
 	commitRequireSigningOutput, commitRequireSigningErr := commitSigningCmdExecutor.Output()
 	tagRequireSigningOutput, tagRequireSigningErr := tagSigningCmdExecutor.Output()

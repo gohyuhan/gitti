@@ -131,7 +131,6 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 						return m, nil
 					}
 					services.SwitchWorktreeService(m, selectedWorktree.WorktreePath)
-					services.FetchDetailComponentPanelInfoService(m, true)
 				}
 
 			}

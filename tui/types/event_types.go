@@ -2,6 +2,7 @@ package types
 
 import (
 	"charm.land/bubbles/v2/list"
+	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/api/git"
 )
 
@@ -48,4 +49,13 @@ type InteractiveRebaseFetchCommitInfoListEventDataStructure struct {
 type CommitFilesReadEventDataStructure struct {
 	CommitHash string
 	Files      []list.Item
+}
+
+// WorktreeReadEventDataStructure is what git says about the worktree to switch to
+type WorktreeReadEventDataStructure struct {
+	Paths                api.GitRepoPath
+	CommitRequireSigning bool
+	TagRequireSigning    bool
+	PushRequireSigning   bool
+	Err                  error
 }

@@ -30,6 +30,8 @@ func GittiTuiUpdateEventHelper(m *types.GittiModel, msg types.GittiTuiUpdateMsg)
 		layout.UpdateDetailContent(m, updateMsg.Data.(types.DetailPanelStateAndLayoutUpdateEventDataStructure))
 	case constant.DETAIL_COMPONENT_PANEL_LAYOUT_STATE_REINIT_EVENT:
 		layout.ClearDetailPanels(m)
+	case constant.WORKTREE_READ_EVENT:
+		services.FinishWorktreeSwitch(m, updateMsg.Data.(types.WorktreeReadEventDataStructure))
 	case constant.LATEST_COMMIT_MESSAGE_READ_EVENT:
 		commitPopUp.ShowAmendCommit(m, updateMsg.Data.(git.LatestCommitMsgAndDesc))
 	case constant.COMMIT_FILES_READ_EVENT:
