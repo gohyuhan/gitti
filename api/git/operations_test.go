@@ -255,7 +255,12 @@ func TestGetLatestWorktreeInfosKeepsSpacesInPath(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		name = " lead and mid dle" // Windows allows no space at the end of a folder name
 	}
-	worktreePath := filepath.Join(t.TempDir(), name)
+	// git reports the path without symlinks (the temp folder of macOS is one)
+	tempDir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	worktreePath := filepath.Join(tempDir, name)
 	r.git("worktree", "add", "-q", "-b", "wt", worktreePath)
 
 	gwt := InitGitWorktree(make(chan string, 1000), r.lock, r.logger, r.dir)
