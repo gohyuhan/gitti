@@ -49,7 +49,10 @@ func everyPopUp(app *testApp) []popUpCase {
 	return []popUpCase{
 		{constant.KeybindingAndFeatureInstructionsPopUp, false, keybinding.InitKeybindingAndFeatureInstructionsPopUpModel},
 		{constant.CommitPopUp, true, commit.InitGitCommitPopUpModel},
-		{constant.AmendCommitPopUp, true, commit.InitGitAmendCommitPopUpModel},
+		{constant.AmendCommitPopUp, true, func(m *types.GittiModel) {
+			m.ShowPopUp.Store(false)
+			commit.ShowAmendCommit(m, m.GitOperations.GitCommit.GetLatestCommitMsgAndDesc())
+		}},
 		{constant.AddRemotePromptPopUp, true, func(m *types.GittiModel) { remote.InitAddRemotePromptPopUpModel(m, true) }},
 		{constant.EditRemotePromptPopUp, true, func(m *types.GittiModel) { remote.InitEditRemotePromptPopUpModel(m, "origin", longName) }},
 		{constant.ChooseRemotePopUp, false, func(m *types.GittiModel) { remote.InitChooseRemotePopUpModel(m, remotes, git.PUSH) }},

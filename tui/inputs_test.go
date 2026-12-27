@@ -3,6 +3,7 @@ package tui
 import (
 	"testing"
 
+	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -43,4 +44,23 @@ func TestTabMovesThroughTheInputsOfEveryPopUp(t *testing.T) {
 			wantFocus("shift+tab", i)
 		}
 	}
+}
+
+func TestAmendShowsTheLatestCommit(t *testing.T) {
+	app := newTestApp(t, func(app *testApp) {
+		app.commit("b.txt", "b\n", "the title\n\nthe description")
+	})
+	app.press("A")
+	app.wantPopUp(constant.AmendCommitPopUp)
+	inputs := app.model.PopUpModel.(types.InputPopUp).Inputs()
+	if inputs[0].Value() != "the title" || inputs[1].Value() != "the description" {
+		t.Fatalf("the inputs are %q and %q", inputs[0].Value(), inputs[1].Value())
+	}
+	app.press("esc")
+
+	// a popup that was opened before git answered stays
+	app.send(keyPress(t, "A"))
+	app.send(keyPress(t, "c"))
+	app.settle()
+	app.wantPopUp(constant.CommitPopUp)
 }

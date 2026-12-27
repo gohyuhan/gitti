@@ -73,15 +73,32 @@ func InitGitCommitPopUpModel(m *types.GittiModel) {
 
 // ------------------------------------
 //
-//	Initialize the git amend-commit popup model, pre-filling the message and
-//	description inputs from the latest commit. All atomic state flags are reset
-//	to false. The description cursor is moved to the end of the existing text.
+//	Read the message of the latest commit in the background, for ShowAmendCommit
 //
 // ------------------------------------
-func InitGitAmendCommitPopUpModel(m *types.GittiModel) {
-	commitMsgAndDesc := m.GitOperations.GitCommit.GetLatestCommitMsgAndDesc()
-	commitMsg := commitMsgAndDesc.Message
-	commitDesc := commitMsgAndDesc.Description
+func OpenAmendCommit(m *types.GittiModel) {
+	gitCommit := m.GitOperations.GitCommit
+	go func() {
+		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
+			Event: constant.LATEST_COMMIT_MESSAGE_READ_EVENT,
+			Data:  gitCommit.GetLatestCommitMsgAndDesc(),
+		}
+	}()
+}
+
+// ------------------------------------
+//
+//	Open the popup to amend the latest commit with its message in the inputs, unless another popup
+//	was opened in the meantime
+//
+// ------------------------------------
+func ShowAmendCommit(m *types.GittiModel, latest git.LatestCommitMsgAndDesc) {
+	if m.ShowPopUp.Load() {
+		return
+	}
+	m.GitOperations.GitCommit.ClearGitCommitOutput()
+	commitMsg := latest.Message
+	commitDesc := latest.Description
 	commitMsgPlaceholder := i18n.LANGUAGEMAPPING.CommitPopUpMessageInputPlaceHolderAmendVersion
 	commitDescPlaceholder := i18n.LANGUAGEMAPPING.CommitPopUpCommitDescriptionInputPlaceHolderAmendVersion
 
@@ -125,7 +142,7 @@ func InitGitAmendCommitPopUpModel(m *types.GittiModel) {
 	popUpModel.HasError.Store(false)
 	popUpModel.ProcessSuccess.Store(false)
 	popUpModel.IsCancelled.Store(false)
-	m.PopUpModel = popUpModel
+	utils.RestorePopUp(m, types.PopUpState{Type: constant.AmendCommitPopUp, Model: popUpModel, IsTyping: true})
 }
 
 // ------------------------------------

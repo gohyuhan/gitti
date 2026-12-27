@@ -1,6 +1,7 @@
 package helper
 
 import (
+	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/layout"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
@@ -29,6 +30,8 @@ func GittiTuiUpdateEventHelper(m *types.GittiModel, msg types.GittiTuiUpdateMsg)
 		layout.UpdateDetailContent(m, updateMsg.Data.(types.DetailPanelStateAndLayoutUpdateEventDataStructure))
 	case constant.DETAIL_COMPONENT_PANEL_LAYOUT_STATE_REINIT_EVENT:
 		layout.ClearDetailPanels(m)
+	case constant.LATEST_COMMIT_MESSAGE_READ_EVENT:
+		commitPopUp.ShowAmendCommit(m, updateMsg.Data.(git.LatestCommitMsgAndDesc))
 	case constant.COMMIT_FILES_READ_EVENT:
 		services.UpdateCommitFiles(m, updateMsg.Data.(types.CommitFilesReadEventDataStructure))
 	case constant.COMMITS_ONLY_ON_BRANCH_COUNTED_EVENT:
