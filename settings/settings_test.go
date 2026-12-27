@@ -58,3 +58,26 @@ func TestOptionsMissingFromTheFileGetTheirDefault(t *testing.T) {
 		t.Fatalf("missing values did not get their default: %+v", *GITTICONFIGSETTINGS)
 	}
 }
+
+func TestRefreshIntervalsStayInASafeRange(t *testing.T) {
+	tests := []struct {
+		name                         string
+		content                      string
+		debounce, files, fetchRemote int
+	}{
+		{"negative", `{"file_watcher_debounce_milli_second": -1, "git_files_active_refresh_duration_milli_second": -1, "git_fetch_duration_milli_second": -1}`, 50, 500, 10000},
+		{"too small", `{"file_watcher_debounce_milli_second": 1, "git_files_active_refresh_duration_milli_second": 1, "git_fetch_duration_milli_second": 1}`, 50, 500, 10000},
+		{"in range", `{"file_watcher_debounce_milli_second": 300, "git_files_active_refresh_duration_milli_second": 1000, "git_fetch_duration_milli_second": 120000}`, 300, 1000, 120000},
+		{"too large", `{"file_watcher_debounce_milli_second": 9000, "git_files_active_refresh_duration_milli_second": 9000}`, 1000, 5000, 60000},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			useTempConfig(t, tt.content)
+			InitOrReadConfig()
+			got := *GITTICONFIGSETTINGS
+			if got.FileWatcherDebounceMS != tt.debounce || got.GitFilesActiveRefreshDurationMS != tt.files || got.GitRemoteSyncStatusDurationMS != tt.fetchRemote {
+				t.Fatalf("got %d/%d/%d, want %d/%d/%d", got.FileWatcherDebounceMS, got.GitFilesActiveRefreshDurationMS, got.GitRemoteSyncStatusDurationMS, tt.debounce, tt.files, tt.fetchRemote)
+			}
+		})
+	}
+}

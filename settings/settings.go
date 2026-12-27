@@ -16,6 +16,11 @@ const (
 	MAXFILEWATCHERDEBOUNCEMS           = 1000
 	MAXGITFILESACTIVEREFRESHDURATIONMS = 5000
 
+	// lower values (negative ones included) would run git without a pause
+	MINFILEWATCHERDEBOUNCEMS           = 50
+	MINGITFILESACTIVEREFRESHDURATIONMS = 500
+	MINGITREMOTESYNCSTATUSDURATIONMS   = 10000
+
 	MAXLEFTPANELWIDTHRATIO = 0.65
 	MINLEFTPANELWIDTHRATIO = 0.3
 )
@@ -121,7 +126,7 @@ func InitOrReadConfig() {
 		saveConfig(cfgPath, cfg)
 	}
 
-	// limit to be wihtin the defined maximum
+	// limit to be within the defined range
 	// this is to ensure that the left panel ratio is within the set area
 	if cfg.LeftPanelWidthRatio > MAXLEFTPANELWIDTHRATIO || cfg.LeftPanelWidthRatio < MINLEFTPANELWIDTHRATIO {
 		cfg.LeftPanelWidthRatio = 0.3
@@ -134,8 +139,9 @@ func InitOrReadConfig() {
 			saveConfig(cfgPath, cfg)
 		}
 	}
-	cfg.FileWatcherDebounceMS = min(cfg.FileWatcherDebounceMS, MAXFILEWATCHERDEBOUNCEMS)
-	cfg.GitFilesActiveRefreshDurationMS = min(cfg.GitFilesActiveRefreshDurationMS, MAXGITFILESACTIVEREFRESHDURATIONMS)
+	cfg.FileWatcherDebounceMS = max(MINFILEWATCHERDEBOUNCEMS, min(cfg.FileWatcherDebounceMS, MAXFILEWATCHERDEBOUNCEMS))
+	cfg.GitFilesActiveRefreshDurationMS = max(MINGITFILESACTIVEREFRESHDURATIONMS, min(cfg.GitFilesActiveRefreshDurationMS, MAXGITFILESACTIVEREFRESHDURATIONMS))
+	cfg.GitRemoteSyncStatusDurationMS = max(MINGITREMOTESYNCSTATUSDURATIONMS, cfg.GitRemoteSyncStatusDurationMS)
 
 	// max log count should always be equal or larger than show x log
 	if cfg.MaxLogCount < cfg.ShowXLog {
