@@ -207,6 +207,27 @@ func GitInit(repoPath string, initBranchName string) {
 
 // ------------------------------------
 //
+//	Return a name for the branch that git cannot take for a tag. git prefers the tag when a tag
+//	and a branch share a name, so the full ref name is returned then; otherwise branchName itself.
+//
+// ------------------------------------
+func branchRevision(branchName string) string {
+	refExists := func(ref string) bool {
+		return executor.GittiCmdExecutor.RunGitCmd([]string{"show-ref", "--verify", "--quiet", ref}, false).Run() == nil
+	}
+	if !refExists("refs/tags/" + branchName) {
+		return branchName
+	}
+	for _, ref := range []string{"refs/heads/" + branchName, "refs/remotes/" + branchName} {
+		if refExists(ref) {
+			return ref
+		}
+	}
+	return branchName
+}
+
+// ------------------------------------
+//
 //	Related to Git check upstream existence
 //
 // ------------------------------------

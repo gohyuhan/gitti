@@ -547,13 +547,7 @@ func (gb *GitBranch) GitMerge(ctx context.Context, branchesName []string) ([]str
 		return []string{gb.gitProcessLock.OtherProcessRunningWarning()}, false
 	}
 	defer gb.gitProcessLock.ReleaseGitOpsLock()
-	var gitArgs []string
-	if gb.FfMerge {
-		gitArgs = []string{"merge", "--ff"}
-	} else {
-		gitArgs = []string{"merge", "--no-ff"}
-	}
-	gitArgs = append(gitArgs, branchesName...)
+	gitArgs := gb.mergeArgs(branchesName)
 
 	mergeExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
 	gb.logging.RegisterNewLog(logging.MERGE_BRANCH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
@@ -576,15 +570,63 @@ func (gb *GitBranch) GitMerge(ctx context.Context, branchesName []string) ([]str
 //
 // ------------------------------------
 func (gb *GitBranch) GitMergeWithSigning(branchesName []string) []string {
-	var gitArgs []string
+	return gb.mergeArgs(branchesName)
+}
+
+// ------------------------------------
+//
+//	Build the git merge arguments for the given branches
+//
+// ------------------------------------
+func (gb *GitBranch) mergeArgs(branchesName []string) []string {
+	gitArgs := []string{"merge", "--no-ff"}
 	if gb.FfMerge {
 		gitArgs = []string{"merge", "--ff"}
-	} else {
-		gitArgs = []string{"merge", "--no-ff"}
 	}
-	gitArgs = append(gitArgs, branchesName...)
 
-	return gitArgs
+	branches := make([]string, 0, len(branchesName))
+	isAnyAmbiguous := false
+	for _, branchName := range branchesName {
+		branch := branchRevision(branchName)
+		isAnyAmbiguous = isAnyAmbiguous || branch != branchName
+		branches = append(branches, branch)
+	}
+	if isAnyAmbiguous {
+		// git would write the full ref name into the merge message
+		if message := mergeMessage(branches, branchesName); message != "" {
+			gitArgs = append(gitArgs, "-m", message)
+		}
+	}
+	return append(gitArgs, branches...)
+}
+
+// ------------------------------------
+//
+//	Return the message git writes for a merge of branches, with the names of branchesName;
+//	empty when git cannot tell
+//
+// ------------------------------------
+func mergeMessage(branches []string, branchesName []string) string {
+	var mergeHeads strings.Builder
+	for index, branch := range branches {
+		hash, err := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "--verify", "--quiet", branch + "^{commit}"}, false).Output()
+		if err != nil {
+			return ""
+		}
+		// the format of .git/FETCH_HEAD, which git fmt-merge-msg reads
+		kind := "branch"
+		if strings.HasPrefix(branch, "refs/remotes/") {
+			kind = "remote-tracking branch"
+		}
+		fmt.Fprintf(&mergeHeads, "%s\t\t%s '%s' of .\n", strings.TrimSpace(string(hash)), kind, branchesName[index])
+	}
+	messageCmd := executor.GittiCmdExecutor.RunGitCmd([]string{"fmt-merge-msg"}, false)
+	messageCmd.Stdin = strings.NewReader(mergeHeads.String())
+	message, err := messageCmd.Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(message))
 }
 
 // ------------------------------------

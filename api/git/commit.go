@@ -277,7 +277,7 @@ func (gc *GitCommit) GitPush(ctx context.Context, originName string, pushType st
 
 	// include the current checkout branch name at the end if there was no upstream so that git know which branch to push
 	if !hasUpstream {
-		gitArgs = append(gitArgs, currentCheckOutBranch)
+		gitArgs = append(gitArgs, "refs/heads/"+currentCheckOutBranch)
 	}
 
 	cmd := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
@@ -381,7 +381,7 @@ func (gc *GitCommit) GitPushWithSigning(originName string, pushType string, curr
 
 	// include the current checkout branch name at the end if there was no upstream so that git know which branch to push
 	if !hasUpstream {
-		gitArgs = append(gitArgs, currentCheckOutBranch)
+		gitArgs = append(gitArgs, "refs/heads/"+currentCheckOutBranch)
 	}
 
 	return gitArgs
