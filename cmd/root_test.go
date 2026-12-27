@@ -182,6 +182,9 @@ func TestHelpListsEveryFlagInEveryLanguage(t *testing.T) {
 		if got.code != 0 || got.openedTui || !strings.HasPrefix(got.stdout, i18n.LANGUAGEMAPPING.CommandDescription) {
 			t.Fatalf("%s: %+v", language, got)
 		}
+		if strings.Contains(got.stdout, "[=") {
+			t.Errorf("%s: the help shows the values of switches:\n%s", language, got.stdout)
+		}
 		for _, name := range []string{"version", "language string", "init-dbranch string", "global", "auto-update string", "update", "editor",
 			"max-commit-log-count int", "max-reflog-count int", "allow-commit-graph-write string", "max-log-count int", "show-x-log int",
 			"override-signing-ui-suspend string", "ff-merge string"} {

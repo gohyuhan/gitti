@@ -26,6 +26,9 @@ const (
 // failedError is the failure of an action, in contrast to a wrong use of the command line.
 type failedError struct{ error }
 
+// switchValue is a bool flag that the help lists as --name, not as --name[=true|false].
+type switchValue struct{ pflag.Value }
+
 // ------------------------------------
 //
 //	Run gitti with the arguments of the command line and return the exit code. runTui is called
@@ -113,6 +116,13 @@ func newRootCommand(repoPath string, runTui func()) *cobra.Command {
 	setText("override-signing-ui-suspend", text.FlagOverrideSigningUISuspend, config.SetOverrideSigningUISuspend)
 	setText("ff-merge", text.FlagFfMerge, config.SetFfMerge)
 	setText("animation", text.FlagAnimation, config.SetAnimation)
+
+	root.InitDefaultHelpFlag()
+	flags.VisitAll(func(flag *pflag.Flag) {
+		if flag.Value.Type() == "bool" {
+			flag.Value = switchValue{flag.Value}
+		}
+	})
 
 	root.RunE = func(command *cobra.Command, _ []string) error {
 		var given []string
