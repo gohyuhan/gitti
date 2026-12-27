@@ -3,8 +3,8 @@ package stash
 import (
 	"charm.land/bubbles/v2/textinput"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -20,7 +20,7 @@ func InitGitStashMessagePopUpModel(m *types.GittiModel, filePathName string, sta
 	stashMessageTextInput.Placeholder = i18n.LANGUAGEMAPPING.GitStashMessagePlaceholder
 	stashMessageTextInput.Focus()
 	stashMessageTextInput.SetVirtualCursor(true)
-	stashMessageTextInput.SetWidth(min(constant.MaxGitStashMessagePopUpWidth, int(float64(m.Width)*0.8)) - 6)
+	stashMessageTextInput.SetWidth(utils.PopUpWidth(m) - 6)
 
 	popUpModel := &GitStashMessagePopUpModel{
 		StashMessageInput: stashMessageTextInput,

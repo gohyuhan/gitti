@@ -3,8 +3,8 @@ package rebase
 import (
 	"charm.land/bubbles/v2/textinput"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -20,7 +20,7 @@ func InitGitRebaseBranchInputPopUpModel(m *types.GittiModel, remoteName string) 
 	rebaseBranchNameInput.Focus()
 	rebaseBranchNameInput.SetVirtualCursor(true)
 
-	rebaseBranchNameInput.SetWidth(min(constant.MaxGitRebaseBranchInputPopUpWidth, int(float64(m.Width)*0.8)) - 6)
+	rebaseBranchNameInput.SetWidth(utils.PopUpWidth(m) - 6)
 	m.PopUpModel = &GitRebaseBranchInputPopUpModel{
 		BranchNameInput: rebaseBranchNameInput,
 		Remote:          remoteName,

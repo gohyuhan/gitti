@@ -131,7 +131,7 @@ func MovePopUp(m *types.GittiModel, move Move) {
 	if popUp, ok := m.PopUpModel.(types.ListPopUp); ok {
 		if l := popUp.FocusedList(); l != nil {
 			MoveSelection(l, move)
-			l.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, l, l.Width())
+			l.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, l)
 			return
 		}
 	}

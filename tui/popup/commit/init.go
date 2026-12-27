@@ -50,7 +50,7 @@ func InitGitCommitPopUpModel(m *types.GittiModel) {
 	vp.MouseWheelEnabled = true
 	vp.MouseWheelDelta = 1
 	vp.SetHeight(constant.PopUpGitCommitOutputViewPortHeight)
-	vp.SetWidth(min(constant.MaxCommitPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	vp.SetWidth(utils.PopUpWidth(m) - 4)
 
 	s := spinner.New()
 	s.Spinner = spinner.Dot
@@ -109,7 +109,7 @@ func InitGitAmendCommitPopUpModel(m *types.GittiModel) {
 	vp.MouseWheelEnabled = true
 	vp.MouseWheelDelta = 1
 	vp.SetHeight(constant.PopUpGitAmendCommitOutputViewPortHeight)
-	vp.SetWidth(min(constant.MaxAmendCommitPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	vp.SetWidth(utils.PopUpWidth(m) - 4)
 
 	s := spinner.New()
 	s.Spinner = spinner.Dot
@@ -163,7 +163,7 @@ func InitGitResetLatestCommitTypeOptionPopUpModel(m *types.GittiModel) {
 		items = append(items, GitResetLatestCommitTypeOptionItem(resetOption))
 	}
 
-	width := (min(constant.MaxGitResetLatestCommitTypeOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	gRLCTOL := list.New(items, option.Delegate{}, width, 0)
 	gRLCTOL.SetShowPagination(false)
 	gRLCTOL.SetShowStatusBar(false)
@@ -174,7 +174,7 @@ func InitGitResetLatestCommitTypeOptionPopUpModel(m *types.GittiModel) {
 	gRLCTOL.SetShowHelp(true)
 	gRLCTOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	gRLCTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	gRLCTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gRLCTOL, constant.MaxGitResetLatestCommitTypeOptionPopUpWidth)
+	gRLCTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gRLCTOL)
 
 	popUpModel := &GitResetLatestCommitTypeOptionPopUpModel{
 		ResetLatestCommitTypeOptionList: gRLCTOL,
@@ -228,7 +228,7 @@ func InitGitResetToSelectedCommitTypeOptionPopUpModel(m *types.GittiModel, selec
 		items = append(items, GitResetToSelectedCommitTypeOptionItem(resetOption))
 	}
 
-	width := (min(constant.MaxGitResetToSelectedCommitTypeOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	gRSCTOL := list.New(items, option.Delegate{}, width, 0)
 	gRSCTOL.SetShowPagination(false)
 	gRSCTOL.SetShowStatusBar(false)
@@ -239,7 +239,7 @@ func InitGitResetToSelectedCommitTypeOptionPopUpModel(m *types.GittiModel, selec
 	gRSCTOL.SetShowHelp(true)
 	gRSCTOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	gRSCTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	gRSCTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gRSCTOL, constant.MaxGitResetToSelectedCommitTypeOptionPopUpWidth)
+	gRSCTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gRSCTOL)
 
 	popUpModel := &GitResetToSelectedCommitTypeOptionPopUpModel{
 		ResetToSelectedCommitTypeOptionList: gRSCTOL,

@@ -10,6 +10,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -40,7 +41,7 @@ func InitAddRemotePromptPopUpModel(m *types.GittiModel, noInitialRemote bool) {
 	vp.MouseWheelEnabled = true
 	vp.MouseWheelDelta = 1
 	vp.SetHeight(constant.PopUpAddRemoteOutputViewPortHeight)
-	vp.SetWidth(min(constant.MaxAddRemotePromptPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	vp.SetWidth(utils.PopUpWidth(m) - 4)
 
 	popUpModel := &AddRemotePromptPopUpModel{
 		RemoteNameTextInput:     RemoteNameTextInput,
@@ -68,7 +69,7 @@ func InitChooseRemotePopUpModel(m *types.GittiModel, remoteList []git.GitRemoteI
 	for _, remote := range remoteList {
 		items = append(items, GitRemoteItem(remote))
 	}
-	width := (min(constant.MaxChooseRemotePopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	rL := list.New(items, option.Delegate{}, width, 0)
 	rL.SetShowPagination(false)
 	rL.SetShowStatusBar(false)

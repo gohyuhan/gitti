@@ -9,6 +9,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 
 	"charm.land/lipgloss/v2"
 )
@@ -24,7 +25,7 @@ import (
 func RenderGitCommitPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*GitCommitPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxCommitPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		popUp.MessageTextInput.SetWidth(popUpWidth - 6)
 		popUp.DescriptionTextAreaInput.SetWidth(popUpWidth - 6)
 
@@ -96,7 +97,7 @@ func RenderGitCommitPopUp(m *types.GittiModel) string {
 func RenderGitAmendCommitPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*GitAmendCommitPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxAmendCommitPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		popUp.MessageTextInput.SetWidth(popUpWidth - 6)
 		popUp.DescriptionTextAreaInput.SetWidth(popUpWidth - 6)
 
@@ -166,7 +167,7 @@ func RenderGitAmendCommitPopUp(m *types.GittiModel) string {
 func RenderGitResetLatestCommitTypeOptionPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*GitResetLatestCommitTypeOptionPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxGitResetLatestCommitTypeOptionPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitResetLatestCommitTypeOptionTitle)
 		option.Fit(&popUp.ResetLatestCommitTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
@@ -188,7 +189,7 @@ func RenderGitResetLatestCommitTypeOptionPopUp(m *types.GittiModel) string {
 func RenderGitResetLatestCommitConfirmPromptPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*GitResetLatestCommitConfirmPromptPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxGitResetLatestCommitConfirmPromptPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		var content string
 		switch popUp.GitResetLatestCommitType {
 		case git.RESETSOFT:
@@ -212,7 +213,7 @@ func RenderGitResetLatestCommitConfirmPromptPopUp(m *types.GittiModel) string {
 func RenderGitResetToSelectedCommitTypeOptionPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*GitResetToSelectedCommitTypeOptionPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxGitResetToSelectedCommitTypeOptionPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		title := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.GitResetToSelectedCommitTypeOptionTitle, popUp.SelectedCommitHash))
 		option.Fit(&popUp.ResetToSelectedCommitTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
@@ -235,7 +236,7 @@ func RenderGitResetToSelectedCommitTypeOptionPopUp(m *types.GittiModel) string {
 func RenderGitResetToSelectedCommitConfirmPromptPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*GitResetToSelectedCommitConfirmPromptPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxGitResetToSelectedCommitConfirmPromptPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		var content string
 		var title string
 		switch popUp.GitResetToSelectedCommitType {

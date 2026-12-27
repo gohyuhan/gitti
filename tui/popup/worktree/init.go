@@ -3,8 +3,8 @@ package worktree
 import (
 	"charm.land/bubbles/v2/textinput"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -25,8 +25,8 @@ func InitWorktreeAddNewWorktreePopUpModel(m *types.GittiModel) {
 	newWorktreeBranchInput.Blur()
 	newWorktreeBranchInput.SetVirtualCursor(true)
 
-	newWorktreeNameInput.SetWidth(min(constant.MaxWorktreeAddNewWorktreePopUpWidth, int(float64(m.Width)*0.8)) - 6)
-	newWorktreeBranchInput.SetWidth(min(constant.MaxWorktreeAddNewWorktreePopUpWidth, int(float64(m.Width)*0.8)) - 6)
+	newWorktreeNameInput.SetWidth(utils.PopUpWidth(m) - 6)
+	newWorktreeBranchInput.SetWidth(utils.PopUpWidth(m) - 6)
 	m.PopUpModel = &WorktreeAddNewWorktreePopUpModel{
 		WorktreeNameTextInput:       newWorktreeNameInput,
 		WorktreeBranchNameTextInput: newWorktreeBranchInput,
@@ -47,7 +47,7 @@ func InitWorktreeLockReasonInputPopUpModel(m *types.GittiModel, worktreePath str
 	worktreeLockReasonInput.Focus()
 	worktreeLockReasonInput.SetVirtualCursor(true)
 
-	worktreeLockReasonInput.SetWidth(min(constant.MaxWorktreeLockReasonInputPopUpWidth, int(float64(m.Width)*0.8)) - 6)
+	worktreeLockReasonInput.SetWidth(utils.PopUpWidth(m) - 6)
 	m.PopUpModel = &WorktreeLockReasonInputPopUpModel{
 		WorktreeLockReasonTextInput: worktreeLockReasonInput,
 		WorktreePath:                worktreePath,

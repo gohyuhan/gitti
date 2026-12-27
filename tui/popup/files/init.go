@@ -22,7 +22,7 @@ func InitGitDiscardFileLineChangeConfirmPopUpModel(m *types.GittiModel) {
 	vp.MouseWheelEnabled = true
 	vp.MouseWheelDelta = 1
 	vp.SetHeight(constant.PopUpGitDiscardFileLineChangeViewportHeight)
-	vp.SetWidth(min(constant.MaxGitDiscardConfirmPromptPopupWidth, int(float64(m.Width)*0.8)) - 4)
+	vp.SetWidth(utils.PopUpWidth(m) - 4)
 
 	var discardFileLineChange strings.Builder
 	discardFileLineChange.WriteString("  ")

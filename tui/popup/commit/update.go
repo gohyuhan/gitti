@@ -3,9 +3,9 @@ package commit
 import (
 	"strings"
 
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -18,7 +18,7 @@ import (
 func UpdatePopUpCommitOutputViewPort(m *types.GittiModel) {
 	popUp, ok := m.PopUpModel.(*GitCommitPopUpModel)
 	if ok {
-		popUp.GitCommitOutputViewport.SetWidth(min(constant.MaxCommitPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+		popUp.GitCommitOutputViewport.SetWidth(utils.PopUpWidth(m) - 4)
 		popUp.GitCommitOutputViewport.SetYOffset(popUp.GitCommitOutputViewport.YOffset())
 		var gitCommitOutputLogString strings.Builder
 		logs := m.GitOperations.GitCommit.GitCommitOutput()
@@ -43,7 +43,7 @@ func UpdatePopUpCommitOutputViewPort(m *types.GittiModel) {
 func UpdatePopUpAmendCommitOutputViewPort(m *types.GittiModel) {
 	popUp, ok := m.PopUpModel.(*GitAmendCommitPopUpModel)
 	if ok {
-		popUp.GitAmendCommitOutputViewport.SetWidth(min(constant.MaxAmendCommitPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+		popUp.GitAmendCommitOutputViewport.SetWidth(utils.PopUpWidth(m) - 4)
 		popUp.GitAmendCommitOutputViewport.SetYOffset(popUp.GitAmendCommitOutputViewport.YOffset())
 		var gitCommitOutputLogString strings.Builder
 		logs := m.GitOperations.GitCommit.GitCommitOutput()

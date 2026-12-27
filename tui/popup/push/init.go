@@ -6,7 +6,6 @@ import (
 	"charm.land/bubbles/v2/list"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -63,7 +62,7 @@ func InitChoosePushTypePopUpModel(m *types.GittiModel, targets []git.PushTarget)
 	for _, pushOption := range pushTypeOption {
 		items = append(items, GitPushOptionItem(pushOption))
 	}
-	width := (min(constant.MaxChoosePushTypePopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	pOL := list.New(items, option.Delegate{}, width, 0)
 	pOL.SetShowPagination(false)
 	pOL.SetShowStatusBar(false)
@@ -74,7 +73,7 @@ func InitChoosePushTypePopUpModel(m *types.GittiModel, targets []git.PushTarget)
 	pOL.SetShowHelp(true)
 	pOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	pOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	pOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &pOL, constant.MaxChoosePushTypePopUpWidth)
+	pOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &pOL)
 
 	m.PopUpModel = &ChoosePushTypePopUpModel{
 		PushOptionList: pOL,

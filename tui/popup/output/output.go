@@ -164,7 +164,7 @@ func Render(m *types.GittiModel) string {
 	if !ok {
 		return ""
 	}
-	popUpWidth := min(constant.MaxOutputPopUpWidth, int(float64(m.Width)*0.8))
+	popUpWidth := utils.PopUpWidth(m)
 	popUp.viewport.SetWidth(popUpWidth - 4)
 
 	border := style.PanelBorderStyle.Width(popUpWidth - 2)

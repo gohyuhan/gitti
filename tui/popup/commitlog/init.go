@@ -44,7 +44,7 @@ func InitGitCherryPickOptionSelectionPopUpModel(m *types.GittiModel) {
 	for _, newCherryPickOption := range newCherryPickOpsOption {
 		items = append(items, CherryPickOpsOptionItem(newCherryPickOption))
 	}
-	width := (min(constant.MaxGitCherryPickOptionSelectionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	gCPOOL := list.New(items, option.Delegate{}, width, 0)
 	gCPOOL.SetShowPagination(false)
 	gCPOOL.SetShowStatusBar(false)
@@ -55,7 +55,7 @@ func InitGitCherryPickOptionSelectionPopUpModel(m *types.GittiModel) {
 	gCPOOL.SetShowHelp(true)
 	gCPOOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	gCPOOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	gCPOOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gCPOOL, constant.MaxGitCherryPickOptionSelectionPopUpWidth)
+	gCPOOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gCPOOL)
 
 	popUpModel := &GitCherryPickOptionSelectionPopUpModel{
 		CherryPickedOpsOption: gCPOOL,
@@ -85,7 +85,7 @@ func InitGitCherryPickPopUpModel(m *types.GittiModel, branchName string) {
 		}
 	}
 
-	width := (min(constant.MaxGitCherryPickPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	height := (max(constant.PopUpGitCherryPickPopUpHeight, int(float64(m.Height)*0.8)) - 2)
 	gCPL := list.New(items, GitCherryPickDelegate{&m.CherryPickedCommitInfo.CherryPickedCommitMap}, width, height)
 	gCPL.SetShowPagination(false)
@@ -97,7 +97,7 @@ func InitGitCherryPickPopUpModel(m *types.GittiModel, branchName string) {
 	gCPL.SetShowHelp(true)
 	gCPL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	gCPL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	gCPL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gCPL, constant.MaxGitCherryPickPopUpWidth)
+	gCPL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gCPL)
 
 	popUpModel := &GitCherryPickPopUpModel{
 		CurrentBranchName:                branchName,
@@ -134,7 +134,7 @@ func InitGitEditCherryPickPopUpModel(m *types.GittiModel, selectionIndex int) {
 		})
 	}
 
-	width := (min(constant.MaxGitEditCherryPickPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	height := (max(constant.PopUpGitEditCherryPickPopUpHeight, int(float64(m.Height)*0.8)) - 2)
 	gECPL := list.New(items, GitEditCherryPickDelegate{}, width, height)
 	gECPL.SetShowPagination(false)
@@ -146,7 +146,7 @@ func InitGitEditCherryPickPopUpModel(m *types.GittiModel, selectionIndex int) {
 	gECPL.SetShowHelp(true)
 	gECPL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	gECPL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	gECPL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gECPL, constant.MaxGitEditCherryPickPopUpWidth)
+	gECPL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gECPL)
 
 	// init the cursor index position
 	// only trigger if the selectedIndex is > 0
@@ -188,7 +188,7 @@ func InitGitRevertParentOptionSelectionPopUpModel(m *types.GittiModel, commitHas
 		items = append(items, item)
 	}
 
-	width := (min(constant.MaxGitRevertParentOptionSelectionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	gRPOL := list.New(items, option.Delegate{}, width, 0)
 	gRPOL.SetShowPagination(false)
 	gRPOL.SetShowStatusBar(false)
@@ -199,7 +199,7 @@ func InitGitRevertParentOptionSelectionPopUpModel(m *types.GittiModel, commitHas
 	gRPOL.SetShowHelp(true)
 	gRPOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	gRPOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	gRPOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gRPOL, constant.MaxGitRevertParentOptionSelectionPopUpWidth)
+	gRPOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gRPOL)
 
 	popUpModel := &GitRevertParentOptionSelectionPopUpModel{
 		GitRevertParentOption: gRPOL,

@@ -5,9 +5,9 @@ import (
 
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 
 	"charm.land/lipgloss/v2"
 )
@@ -22,7 +22,7 @@ import (
 func RenderGitStashMessagePopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*GitStashMessagePopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxGitStashMessagePopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitStashAllTitle)
 		if popUp.StashType == git.STASHFILE {
 			title = style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitStashFileTitle) + " " + style.StashFilePathStyle.Render(git.QuoteFilePathName(popUp.FilePathName))
@@ -50,7 +50,7 @@ func RenderGitStashMessagePopUp(m *types.GittiModel) string {
 func RenderGitStashConfirmPromptPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*GitStashConfirmPromptPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxGitStashConfirmPromptPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		var content string
 		msg := style.StashMessageStyle.Render(popUp.StashMessage)
 		id := style.StashIdStyle.Render(popUp.StashId)

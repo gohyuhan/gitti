@@ -59,7 +59,7 @@ func Render(m *types.GittiModel) string {
 	if !ok {
 		return ""
 	}
-	popUpWidth := min(constant.MaxConfirmPopUpWidth, int(float64(m.Width)*0.8))
+	popUpWidth := utils.PopUpWidth(m)
 	lines := []string{lipgloss.NewStyle().Width(popUpWidth - 2).Render(popUp.Question)}
 	if len(popUp.Details) > 0 {
 		lines = append(lines, "")

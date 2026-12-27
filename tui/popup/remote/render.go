@@ -9,6 +9,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 
 	"charm.land/lipgloss/v2"
 )
@@ -24,7 +25,7 @@ import (
 func RenderAddRemotePromptPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*AddRemotePromptPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxAddRemotePromptPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		popUp.RemoteNameTextInput.SetWidth(popUpWidth - 6)
 		popUp.RemoteUrlTextInput.SetWidth(popUpWidth - 6)
 
@@ -103,7 +104,7 @@ func RenderAddRemotePromptPopUp(m *types.GittiModel) string {
 func RenderChooseRemotePopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*ChooseRemotePopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxChooseRemotePopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseRemoteTitle)
 		option.Fit(&popUp.RemoteList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
@@ -126,7 +127,7 @@ func RenderChooseRemotePopUp(m *types.GittiModel) string {
 func RenderRemoveRemoteConfirmationPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*RemoveRemoteConfirmationPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxRemoveRemoteConfirmationPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		title := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.RemoveRemoteTitle, style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.RemoteName)))
 
 		var remoteInfo strings.Builder
@@ -198,7 +199,7 @@ func RenderRemoveRemoteConfirmationPopUp(m *types.GittiModel) string {
 func RenderRemoteAsTrackingUpstreamConfirmationPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*RemoteAsTrackingUpstreamConfirmationPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxRemoteAsTrackingUpstreamConfirmationPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		title := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.SetRemoteUpstreamTrackingTitle, style.NewStyle.Foreground(style.ColorYellowWarm).Render(m.CheckOutBranch)))
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
@@ -222,7 +223,7 @@ func RenderRemoteAsTrackingUpstreamConfirmationPopUp(m *types.GittiModel) string
 func RenderEditRemotePromptPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*EditRemotePromptPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxEditRemotePromptPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		popUp.NewRemoteNameTextInput.SetWidth(popUpWidth - 6)
 		popUp.NewRemoteUrlTextInput.SetWidth(popUpWidth - 6)
 

@@ -207,13 +207,12 @@ func ListCounterWithFilterInput(list *list.Model, filterInput *textinput.Model, 
 //	showing the current item position in the list for pop-up dialogs.
 //
 // ------------------------------------
-func PopUpListCounterHelper(m *types.GittiModel, list *list.Model, maxWidth int) func() []key.Binding {
+func PopUpListCounterHelper(m *types.GittiModel, list *list.Model) func() []key.Binding {
 	return func() []key.Binding {
 		currentIndex := list.Index() + 1
 		totalCount := len(list.Items())
 		countStr := fmt.Sprintf("%d/%d", currentIndex, totalCount)
-		width := (min(maxWidth, int(float64(m.Width)*0.8)) - 4)
-		countStr = TruncateString(countStr, width-constant.ListItemOrTitleWidthPad-2)
+		countStr = TruncateString(countStr, PopUpWidth(m)-4-constant.ListItemOrTitleWidthPad-2)
 		if totalCount == 0 {
 			countStr = "0/0"
 		}

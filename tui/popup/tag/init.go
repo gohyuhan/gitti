@@ -92,7 +92,7 @@ func InitChooseDeleteTagOptionPopUpModel(m *types.GittiModel, tagName string) {
 		Info:          fmt.Sprintf(i18n.LANGUAGEMAPPING.DeleteTagPopUpDeleteRemoteTagOptionInfo, tagName),
 		DeleteTagType: git.TAGDELETEREMOTE,
 	})
-	width := (min(constant.MaxChooseDeleteTagOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	dL := list.New(items, option.Delegate{}, width, 0)
 	dL.SetShowPagination(false)
 	dL.SetShowStatusBar(false)
@@ -103,7 +103,7 @@ func InitChooseDeleteTagOptionPopUpModel(m *types.GittiModel, tagName string) {
 	dL.SetShowHelp(true)
 	dL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	dL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	dL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &dL, constant.MaxChooseDeleteTagOptionPopUpWidth)
+	dL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &dL)
 
 	m.PopUpModel = &ChooseDeleteTagOptionPopUpModel{
 		TagName:          tagName,
@@ -123,7 +123,7 @@ func InitChooseRemoteForDeleteRemoteTagPopUpModel(m *types.GittiModel, remoteLis
 	for _, remote := range remoteList {
 		items = append(items, GitRemoteForDeleteRemoteTagItem(remote))
 	}
-	width := (min(constant.MaxChooseRemoteForDeleteRemoteTagPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	rL := list.New(items, option.Delegate{}, width, 0)
 	rL.SetShowPagination(false)
 	rL.SetShowStatusBar(false)
@@ -134,7 +134,7 @@ func InitChooseRemoteForDeleteRemoteTagPopUpModel(m *types.GittiModel, remoteLis
 	rL.SetShowHelp(true)
 	rL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	rL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	rL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &rL, constant.MaxChooseRemoteForDeleteRemoteTagPopUpWidth)
+	rL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &rL)
 
 	m.PopUpModel = &ChooseRemoteForDeleteRemoteTagPopUpModel{
 		RemoteList:       rL,
@@ -172,7 +172,7 @@ func InitChoosePushTagOptionPopUpModel(m *types.GittiModel, remoteName string, t
 		Info:        i18n.LANGUAGEMAPPING.PushTagPopUpPushAllForceTagOptionInfo,
 		PushTagType: git.TAGPUSHALLFORCE,
 	})
-	width := (min(constant.MaxChoosePushTagOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	cPTOL := list.New(items, option.Delegate{}, width, 0)
 	cPTOL.SetShowPagination(false)
 	cPTOL.SetShowStatusBar(false)
@@ -183,7 +183,7 @@ func InitChoosePushTagOptionPopUpModel(m *types.GittiModel, remoteName string, t
 	cPTOL.SetShowHelp(true)
 	cPTOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	cPTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	cPTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cPTOL, constant.MaxChoosePushTagOptionPopUpWidth)
+	cPTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cPTOL)
 
 	m.PopUpModel = &ChoosePushTagOptionPopUpModel{
 		TagName:        tagName,
@@ -222,7 +222,7 @@ func InitChooseFetchTagOptionPopUpModel(m *types.GittiModel, remoteName string) 
 		Info:         i18n.LANGUAGEMAPPING.FetchTagPopUpFetchMirrorTagOptionInfo,
 		FetchTagType: git.TAGFETCHMIRROR,
 	})
-	width := (min(constant.MaxChooseFetchTagOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	cFTOL := list.New(items, option.Delegate{}, width, 0)
 	cFTOL.SetShowPagination(false)
 	cFTOL.SetShowStatusBar(false)
@@ -233,7 +233,7 @@ func InitChooseFetchTagOptionPopUpModel(m *types.GittiModel, remoteName string) 
 	cFTOL.SetShowHelp(true)
 	cFTOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	cFTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	cFTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cFTOL, constant.MaxChooseFetchTagOptionPopUpWidth)
+	cFTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cFTOL)
 
 	m.PopUpModel = &ChooseFetchTagOptionPopUpModel{
 		RemoteName:      remoteName,
@@ -258,7 +258,7 @@ func InitChooseTagActionPopUpModel(m *types.GittiModel, tagName string) {
 		Info:          fmt.Sprintf(i18n.LANGUAGEMAPPING.ChooseTagActionCreateBranchOptionInfo, tagName),
 		TagActionType: git.TAGACTIONCREATEBRANCH,
 	})
-	width := (min(constant.MaxChooseTagActionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	tL := list.New(items, option.Delegate{}, width, 0)
 	tL.SetShowPagination(false)
 	tL.SetShowStatusBar(false)
@@ -269,7 +269,7 @@ func InitChooseTagActionPopUpModel(m *types.GittiModel, tagName string) {
 	tL.SetShowHelp(true)
 	tL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	tL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	tL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &tL, constant.MaxChooseTagActionPopUpWidth)
+	tL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &tL)
 
 	m.PopUpModel = &ChooseTagActionPopUpModel{
 		TagName:       tagName,

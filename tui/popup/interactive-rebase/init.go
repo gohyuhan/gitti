@@ -48,7 +48,7 @@ func InitInteractiveRebaseOptionPopUpModel(m *types.GittiModel) {
 		items = append(items, InteractiveRebaseOptionItem(interactiveRebaseOption))
 	}
 
-	width := (min(constant.MaxInteractiveRebaseOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	iROL := list.New(items, option.Delegate{}, width, 0)
 	iROL.SetShowPagination(false)
 	iROL.SetShowStatusBar(false)
@@ -59,7 +59,7 @@ func InitInteractiveRebaseOptionPopUpModel(m *types.GittiModel) {
 	iROL.SetShowHelp(true)
 	iROL.KeyMap = list.KeyMap{}
 	iROL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	iROL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iROL, constant.MaxInteractiveRebaseOptionPopUpWidth)
+	iROL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iROL)
 
 	popUpModel := &InteractiveRebaseOptionPopUpModel{
 		InteractiveRebaseOptionList: iROL,
@@ -99,7 +99,7 @@ func InitInteractiveRebaseFixupSquashSelectionPopUpModel(m *types.GittiModel) {
 	iRFSSL.SetShowHelp(true)
 	iRFSSL.KeyMap = list.KeyMap{}
 	iRFSSL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	iRFSSL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iRFSSL, m.Width)
+	iRFSSL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iRFSSL)
 
 	vp := viewport.New()
 	vp.SoftWrap = true
@@ -252,7 +252,7 @@ func InitInteractiveRebaseRewordSelectionPopUpModel(m *types.GittiModel) {
 	iRRSL.SetShowHelp(true)
 	iRRSL.KeyMap = list.KeyMap{}
 	iRRSL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	iRRSL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iRRSL, m.Width)
+	iRRSL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iRRSL)
 
 	popUpModel := &InteractiveRebaseRewordSelectionPopUpModel{
 		CommitList:                  iRRSL,
@@ -359,7 +359,7 @@ func InitInteractiveRebaseDropSelectionPopUpModel(m *types.GittiModel) {
 	iRDSL.SetShowHelp(true)
 	iRDSL.KeyMap = list.KeyMap{}
 	iRDSL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	iRDSL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iRDSL, m.Width)
+	iRDSL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iRDSL)
 
 	popUpModel := &InteractiveRebaseDropSelectionPopUpModel{
 		CommitList:                  iRDSL,

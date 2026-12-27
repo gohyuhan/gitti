@@ -3,10 +3,10 @@ package interactiverebase
 import (
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -18,7 +18,7 @@ import (
 func RenderInteractiveRebaseOptionPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*InteractiveRebaseOptionPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxInteractiveRebaseOptionPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseInteractiveRebaseOption)
 		option.Fit(&popUp.InteractiveRebaseOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
@@ -97,7 +97,7 @@ func RenderInteractiveRebaseFixupSquashSelectionPopUp(m *types.GittiModel) strin
 func RenderInteractiveRebaseFixupSquashCommitPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*InteractiveRebaseFixupSquashCommitPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxInteractiveRebaseFixupSquashCommitPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		popUp.MessageTextInput.SetWidth(popUpWidth - 6)
 		popUp.DescriptionTextAreaInput.SetWidth(popUpWidth - 6)
 		content := lipgloss.JoinVertical(
@@ -168,7 +168,7 @@ func RenderInteractiveRebaseRewordSelectionPopUp(m *types.GittiModel) string {
 func RenderInteractiveRebaseRewordCommitPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*InteractiveRebaseRewordCommitPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxInteractiveRebaseRewordCommitPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		popUp.MessageTextInput.SetWidth(popUpWidth - 6)
 		popUp.DescriptionTextAreaInput.SetWidth(popUpWidth - 6)
 		content := lipgloss.JoinVertical(

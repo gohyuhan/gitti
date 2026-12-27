@@ -22,7 +22,7 @@ func UpdateChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
 	if ok {
 		branchOptionItems := []list.Item{}
 		selectedBranchOptionItems := []list.Item{}
-		width := (min(constant.MaxChooseBranchOptionForMergePopUpWidth, int(float64(m.Width)*0.8)) - 4)
+		width := utils.PopUpWidth(m) - 4
 		branchOptionListCurrentIndex := popUp.BranchOptionList.Index()
 		selectedBranchOptionListCurrentIndex := popUp.SelectedBranchList.Index()
 
@@ -87,7 +87,7 @@ func UpdateChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
 		cBOFMBOL.SetShowHelp(true)
 		cBOFMBOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 		cBOFMBOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-		cBOFMBOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cBOFMBOL, constant.MaxChooseBranchOptionForMergePopUpWidth)
+		cBOFMBOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cBOFMBOL)
 
 		// for ALREADY selected branch for git merge
 		cBOFMSBOL := list.New(selectedBranchOptionItems, GitMergeBranchOptionItemDelegate{}, width, constant.PopUpChooseBranchOptionForMergeSelectedBranchOptionHeight)
@@ -100,7 +100,7 @@ func UpdateChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
 		cBOFMSBOL.SetShowHelp(true)
 		cBOFMSBOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 		cBOFMSBOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-		cBOFMSBOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cBOFMSBOL, constant.MaxChooseBranchOptionForMergePopUpWidth)
+		cBOFMSBOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cBOFMSBOL)
 
 		// reinit the selection index
 		maxBranchIdx := max(0, len(branchOptionItems)-1)

@@ -13,7 +13,7 @@ func Init(m *types.GittiModel, options []Option) uint64 {
 	for i, option := range options {
 		items[i] = option
 	}
-	width := min(constant.MaxChooseCopyValuePopUpWidth, int(float64(m.Width)*0.8)) - 4
+	width := utils.PopUpWidth(m) - 4
 	optionsList := list.New(items, optionDelegate{}, width, constant.PopUpChooseCopyValueHeight)
 	optionsList.SetShowPagination(false)
 	optionsList.SetShowStatusBar(false)
@@ -24,7 +24,7 @@ func Init(m *types.GittiModel, options []Option) uint64 {
 	optionsList.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
 	m.CopyPopupSequence++
 	popUp := &Model{ID: m.CopyPopupSequence, Options: optionsList}
-	popUp.Options.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.Options, constant.MaxChooseCopyValuePopUpWidth)
+	popUp.Options.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.Options)
 	m.PopUpModel = popUp
 	m.PopUpType = constant.ChooseCopyValuePopUp
 	m.ShowPopUp.Store(true)

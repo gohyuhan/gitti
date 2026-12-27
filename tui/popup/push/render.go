@@ -2,10 +2,10 @@ package push
 
 import (
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 
 	"charm.land/lipgloss/v2"
 )
@@ -20,7 +20,7 @@ import (
 func RenderChoosePushTypePopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*ChoosePushTypePopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxChoosePushTypePopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		titleText := i18n.LANGUAGEMAPPING.GitRemotePushOptionTitle
 		if popUp.Target.Remote == "" {
 			titleText = i18n.LANGUAGEMAPPING.PushTargetTitle

@@ -8,6 +8,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -19,7 +20,7 @@ import (
 func RenderWorktreeAddNewWorktreePopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*WorktreeAddNewWorktreePopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxWorktreeAddNewWorktreePopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		popUp.WorktreeNameTextInput.SetWidth(popUpWidth - 6)
 		popUp.WorktreeBranchNameTextInput.SetWidth(popUpWidth - 6)
 		content := lipgloss.JoinVertical(
@@ -43,7 +44,7 @@ func RenderWorktreeAddNewWorktreePopUp(m *types.GittiModel) string {
 func RenderWorktreeLockReasonInputPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*WorktreeLockReasonInputPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxWorktreeLockReasonInputPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		popUp.WorktreeLockReasonTextInput.SetWidth(popUpWidth - 6)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,

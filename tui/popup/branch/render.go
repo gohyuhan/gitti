@@ -6,7 +6,6 @@ import (
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -25,7 +24,7 @@ import (
 func RenderChooseNewBranchTypePopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*ChooseNewBranchTypeOptionPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxChooseNewBranchTypePopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseNewBranchTypeTitle)
 		option.Fit(&popUp.NewBranchTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
@@ -47,7 +46,7 @@ func RenderChooseNewBranchTypePopUp(m *types.GittiModel) string {
 func RenderCreateNewBranchPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*CreateNewBranchPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxCreateNewBranchPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		titleText := i18n.LANGUAGEMAPPING.CreateNewBranchTitle
 		if popUp.CreateType == git.RENAMEBRANCH {
 			titleText = fmt.Sprintf(i18n.LANGUAGEMAPPING.RenameBranchTitle, popUp.OldBranchName)
@@ -84,7 +83,7 @@ func RenderCreateNewBranchPopUp(m *types.GittiModel) string {
 func RenderChooseSwitchBranchTypePopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*ChooseSwitchBranchTypePopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxChooseSwitchBranchTypePopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		title := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.ChooseSwitchBranchTypeTitle, popUp.BranchName))
 		option.Fit(&popUp.SwitchTypeOptionList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
 		content := lipgloss.JoinVertical(
@@ -106,7 +105,7 @@ func RenderChooseSwitchBranchTypePopUp(m *types.GittiModel) string {
 func RenderGitDeleteBranchConfirmPromptPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*GitDeleteBranchConfirmPromptPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxGitDeleteBranchConfirmPromptPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		deleteConfirmationPrompt := fmt.Sprintf(i18n.LANGUAGEMAPPING.GitDeleteBranchComfirmPrompt, style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.BranchName))
 
 		if popUp.CommitsOnlyOnBranch > 0 {
@@ -129,7 +128,7 @@ func RenderGitDeleteBranchConfirmPromptPopUp(m *types.GittiModel) string {
 func RenderCreateBranchBasedOnRemotePopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*CreateBranchBasedOnRemotePopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxCreateBranchBasedOnRemotePopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.CreateNewBranchBasedOnRemoteUserInputTitle)
 		popUp.RemoteBranchNameInput.SetWidth(popUpWidth - 6)
 		content := lipgloss.JoinVertical(
@@ -168,7 +167,7 @@ func RenderCreateBranchBasedOnRemotePopUp(m *types.GittiModel) string {
 func RenderChooseRemoteBranchOptionPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*ChooseRemoteBranchOptionPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxChooseRemoteBranchOptionPopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseRemoteBranchOptionTitle)
 		popUp.RemoteBranchOptionList.SetWidth(popUpWidth - 4)
 		content := lipgloss.JoinVertical(
@@ -193,7 +192,7 @@ func RenderChooseRemoteBranchOptionPopUp(m *types.GittiModel) string {
 func RenderChooseBranchOptionForMergePopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*ChooseBranchOptionForMergePopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxChooseBranchOptionForMergePopUpWidth, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		branchOptionTitle := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.ChooseBranchOptionForGitMergeTitle, style.NewStyle.Foreground(style.ColorYellowWarm).Render(m.CheckOutBranch)))
 		selectedBranchOptionTitle := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.SelectedBranchOptionForGitMergeTitle)
 		popUp.BranchOptionList.SetWidth(popUpWidth - 4)

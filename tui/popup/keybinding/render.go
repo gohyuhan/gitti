@@ -8,6 +8,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -21,7 +22,7 @@ func RenderKeyBindingAndFeatureInstructionsPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*KeybindingAndFeatureInstructionsPopUpModel)
 	if ok {
 		height := max(constant.PopUpGlobalKeyBindingViewPortHeight, int(float64(m.Height)*0.8))
-		width := min(constant.MaxKeybindingAndFeatureInstructionsPopUpWidth, int(float64(m.Width)*0.8)-4)
+		width := utils.PopUpWidth(m) - 4
 		popUp.GlobalKeyBindingViewport.SetWidth(width)
 		popUp.GlobalKeyBindingViewport.SetHeight(height)
 		popUp.GlobalKeyBindingViewport.SetYOffset(popUp.GlobalKeyBindingViewport.YOffset())

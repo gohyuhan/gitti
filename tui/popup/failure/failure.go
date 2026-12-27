@@ -98,7 +98,7 @@ func Render(m *types.GittiModel) string {
 	if !ok {
 		return ""
 	}
-	popUpWidth := min(constant.MaxGitOperationFailedPopUpWidth, int(float64(m.Width)*0.8))
+	popUpWidth := tuiutils.PopUpWidth(m)
 	contentWidth := popUpWidth - 2
 	wrappedReason := lipgloss.NewStyle().Width(contentWidth).Render(popUp.Reason)
 	popUp.Viewport.SetWidth(contentWidth)

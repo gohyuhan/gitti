@@ -90,61 +90,10 @@ const (
 
 	ListItemOrTitleWidthPad = 4
 
-	MaxKeybindingAndFeatureInstructionsPopUpWidth         = 150
-	MaxCommitPopUpWidth                                   = 150
-	MaxAmendCommitPopUpWidth                              = 150
-	MaxAddRemotePromptPopUpWidth                          = 150
-	MaxChooseRemotePopUpWidth                             = 150
-	MaxChoosePushTypePopUpWidth                           = 150
-	MaxChooseCopyValuePopUpWidth                          = 150
-	MaxChooseNewBranchTypePopUpWidth                      = 150
-	MaxCreateNewBranchPopUpWidth                          = 150
-	MaxChooseSwitchBranchTypePopUpWidth                   = 150
-	MaxChooseGitPullTypePopUpWidth                        = 150
-	MaxGitStashMessagePopUpWidth                          = 150
-	MaxGitDiscardTypeOptionPopUpWidth                     = 150
-	MaxGitDiscardConfirmPromptPopupWidth                  = 150
-	MaxGitOperationFailedPopUpWidth                       = 150
-	MaxOutputPopUpWidth                                   = 150
-	MaxConfirmPopUpWidth                                  = 150
-	MaxGitStashConfirmPromptPopUpWidth                    = 150
-	MaxGitResolveConflictOptionPopUpWidth                 = 150
-	MaxGitDeleteBranchConfirmPromptPopUpWidth             = 150
-	MaxCreateBranchBasedOnRemotePopUpWidth                = 150
-	MaxGitResetLatestCommitTypeOptionPopUpWidth           = 150
-	MaxGitResetLatestCommitConfirmPromptPopUpWidth        = 150
-	MaxGitResetToSelectedCommitTypeOptionPopUpWidth       = 150
-	MaxGitResetToSelectedCommitConfirmPromptPopUpWidth    = 150
-	MaxGitCherryPickOptionSelectionPopUpWidth             = 150
-	MaxGitCherryPickPopUpWidth                            = 150
-	MaxGitEditCherryPickPopUpWidth                        = 150
-	MaxGitCherryPickApplyConfirmPopUpWidth                = 150
-	MaxGitDiscardFileLineChangeConfirmPopUpWidth          = 150
-	MaxCreateTagPopUpWidth                                = 150
-	MaxCreateTagConfirmationPopUpWidth                    = 150
-	MaxChooseDeleteTagOptionPopUpWidth                    = 150
-	MaxChooseRemoteForDeleteRemoteTagPopUpWidth           = 150
-	MaxChoosePushTagOptionPopUpWidth                      = 150
-	MaxChooseFetchTagOptionPopUpWidth                     = 150
-	MaxChooseTagActionPopUpWidth                          = 150
-	MaxRemoveRemoteConfirmationPopUpWidth                 = 150
-	MaxRemoteAsTrackingUpstreamConfirmationPopUpWidth     = 150
-	MaxEditRemotePromptPopUpWidth                         = 150
-	MaxGitRevertParentOptionSelectionPopUpWidth           = 150
-	MaxGitRevertConfirmationPopUpWidth                    = 150
-	MaxGitCherryPickFromRefLogApplyConfirmationPopUpWidth = 150
-	MaxGitRebaseBranchInputPopUpWidth                     = 150
-	MaxChooseRemoteBranchOptionPopUpWidth                 = 150
-	MaxChooseBranchOptionForMergePopUpWidth               = 150
 	// BlamePopUpWidth will not be set as it will always take up 90% of width
-	MaxInteractiveRebaseOptionPopUpWidth = 150
 	// InteractiveRebaseFixupSquashSelectionPopUpWidth will not be set as it will always take up 90% of the width, 65% for selection, 35% for rebase display
-	MaxInteractiveRebaseFixupSquashCommitPopUpWidth = 150
 	// InteractiveRebaseRewordSelectionPopUpWidth will not be set as it will always take up 90% of the width
-	MaxInteractiveRebaseRewordCommitPopUpWidth = 150
 	// InteractiveRebaseDropSelectionPopUpWidth will not be set as it will always take up 90% of the width
-	MaxWorktreeAddNewWorktreePopUpWidth             = 150
-	MaxWorktreeLockReasonInputPopUpWidth            = 150
 	MaxWorktreeRemoveWorktreeConfirmationPopUpWdith = 150
 
 	PopUpGlobalKeyBindingViewPortHeight                       = 18

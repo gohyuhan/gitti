@@ -6,7 +6,6 @@ import (
 	"charm.land/bubbles/v2/list"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -70,7 +69,7 @@ func InitGitDiscardTypeOptionPopUpModel(m *types.GittiModel, fileDisplayName str
 		items = append(items, GitDiscardTypeOptionItem(discardOption))
 	}
 
-	width := (min(constant.MaxGitDiscardTypeOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	gDTOL := list.New(items, option.Delegate{}, width, 0)
 	gDTOL.SetShowPagination(false)
 	gDTOL.SetShowStatusBar(false)
@@ -81,7 +80,7 @@ func InitGitDiscardTypeOptionPopUpModel(m *types.GittiModel, fileDisplayName str
 	gDTOL.SetShowHelp(true)
 	gDTOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	gDTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	gDTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gDTOL, constant.MaxGitDiscardTypeOptionPopUpWidth)
+	gDTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gDTOL)
 
 	popUpModel := &GitDiscardTypeOptionPopUpModel{
 		DiscardTypeOptionList: gDTOL,
