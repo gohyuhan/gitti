@@ -212,3 +212,50 @@ func TestTheExplosionStartsAtTheSelectedRow(t *testing.T) {
 		t.Errorf("the explosion starts at %v in the panel %v", point, panel)
 	}
 }
+
+func TestTheWindowCanBeResizedDuringAnEffect(t *testing.T) {
+	app := newTestApp(t, manyCommits)
+	m := app.model
+	sizes := [][2]int{{120, 40}, {119, 40}, {60, 40}, {260, 70}, {constant.MinWidth, constant.MinHeight}, {5, 2}, {80, 24}, {200, 8}, {24, 60}, {120, 40}}
+	for _, component := range []string{"popup", constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel, constant.StashComponentPanel, constant.DetailComponentPanel} {
+		for _, name := range effectNames() {
+			app.resize(sizes[0][0], sizes[0][1])
+			m.PopUp = nil
+			if component == "popup" {
+				m.PopUp = &outputPopUp.PopUp{Title: "Push", State: outputPopUp.Succeeded}
+			}
+			motion.Play(m, types.Effect{Animation: name, PopUp: m.PopUp, Component: component, Origin: types.Point{X: 40, Y: 20}})
+			for i, size := range sizes {
+				app.resize(size[0], size[1])
+				m.Motion.Effect.Start = time.Now().Add(-time.Duration(150+70*i) * time.Millisecond)
+				app.checkScreen(name + " in the " + component)
+				if size[0] < constant.MinWidth {
+					continue
+				}
+				playing, effect := cellsOf(size[0], size[1], app.View().Content), m.Motion.Effect
+				if effect.Animation != name {
+					t.Fatalf("%s in the %s ends at %v", name, component, size)
+				}
+				m.Motion.Effect = types.Effect{}
+				still := cellsOf(size[0], size[1], app.View().Content)
+				place := m.PopUpPlace
+				switch component {
+				case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
+					place = m.Places.Left[1]
+				case constant.StashComponentPanel:
+					place = m.Places.Left[4]
+				case constant.DetailComponentPanel:
+					place = m.Places.Details
+				}
+				m.Motion.Effect = effect
+				for y, row := range playing {
+					for x, glyph := range row {
+						if glyph != still[y][x] && (x <= place.X || y <= place.Y || x >= place.X+place.Width-1 || y >= place.Y+place.Height-1) {
+							t.Fatalf("%s in the %s changes the cell %d, %d outside of %v after a resize to %v", name, component, x, y, place, size)
+						}
+					}
+				}
+			}
+		}
+	}
+}
