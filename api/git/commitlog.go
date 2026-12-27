@@ -818,3 +818,34 @@ func (gCL *GitCommitLog) DiscardFileFromCommit(ctx context.Context, commitHash, 
 
 	return runOperation(gCL.logging, logging.DISCARD_COMMIT_FILE_OPS, executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false), gitArgs)
 }
+
+// CommitSummary is one line of a branch's history. Refs is empty, or names the branches and tags
+// that point at the commit, separated by ", ".
+type CommitSummary struct {
+	Hash    string
+	Subject string
+	Author  string
+	Age     string
+	Refs    string
+}
+
+// ------------------------------------
+//
+//	Return the latest commits of a revision, newest first, or none if it has no commits yet
+//
+// ------------------------------------
+func (gCL *GitCommitLog) LatestCommits(ctx context.Context, revision string, count int) []CommitSummary {
+	gitArgs := []string{"log", "-n", strconv.Itoa(count), "--no-show-signature", "--no-notes", "--format=%h%x00%s%x00%an%x00%ar%x00%D", revision, "--"}
+	output, err := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false).Output()
+	if err != nil {
+		return nil
+	}
+	var commits []CommitSummary
+	for line := range strings.Lines(string(output)) {
+		fields := strings.Split(strings.TrimSuffix(line, "\n"), SEPARATOR)
+		if len(fields) == 5 {
+			commits = append(commits, CommitSummary{Hash: fields[0], Subject: fields[1], Author: fields[2], Age: fields[3], Refs: fields[4]})
+		}
+	}
+	return commits
+}

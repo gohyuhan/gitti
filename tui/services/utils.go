@@ -10,6 +10,7 @@ import (
 
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/component/branch"
 	"github.com/gohyuhan/gitti/tui/component/commitfiles"
 	"github.com/gohyuhan/gitti/tui/component/commitlog"
 	"github.com/gohyuhan/gitti/tui/component/files"
@@ -22,6 +23,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/utils"
 )
 
 // services was to bridge api and the needs of the terminal interface logic so that it can be compatible and feels smooth and not clunky
@@ -103,7 +105,7 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
 			switch currentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
 			case constant.SHOW_LOCAL_BRANCH:
-				contentLine = generateAboutGittiContent()
+				contentLine = generateBranchDetailPanelContent(ctx, m, selectedItem)
 			case constant.SHOW_TAG:
 				contentLine = generateTagDetailPanelContent(ctx, m, selectedItem)
 			case constant.SHOW_REMOTE:
@@ -146,6 +148,41 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 			return
 		}
 	}(ctx)
+}
+
+// ------------------------------------
+//
+//	Generate the detail panel content of a branch: its latest commits, one per line
+//
+// ------------------------------------
+func generateBranchDetailPanelContent(ctx context.Context, m *types.GittiModel, selectedItem list.Item) string {
+	branchItem, ok := selectedItem.(branch.GitBranchItem)
+	if !ok {
+		return ""
+	}
+	revision := "refs/heads/" + branchItem.BranchName
+	if branchItem.IsDetached {
+		revision = "HEAD"
+	}
+	commits := m.GitOperations.GitCommitLog.LatestCommits(ctx, revision, constant.BranchDetailCommitCount)
+	if len(commits) == 0 {
+		return ""
+	}
+
+	hashStyle := style.NewStyle.Foreground(style.ColorYellowWarm)
+	refsStyle := style.NewStyle.Foreground(style.ColorBlueSoft)
+	faintStyle := style.NewStyle.Faint(true)
+	var content strings.Builder
+	fmt.Fprintf(&content, "[ %s ]\n\n", branchItem.BranchName)
+	for _, commit := range commits {
+		content.WriteString(hashStyle.Render(commit.Hash) + " ")
+		if commit.Refs != "" {
+			content.WriteString(refsStyle.Render("("+commit.Refs+")") + " ")
+		}
+		content.WriteString(utils.EscapeControlCharacters(commit.Subject) + " ")
+		content.WriteString(faintStyle.Render(utils.EscapeControlCharacters(commit.Author)+", "+commit.Age) + "\n")
+	}
+	return content.String()
 }
 
 // ------------------------------------
@@ -502,6 +539,8 @@ func detailPanelSelectedItem(m *types.GittiModel, component string, localBranchO
 	switch component {
 	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
 		switch localBranchOrTagOrRemoteOrWorktreeShowing {
+		case constant.SHOW_LOCAL_BRANCH:
+			return m.CurrentRepoBranchesInfoList.SelectedItem()
 		case constant.SHOW_TAG:
 			return m.CurrentRepoTagInfoList.SelectedItem()
 		case constant.SHOW_REMOTE:

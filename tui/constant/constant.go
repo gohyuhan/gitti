@@ -89,6 +89,8 @@ const (
 	MinWidth  = 80
 	MinHeight = 24
 
+	BranchDetailCommitCount = 50 // shown in the detail panel of a branch
+
 	TextAreaInputMinHeight = 3
 	TextAreaInputMaxHeight = 7
 
