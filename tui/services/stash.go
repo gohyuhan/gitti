@@ -35,7 +35,7 @@ func GitStashOperationService(m *types.GittiModel, filePathName string, stashId 
 		case git.STASHALL:
 			resultOutput, exitStatusCode = m.GitOperations.GitStash.GitStashAll(stashMessage)
 		case git.STASHFILE:
-			resultOutput, exitStatusCode = m.GitOperations.GitStash.GitStashFile(filePathName, stashMessage)
+			resultOutput, exitStatusCode = m.GitOperations.GitStash.GitStashFile(filePathName, m.GitOperations.GitFiles.RenamedFrom(filePathName), stashMessage)
 		case git.APPLYSTASH:
 			resultOutput, exitStatusCode = m.GitOperations.GitStash.GitStashApply(stashId)
 		case git.POPSTASH:

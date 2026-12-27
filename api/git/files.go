@@ -83,6 +83,19 @@ func (gf *GitFiles) fileStatusByPath(path string) (FileStatus, bool) {
 
 // ------------------------------------
 //
+//	Return the path that a renamed file had before, or "" if the file is not renamed
+//
+// ------------------------------------
+func (gf *GitFiles) RenamedFrom(filePathName string) string {
+	file, _ := gf.fileStatusByPath(filePathName)
+	if file.IndexState == "R" || file.WorkTree == "R" {
+		return file.OldFilePathname
+	}
+	return ""
+}
+
+// ------------------------------------
+//
 //	Retrieve File Status
 //
 // ------------------------------------
