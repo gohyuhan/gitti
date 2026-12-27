@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -52,8 +53,8 @@ func TestGitCommitStreamedOutputIsComplete(t *testing.T) {
 func TestGitStashDetailLargeStashDoesNotHang(t *testing.T) {
 	r := newTestRepo(t)
 	r.commit("a.txt", "a\n", "A")
-	long := strings.Repeat("x", 200)
-	for i := 0; i < 1500; i++ {
+	long := strings.Repeat("x", 100) // the whole path must stay below the 260 characters of Windows
+	for i := 0; i < 3000; i++ {
 		r.write(fmt.Sprintf("%s-%04d.txt", long, i), "u\n")
 	}
 	r.git("stash", "push", "-q", "-u", "-m", "big")
@@ -102,8 +103,12 @@ func TestGitCommitReturnsWhenHookLeavesBackgroundProcess(t *testing.T) {
 func TestGitCommitCancelReturnsPromptlyWhileHookRuns(t *testing.T) {
 	r := newTestRepo(t)
 	hook := filepath.Join(r.dir, ".git", "hooks", "pre-commit")
-	if err := os.WriteFile(hook, []byte("#!/bin/sh\necho checking\nsleep 30\n"), 0o755); err != nil {
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\necho checking\nsleep 5\n"), 0o755); err != nil {
 		t.Fatal(err)
+	}
+	if runtime.GOOS == "windows" {
+		// the hook outlives git, and Windows cannot delete the folder it runs in
+		t.Cleanup(func() { time.Sleep(5 * time.Second) })
 	}
 	r.write("a.txt", "a\n")
 	r.git("add", "a.txt")

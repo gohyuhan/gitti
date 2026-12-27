@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -250,7 +251,11 @@ func TestGetLatestRefLogIgnoresUserDecorateAndColor(t *testing.T) {
 func TestGetLatestWorktreeInfosKeepsSpacesInPath(t *testing.T) {
 	r := newTestRepo(t)
 	r.commit("a.txt", "a\n", "A")
-	worktreePath := filepath.Join(t.TempDir(), " lead and trail ")
+	name := " lead and trail "
+	if runtime.GOOS == "windows" {
+		name = " lead and mid dle" // Windows allows no space at the end of a folder name
+	}
+	worktreePath := filepath.Join(t.TempDir(), name)
 	r.git("worktree", "add", "-q", "-b", "wt", worktreePath)
 
 	gwt := InitGitWorktree(make(chan string, 1000), r.lock, r.logger, r.dir)

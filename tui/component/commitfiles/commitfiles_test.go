@@ -84,6 +84,8 @@ func TestGitCommitFileItemDelegateRender(t *testing.T) {
 }
 
 func TestInitCommitFilesList(t *testing.T) {
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	dir := t.TempDir()
 	run := func(args ...string) string {
 		cmd := exec.Command("git", args...)
