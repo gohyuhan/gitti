@@ -7,6 +7,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
+	"github.com/gohyuhan/gitti/tui/textview"
 
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/api/git"
@@ -147,7 +148,7 @@ func renderLogComponentPanel(m *types.GittiModel) string {
 		Width:      m.Places.Log.Width,
 		Height:     m.Places.Log.Height,
 		IsSelected: isSelected,
-	}, m.CurrentLogComponentViewport.View())
+	}, textview.View(m, &m.CurrentLogComponentViewport))
 }
 
 // ------------------------------------
@@ -175,7 +176,9 @@ func fitKeyBindingLine(keys []string, width int) string {
 func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 	keys := i18n.LANGUAGEMAPPING.KeyBindingForGitStatusComponent // the hints that hold everywhere, for a panel without its own
 
-	if m.ShowPopUp.Load() {
+	if m.Selection.State == types.SelectionByKeys && textview.HasSelection(m) {
+		keys = i18n.LANGUAGEMAPPING.KeyBindingForSelection
+	} else if m.ShowPopUp.Load() {
 		//-----------------------------
 		//
 		// for popup keybinding render

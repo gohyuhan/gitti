@@ -7,8 +7,10 @@ import (
 	"strings"
 
 	"charm.land/bubbles/v2/textinput"
+	"charm.land/bubbles/v2/viewport"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -32,7 +34,12 @@ func PopUpPart(m *types.GittiModel, part types.PopUpPartView) string {
 	start := 2 * len(m.PopUpParts)
 	m.PopUpParts = append(m.PopUpParts, types.PopUpPart{View: part})
 
-	view := part.View()
+	var view string
+	if text, ok := part.(*viewport.Model); ok {
+		view = textview.View(m, text)
+	} else {
+		view = part.View()
+	}
 	width := 0
 	for line := range strings.Lines(view) {
 		width = max(width, ansi.StringWidth(strings.TrimSuffix(line, "\n")))

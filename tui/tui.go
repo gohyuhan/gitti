@@ -209,12 +209,7 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return gAM, nil
 	case types.CopyFinishedMsg:
 		m.CopyInProgress = false
-		if msg.Err != nil {
-			m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, "", logging.WARN, fmt.Sprintf(i18n.LANGUAGEMAPPING.CopyFailed, coreutils.EscapeControlCharacters(msg.Err.Error())), false)
-		} else {
-			m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, fmt.Sprintf(i18n.LANGUAGEMAPPING.CopySucceeded, coreutils.EscapeControlCharacters(msg.Value)), logging.INFO, "", false)
-		}
-		return gAM, nil
+		return gAM, services.FinishCopy(m, msg)
 	case types.IgnoreFinishedMsg:
 		if m.GitOperations.GitFiles != msg.GitFiles {
 			return gAM, nil

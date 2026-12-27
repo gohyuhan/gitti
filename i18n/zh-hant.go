@@ -95,6 +95,9 @@ var zH_HANT = LanguageMapping{
 	FileTypeUnSupportedPreview:          "目前選擇的檔案類型不支援預覽",
 	WindowTooSmall:                      "視窗太小",
 	ShowAllPanelsHint:                   "[z] 所有面板",
+	KeyBindingForSelection:              []string{"[↑/↓] 選取更多行", "[y] 複製", "[esc] 取消"},
+	CopyLinesSucceeded:                  "已複製 %d 行",
+	CopySentToTerminal:                  "文字已傳送給終端機，是否寫入剪貼簿由終端機決定。",
 	Loading:                             "載入中...",
 	TimeAgoParseError:                   "時間解析錯誤",
 	TimeAgoJustNow:                      "剛剛",
@@ -1116,7 +1119,12 @@ var zhHantGlobalKeyBinding = []KeyBindingMappingFormat{
 	},
 	{
 		KeyBindingLine:  "拖曳",
-		TitleOrInfoLine: "移動左右面板之間的分界線",
+		TitleOrInfoLine: "複製選取的文字 / 移動左右面板之間的分界線",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "v",
+		TitleOrInfoLine: "開始選取目前文字的行（按 y 複製）[!!]",
 		LineType:        INFO,
 	},
 	{

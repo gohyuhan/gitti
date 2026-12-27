@@ -31,6 +31,14 @@ func GittiKeyInteraction(msg tea.KeyPressMsg, m *types.GittiModel) (*types.Gitti
 		return handlePanelFilterKeyInput(msg, m)
 	}
 
+	if !isInputFocused(m) {
+		if cmd, isUsed := handleSelectionKey(m, msg.String()); isUsed {
+			return m, cmd
+		}
+	} else {
+		m.Selection = types.Selection{}
+	}
+
 	// for typing mode, it will always and must be a pop up
 	if m.IsTyping.Load() {
 		return handler.HandleTypingKeyBindingInteraction(msg, m)
@@ -54,4 +62,9 @@ func GittiPasteInteraction(msg tea.PasteMsg, m *types.GittiModel) (*types.GittiM
 		return handler.HandleTypingPaste(msg, m)
 	}
 	return m, nil
+}
+
+func isInputFocused(m *types.GittiModel) bool {
+	popUp, ok := m.PopUpModel.(types.InputPopUp)
+	return ok && m.IsTyping.Load() && len(popUp.Inputs()) > 0
 }

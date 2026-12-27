@@ -95,6 +95,9 @@ var eN = LanguageMapping{
 	FileTypeUnSupportedPreview:          "The current selected file type is not supported for preview",
 	WindowTooSmall:                      "Window too small",
 	ShowAllPanelsHint:                   "[z] all panels",
+	KeyBindingForSelection:              []string{"[↑/↓] mark more lines", "[y] copy", "[esc] cancel"},
+	CopyLinesSucceeded:                  "Copied %d lines",
+	CopySentToTerminal:                  "The text was sent to the terminal. It decides whether the text goes into the clipboard.",
 	Loading:                             "Loading...",
 	TimeAgoParseError:                   "TIME PARSE ERROR",
 	TimeAgoJustNow:                      "just now",
@@ -1114,7 +1117,12 @@ var enGlobalKeyBinding = []KeyBindingMappingFormat{
 	},
 	{
 		KeyBindingLine:  "drag",
-		TitleOrInfoLine: "move the border between the left and the right panels",
+		TitleOrInfoLine: "copy the marked text / move the border between the left and the right panels",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "v",
+		TitleOrInfoLine: "start to mark lines of the focused text (then y to copy) [!!]",
 		LineType:        INFO,
 	},
 	{

@@ -3,6 +3,7 @@ package files
 import (
 	"charm.land/bubbles/v2/viewport"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -23,7 +24,7 @@ func InitGitDiscardFileLineChangeConfirmPopUpModel(m *types.GittiModel) {
 	vp.SetWidth(utils.PopUpWidth(m) - 4)
 
 	if detail := utils.DetailPanel(m, m.CurrentSelectedComponent); detail != nil && detail.Line < len(detail.Diff) {
-		vp.SetContent(utils.ExpandTabs("  " + detail.Diff[detail.Line]))
+		vp.SetContent(textview.ExpandTabs("  " + detail.Diff[detail.Line]))
 	}
 
 	popUpModel := &GitDiscardFileLineChangeConfirmPopUpModel{

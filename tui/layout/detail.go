@@ -12,6 +12,7 @@ import (
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 	gittiutils "github.com/gohyuhan/gitti/utils"
@@ -36,8 +37,12 @@ func UpdateDetailContent(m *types.GittiModel, update types.DetailPanelStateAndLa
 		stageType, line = focused.StageType, focused.Line
 	}
 	for i := range m.Details {
-		m.Details[i].DetailContent = update.Contents[i]
-		m.Details[i].Viewport.SetContent(utils.ExpandTabs(update.Contents[i].Text))
+		detail := &m.Details[i]
+		if m.Selection.Text == &detail.Viewport && detail.Text != update.Contents[i].Text {
+			m.Selection = types.Selection{}
+		}
+		detail.DetailContent = update.Contents[i]
+		detail.Viewport.SetContent(textview.ExpandTabs(update.Contents[i].Text))
 	}
 	if m.CurrentSelectedComponent == constant.LogComponentPanel {
 		m.Details[0].Viewport.GotoBottom()
@@ -81,6 +86,9 @@ func ClearDetailPanels(m *types.GittiModel) {
 	m.ShowDetailPanelTwo.Store(false)
 	for i := range m.Details {
 		detail := &m.Details[i]
+		if m.Selection.Text == &detail.Viewport {
+			m.Selection = types.Selection{}
+		}
 		stageType := ""
 		if m.IsLineEditingState.Load() {
 			stageType = detail.StageType
@@ -202,7 +210,7 @@ func renderDetailPanel(m *types.GittiModel, component string, place types.Place)
 		return ""
 	}
 	detail := utils.DetailPanel(m, component)
-	label, text := detail.Label, detail.Viewport.View()
+	label, text := detail.Label, textview.View(m, &detail.Viewport)
 	if m.IsLineEditingState.Load() {
 		label = joinTitle(i18n.LANGUAGEMAPPING.LineEditingModeTitle, label)
 		if detail.Diff != nil {
@@ -232,6 +240,23 @@ func detailTitle(label string, title string, width int) string {
 	label = ansi.Truncate(label, max(0, width), "…")
 	title = utils.TruncateStringLeft(title, width-ansi.StringWidth(label))
 	return style.TitleNonCurrentComponentStyle.Render(label) + style.TitleCurrentComponentStyle.Render(title)
+}
+
+// ------------------------------------
+//
+//	Return the column of the screen where the text of a detail panel starts
+//
+// ------------------------------------
+func DetailTextLeft(m *types.GittiModel, component string) int {
+	places := detailPlaces(m)
+	left := places[0].X + 1
+	if component == constant.DetailComponentPanelTwo {
+		left = places[1].X + 1
+	}
+	if m.IsLineEditingState.Load() {
+		left += lineCursorWidth
+	}
+	return left
 }
 
 func joinTitle(first string, second string) string {

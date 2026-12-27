@@ -7,14 +7,15 @@ import (
 	"github.com/gohyuhan/gitti/tui/interaction/handler/keyutil"
 	"github.com/gohyuhan/gitti/tui/interaction/handler/nontyping"
 	"github.com/gohyuhan/gitti/tui/layout"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
 // ------------------------------------
 //
 //	Handle mouse interactions: a left click acts on what is under the mouse, a drag moves the border
-//	between the left and the right panels, and the wheel moves the list or text under the mouse, or
-//	the open popup
+//	between the left and the right panels or marks a text, which is copied when the button is
+//	released, and the wheel moves the list or text under the mouse, or the open popup
 //
 // ------------------------------------
 func GittiMouseInteraction(msg tea.MouseMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
@@ -30,6 +31,11 @@ func GittiMouseInteraction(msg tea.MouseMsg, m *types.GittiModel) (*types.GittiM
 	case tea.MouseReleaseMsg:
 		model, cmd := drag(m, mouse)
 		m.Mouse.IsDividerDragged = false
+		if m.Selection.State == types.SelectionDragged {
+			cmd = copySelection(m)
+		} else {
+			m.Selection = types.Selection{}
+		}
 		return model, cmd
 	}
 
@@ -48,11 +54,13 @@ func GittiMouseInteraction(msg tea.MouseMsg, m *types.GittiModel) (*types.GittiM
 
 // ------------------------------------
 //
-//	Move the border between the left and the right panels along with the mouse while it is dragged
+//	Move the border between the left and the right panels along with the mouse while it is dragged,
+//	or mark the text up to the mouse
 //
 // ------------------------------------
 func drag(m *types.GittiModel, mouse tea.Mouse) (*types.GittiModel, tea.Cmd) {
 	if !m.Mouse.IsDividerDragged {
+		textview.Drag(m, mouse.X, mouse.Y)
 		return m, nil
 	}
 	return nontyping.SetLeftPanelRatio(m, layout.LeftPanelRatio(m, mouse.X+m.Mouse.DividerGrab))

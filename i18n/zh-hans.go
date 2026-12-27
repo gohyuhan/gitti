@@ -95,6 +95,9 @@ var zH_HANS = LanguageMapping{
 	FileTypeUnSupportedPreview:          "当前选择的文件类型不支持预览",
 	WindowTooSmall:                      "窗口太小",
 	ShowAllPanelsHint:                   "[z] 所有面板",
+	KeyBindingForSelection:              []string{"[↑/↓] 选择更多行", "[y] 复制", "[esc] 取消"},
+	CopyLinesSucceeded:                  "已复制 %d 行",
+	CopySentToTerminal:                  "文本已发送给终端，是否写入剪贴板由终端决定。",
 	Loading:                             "加载中...",
 	TimeAgoParseError:                   "时间解析错误",
 	TimeAgoJustNow:                      "刚刚",
@@ -1116,7 +1119,12 @@ var zhHansGlobalKeyBinding = []KeyBindingMappingFormat{
 	},
 	{
 		KeyBindingLine:  "拖动",
-		TitleOrInfoLine: "移动左右面板之间的分界线",
+		TitleOrInfoLine: "复制选中的文本 / 移动左右面板之间的分界线",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "v",
+		TitleOrInfoLine: "开始选择当前文本的行（按 y 复制）[!!]",
 		LineType:        INFO,
 	},
 	{

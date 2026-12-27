@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"charm.land/bubbles/v2/list"
+	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/interaction/handler"
 	"github.com/gohyuhan/gitti/tui/layout"
 	"github.com/gohyuhan/gitti/tui/services"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -36,6 +38,7 @@ var popUpsWithPicks = []string{
 // ------------------------------------
 func handleLeftMouseClick(msg tea.MouseClickMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
 	mouse := msg.Mouse()
+	m.Selection = types.Selection{}
 	if m.ShowPopUp.Load() {
 		return clickPopUp(m, mouse)
 	}
@@ -53,11 +56,14 @@ func handleLeftMouseClick(msg tea.MouseClickMsg, m *types.GittiModel) (*types.Gi
 	m.IsPanelFiltering.Store(false) // the filter stays, like after enter
 	switch {
 	case isDetails:
+		text, left := &utils.DetailPanel(m, component).Viewport, layout.DetailTextLeft(m, component)
+		textview.Press(m, text, left, top+1, mouse.X, mouse.Y)
 		focusDetailPanel(m, component)
 		if detail := utils.DetailPanel(m, component); m.IsLineEditingState.Load() {
 			layout.MoveLineCursor(detail, func(int, int, int) int { return detail.Viewport.YOffset() + mouse.Y - top - 1 })
 		}
 	case component == constant.LogComponentPanel:
+		textview.Press(m, &m.CurrentLogComponentViewport, m.Places.Log.X+1, top+1, mouse.X, mouse.Y)
 		if m.CurrentSelectedComponent != component {
 			m.CurrentSelectedComponent = component
 			m.DetailPanelParentComponent = ""
@@ -144,6 +150,9 @@ func clickPopUp(m *types.GittiModel, mouse tea.Mouse) (*types.GittiModel, tea.Cm
 			if popUp, ok := m.PopUpModel.(types.InputPopUp); ok {
 				handler.FocusInput(popUp, view)
 			}
+		case *viewport.Model:
+			left, top := m.PopUpPlace.X+part.Place.X, m.PopUpPlace.Y+part.Place.Y-part.HiddenRows
+			textview.Press(m, view, left, top, mouse.X, mouse.Y)
 		case *list.Model:
 			index := clickedItem(view, y-part.Place.Y+part.HiddenRows)
 			if index >= 0 && index != view.Index() {

@@ -95,6 +95,9 @@ var jA = LanguageMapping{
 	FileTypeUnSupportedPreview:          "現在選択されているファイル形式はプレビューに対応していません",
 	WindowTooSmall:                      "ウィンドウが小さすぎます",
 	ShowAllPanelsHint:                   "[z] 全パネル",
+	KeyBindingForSelection:              []string{"[↑/↓] 行の選択を広げる", "[y] コピー", "[esc] キャンセル"},
+	CopyLinesSucceeded:                  "%d 行をコピーしました",
+	CopySentToTerminal:                  "テキストを端末に送りました。クリップボードに入るかどうかは端末の設定によります。",
 	Loading:                             "読み込み中...",
 	TimeAgoParseError:                   "時刻解析エラー",
 	TimeAgoJustNow:                      "たった今",
@@ -1117,7 +1120,12 @@ var jaGlobalKeyBinding = []KeyBindingMappingFormat{
 	},
 	{
 		KeyBindingLine:  "ドラッグ",
-		TitleOrInfoLine: "左右のパネルの境界を動かす",
+		TitleOrInfoLine: "選択したテキストをコピー / 左右のパネルの境界を動かす",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "v",
+		TitleOrInfoLine: "フォーカス中のテキストの行選択を始める（y でコピー）[!!]",
 		LineType:        INFO,
 	},
 	{

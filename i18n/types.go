@@ -122,6 +122,9 @@ type LanguageMapping struct {
 	FileTypeUnSupportedPreview  string
 	WindowTooSmall              string
 	ShowAllPanelsHint           string
+	KeyBindingForSelection      []string
+	CopyLinesSucceeded          string
+	CopySentToTerminal          string
 	Loading                     string
 	TimeAgoParseError           string
 	TimeAgoJustNow              string
