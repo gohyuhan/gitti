@@ -5,7 +5,6 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -65,7 +64,7 @@ func RenderWorktreeLockReasonInputPopUp(m *types.GittiModel) string {
 func RenderWorktreeRemoveWorktreeConfirmationPopUp(m *types.GittiModel) string {
 	popUp, ok := m.PopUpModel.(*WorktreeRemoveWorktreeConfirmationPopUpModel)
 	if ok {
-		popUpWidth := min(constant.MaxWorktreeRemoveWorktreeConfirmationPopUpWdith, int(float64(m.Width)*0.8))
+		popUpWidth := utils.PopUpWidth(m)
 		content := lipgloss.JoinVertical(
 			lipgloss.Left,
 			style.TitleStyle.Render(i18n.LANGUAGEMAPPING.WorktreeRemoveConfirmation),

@@ -94,7 +94,6 @@ const (
 	// InteractiveRebaseFixupSquashSelectionPopUpWidth will not be set as it will always take up 90% of the width, 65% for selection, 35% for rebase display
 	// InteractiveRebaseRewordSelectionPopUpWidth will not be set as it will always take up 90% of the width
 	// InteractiveRebaseDropSelectionPopUpWidth will not be set as it will always take up 90% of the width
-	MaxWorktreeRemoveWorktreeConfirmationPopUpWdith = 150
 
 	PopUpGlobalKeyBindingViewPortHeight                       = 18
 	PopUpGitCommitOutputViewPortHeight                        = 10
