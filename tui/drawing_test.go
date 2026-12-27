@@ -25,6 +25,7 @@ func TestReusedPartsLookLikeANewDrawing(t *testing.T) {
 	random := rand.New(rand.NewPCG(1, 2))
 	compare := func(action string) {
 		t.Helper()
+		app.model.Motion = types.Motion{} // a message that fades differs between two drawings
 		reused := layout.GittiMainPageView(app.model)
 		app.model.Drawing = types.Drawing{}
 		if layout.GittiMainPageView(app.model) != reused {
