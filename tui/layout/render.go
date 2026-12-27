@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/charmbracelet/x/ansi"
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 
 	"charm.land/lipgloss/v2"
@@ -33,11 +34,11 @@ func drawPanel(m *types.GittiModel, name string, frame style.Frame, content stri
 
 // ------------------------------------
 //
-//	Put blocks of the same width below each other
+//	Put blocks of the same width below each other. Empty ones are left out.
 //
 // ------------------------------------
 func joinRows(blocks ...string) string {
-	return strings.Join(blocks, "\n")
+	return strings.Join(slices.DeleteFunc(blocks, func(block string) bool { return block == "" }), "\n")
 }
 
 // ------------------------------------
@@ -72,41 +73,31 @@ func joinColumns(left string, right string) string {
 //	instead.
 //
 // ------------------------------------
-func renderGitStatusComponentPanel(m *types.GittiModel) string {
-	isSelected := m.CurrentSelectedComponent == constant.GitStatusComponentPanel
-	if m.CurrentGitRepoStatus == "" {
-		var remoteSyncStateLineString string
-		additionalWidth := 0
-
-		if m.RemoteSyncLocalState == "" || m.RemoteSyncRemoteState == "" {
-			remoteSyncStateLineString = style.ErrorStyle.Render("\uf00d")
-			additionalWidth += 1
-		} else {
-			local := style.LocalStatusStyle.Render(fmt.Sprintf("%s↑", m.RemoteSyncLocalState))
-			remote := style.RemoteStatusStyle.Render(fmt.Sprintf("%s↓", m.RemoteSyncRemoteState))
-
-			remoteSyncStateLineString = local + " " + remote
-			additionalWidth += 3 + lipgloss.Width(m.RemoteSyncLocalState) + lipgloss.Width(m.RemoteSyncRemoteState)
-		}
-
-		trackedUpStreamOrBranchName := m.CheckOutBranch
-		if m.BranchUpStream != "" {
-			trackedUpStreamOrBranchName = m.BranchUpStream
-		}
-
-		repoTrackBranchName := fmt.Sprintf(" %s -> %s %s", m.RepoName, m.TrackedUpstreamOrBranchIcon, trackedUpStreamOrBranchName)
-
-		// the max width is the window width - padding - the length of RemoteSyncStateLineString
-		repoTrackBranchName = utils.TruncateString(repoTrackBranchName, m.WindowLeftPanelWidth-constant.ListItemOrTitleWidthPad-additionalWidth)
-
-		return drawPanel(m, "status", style.Frame{Width: m.WindowLeftPanelWidth, Height: 1 + 2, IsSelected: isSelected}, remoteSyncStateLineString+repoTrackBranchName)
+func renderGitStatusComponentPanel(m *types.GittiModel, place types.Place) string {
+	const corners = 2
+	width := place.Width - borders - corners
+	var status string
+	if m.CurrentGitRepoStatus != "" {
+		text := fmt.Sprintf(i18n.LANGUAGEMAPPING.GitCertainStateStillInProgress, m.CurrentGitRepoStatus)
+		status = style.ErrorStyle.Render("!") + " " + utils.TruncateString(text, width-2)
 	} else {
-		var gitStateInProgress string
-
-		gitStateInProgress = utils.TruncateString(fmt.Sprintf(i18n.LANGUAGEMAPPING.GitCertainStateStillInProgress, m.CurrentGitRepoStatus), m.WindowLeftPanelWidth-constant.ListItemOrTitleWidthPad-2)
-
-		return drawPanel(m, "status", style.Frame{Width: m.WindowLeftPanelWidth, Height: 1 + 2, IsSelected: isSelected}, lipgloss.NewStyle().Foreground(style.ColorError).Render("!")+" "+gitStateInProgress)
+		sync := style.ErrorStyle.Render("\uf00d")
+		if m.RemoteSyncLocalState != "" && m.RemoteSyncRemoteState != "" {
+			sync = style.LocalStatusStyle.Render(m.RemoteSyncLocalState+"↑") + " " + style.RemoteStatusStyle.Render(m.RemoteSyncRemoteState+"↓")
+		}
+		branch := m.CheckOutBranch
+		if m.BranchUpStream != "" {
+			branch = m.BranchUpStream
+		}
+		text := fmt.Sprintf(" %s -> %s %s", m.RepoName, m.TrackedUpstreamOrBranchIcon, branch)
+		status = sync + utils.TruncateString(text, width-lipgloss.Width(sync))
 	}
+
+	frame := style.Frame{Width: place.Width, Height: place.Height, IsSelected: m.CurrentSelectedComponent == constant.GitStatusComponentPanel}
+	if place.Height == 1 {
+		frame.Title = status // the only line of the panel
+	}
+	return drawPanel(m, "status", frame, status)
 }
 
 // ------------------------------------
@@ -114,14 +105,17 @@ func renderGitStatusComponentPanel(m *types.GittiModel) string {
 //	Render a left panel with a list
 //
 // ------------------------------------
-func renderListPanel(m *types.GittiModel, component string, width int, height int) string {
+func renderListPanel(m *types.GittiModel, component string, place types.Place) string {
+	if place.Height == 0 {
+		return ""
+	}
 	panelList, _ := PanelList(m, component)
-	const borders, corners = 2, 4
+	width := place.Width - borders - 2 // without the corners
 	return drawPanel(m, component, style.Frame{
-		Title:      panelTitle(m, component, width-corners),
-		Footer:     panelFooter(m, component, width-corners),
-		Width:      width,
-		Height:     height + borders,
+		Title:      panelTitle(m, component, width),
+		Footer:     panelFooter(m, component, width),
+		Width:      place.Width,
+		Height:     place.Height,
 		IsSelected: m.CurrentSelectedComponent == component,
 	}, panelList.View())
 }
@@ -145,13 +139,13 @@ func commitPanel(m *types.GittiModel) string {
 //	bottom of the right column.
 //
 // ------------------------------------
-func renderLogComponentPanel(width int, height int, m *types.GittiModel) string {
+func renderLogComponentPanel(m *types.GittiModel) string {
 	isSelected := m.CurrentSelectedComponent == constant.LogComponentPanel
 	return drawPanel(m, "log", style.Frame{
 		Title:      style.TitleCurrentComponentStyle.Render("[/] " + i18n.LANGUAGEMAPPING.LogTitle),
 		Footer:     scrollPosition(&m.CurrentLogComponentViewport),
-		Width:      width,
-		Height:     height + 2,
+		Width:      m.Places.Log.Width,
+		Height:     m.Places.Log.Height,
 		IsSelected: isSelected,
 	}, m.CurrentLogComponentViewport.View())
 }
@@ -462,12 +456,12 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 	}
 
 	return m.Drawing.Part("keys", types.DrawingInput{Width: width, Contents: [5]string{strings.Join(keys, "\x00")}}, func() string {
-		keysWidth := width - lipgloss.Width(gitticonst.APPVERSION) - 3
-		keysLine := style.NewStyle.Width(keysWidth).Align(lipgloss.Left).Render(fitKeyBindingLine(keys, keysWidth))
-		version := style.NewStyle.Foreground(style.ColorYellowWarm).Render(gitticonst.APPVERSION)
-		return style.BottomKeyBindingStyle.
-			Width(width).
-			Height(constant.MainPageKeyBindingLayoutPanelHeight).
-			Render(lipgloss.JoinHorizontal(lipgloss.Top, keysLine, " ", version))
+		version := " " + gitticonst.APPVERSION
+		if width < minColumnsWithVersion {
+			version = ""
+		}
+		line := fitKeyBindingLine(keys, width-ansi.StringWidth(version))
+		return style.BottomKeyBindingStyle.Width(width).Height(hintRows).
+			Render(line + strings.Repeat(" ", max(0, width-ansi.StringWidth(line)-ansi.StringWidth(version))) + style.NewStyle.Foreground(style.ColorYellowWarm).Render(version))
 	})
 }

@@ -1,9 +1,10 @@
 package layout
 
 import (
-	"charm.land/bubbles/v2/viewport"
 	"fmt"
 	"strings"
+
+	"charm.land/bubbles/v2/viewport"
 
 	"github.com/charmbracelet/x/ansi"
 
@@ -98,19 +99,14 @@ func ClearDetailPanels(m *types.GittiModel) {
 //
 // ------------------------------------
 func ResizeDetailPanels(m *types.GittiModel) {
-	m.DetailComponentPanelLayout = constant.HORIZONTAL
-	// a cell of a terminal is about twice as high as it is wide
-	if m.DetailComponentPanelHeight*2 > m.DetailComponentPanelWidth {
-		m.DetailComponentPanelLayout = constant.VERTICAL
-	}
 	for i, place := range detailPlaces(m) {
 		vp := &m.Details[i].Viewport
-		width := place.Width - 2*constant.Padding
+		width := place.Width - borders
 		if m.IsLineEditingState.Load() {
 			width -= lineCursorWidth
 		}
 		vp.SetWidth(max(0, width))
-		vp.SetHeight(max(0, place.Height-2*constant.Padding))
+		vp.SetHeight(max(0, place.Height-borders))
 		vp.SetXOffset(vp.XOffset())
 		vp.SetYOffset(vp.YOffset())
 	}
@@ -119,30 +115,6 @@ func ResizeDetailPanels(m *types.GittiModel) {
 			showLineCursor(&m.Details[i])
 		}
 	}
-}
-
-// ------------------------------------
-//
-//	Return the places of the detail panels, borders included. Both share the right side while a file
-//	has staged and unstaged changes.
-//
-// ------------------------------------
-func detailPlaces(m *types.GittiModel) [2]types.Place {
-	whole := types.Place{X: m.WindowLeftPanelWidth, Width: m.DetailComponentPanelWidth, Height: m.DetailComponentPanelHeight + 2*constant.Padding}
-	if !m.ShowDetailPanelTwo.Load() {
-		return [2]types.Place{whole}
-	}
-	first, second := whole, whole
-	if m.DetailComponentPanelLayout == constant.HORIZONTAL {
-		first.Width /= 2
-		second.X += first.Width
-		second.Width -= first.Width
-	} else {
-		first.Height /= 2
-		second.Y += first.Height
-		second.Height -= first.Height
-	}
-	return [2]types.Place{first, second}
 }
 
 // ------------------------------------
@@ -218,17 +190,17 @@ func showLineCursor(detail *types.DetailPanel) {
 func renderDetailPanels(m *types.GittiModel) string {
 	places := detailPlaces(m)
 	first := renderDetailPanel(m, constant.DetailComponentPanel, places[0])
-	if !m.ShowDetailPanelTwo.Load() {
-		return first
-	}
 	second := renderDetailPanel(m, constant.DetailComponentPanelTwo, places[1])
-	if m.DetailComponentPanelLayout == constant.HORIZONTAL {
+	if places[1].X > places[0].X && first != "" {
 		return joinColumns(first, second)
 	}
 	return joinRows(first, second)
 }
 
 func renderDetailPanel(m *types.GittiModel, component string, place types.Place) string {
+	if place.Height == 0 {
+		return ""
+	}
 	detail := utils.DetailPanel(m, component)
 	label, text := detail.Label, detail.Viewport.View()
 	if m.IsLineEditingState.Load() {

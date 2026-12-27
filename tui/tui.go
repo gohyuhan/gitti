@@ -67,13 +67,14 @@ func (gAM *GittiAppModel) Init() tea.Cmd {
 func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 	m := gAM.model
+	defer layout.Arrange(m)
 	defer failurePopUp.ShowNext(m)
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.Width = msg.Width
 		m.Height = msg.Height
 		// recompute layout instantly
-		layout.TuiWindowSizing(m)
+		layout.Arrange(m)
 		// Initialize list components once, immediately after the first window resize.
 		// Valid dimensions are required to calculate item layouts (specifically text truncation);
 		// initializing earlier would cause the UI layout to break.

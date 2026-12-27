@@ -3,7 +3,6 @@ package nontyping
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/layout"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -25,7 +24,6 @@ func handleNonTypingTabKeyBindingInteraction(m *types.GittiModel) (*types.GittiM
 			m.CurrentSelectedComponentIndex = nextNavigation
 			m.CurrentSelectedComponent = constant.ComponentPanelNavigationList[nextNavigation]
 			m.DetailPanelParentComponent = ""
-			layout.LeftPanelDynamicResize(m)
 			services.FetchDetailComponentPanelInfoService(m, true)
 		}
 	} else {

@@ -98,8 +98,6 @@ func setupTestModel(t *testing.T) (*types.GittiModel, string, string) {
 		CurrentCommitLogOrRefLogComponentShowing: constant.SHOW_COMMITLOG,
 		CurrentRepoCommitLogInfoList:             commitList,
 		CurrentRepoCommitFilesList:               filesList,
-		WindowLeftPanelWidth:                     60,
-		CommitLogComponentPanelHeight:            20,
 		PanelFilterQuery:                         make(map[string]string),
 		TuiUpdateChannel:                         make(chan interface{}, 100),
 	}

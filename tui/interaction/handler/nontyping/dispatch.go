@@ -5,7 +5,6 @@ import (
 	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/interaction/handler/keyutil"
-	"github.com/gohyuhan/gitti/tui/layout"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/utils"
@@ -152,13 +151,11 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 	case "-":
 		if !m.ShowPopUp.Load() {
 			m.WindowLeftPanelRatio = max(settings.MINLEFTPANELWIDTHRATIO, m.WindowLeftPanelRatio-0.01)
-			layout.TuiWindowSizing(m)
 		}
 		return m, nil
 	case "+":
 		if !m.ShowPopUp.Load() {
 			m.WindowLeftPanelRatio = min(settings.MAXLEFTPANELWIDTHRATIO, m.WindowLeftPanelRatio+0.01)
-			layout.TuiWindowSizing(m)
 		}
 		return m, nil
 	case "<":

@@ -120,11 +120,7 @@ type LanguageMapping struct {
 	Fetch                       string
 	Push                        string
 	FileTypeUnSupportedPreview  string
-	TerminalSizeWarning         string
-	CurrentTerminalHeight       string
-	MinimumTerminalHeight       string
-	CurrentTerminalWidth        string
-	MinimumTerminalWidth        string
+	WindowTooSmall              string
 	Loading                     string
 	TimeAgoParseError           string
 	TimeAgoJustNow              string

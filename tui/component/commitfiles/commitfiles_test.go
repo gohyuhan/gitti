@@ -124,9 +124,7 @@ func TestInitCommitFilesList(t *testing.T) {
 		GitOperations: &api.GitOperations{
 			GitCommitLog: commitLog,
 		},
-		WindowLeftPanelWidth:          60,
-		CommitLogComponentPanelHeight: 20,
-		PanelFilterQuery:              make(map[string]string),
+		PanelFilterQuery: make(map[string]string),
 	}
 
 	ctx := context.Background()

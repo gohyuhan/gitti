@@ -12,7 +12,7 @@ import (
 // rendered detail panel; an extra line shifts the whole screen while scrolling.
 func TestALineWithTabsKeepsTheHeightOfTheDetailPanel(t *testing.T) {
 	const height = 4
-	m := &types.GittiModel{DetailComponentPanelWidth: 32, DetailComponentPanelHeight: height}
+	m := &types.GittiModel{Places: types.Places{Details: types.Place{Width: 32, Height: height + borders}}}
 	m.Details = [2]types.DetailPanel{{Viewport: viewport.New()}, {Viewport: viewport.New()}}
 
 	UpdateDetailContent(m, types.DetailPanelStateAndLayoutUpdateEventDataStructure{

@@ -15,6 +15,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/initialize"
 	"github.com/gohyuhan/gitti/tui/internal/apptest"
+	"github.com/gohyuhan/gitti/tui/layout"
 )
 
 func TestClickOnCommitFilesComponentPanel(t *testing.T) {
@@ -35,12 +36,9 @@ func TestClickOnCommitFilesComponentPanel(t *testing.T) {
 	t.Cleanup(func() { apptest.FinishBackgroundWork(t, m) })
 
 	// Set up layout dimensions
-	m.WindowLeftPanelWidth = 50
-	m.LocalBranchesComponentPanelHeight = 5
-	m.ModifiedFilesComponentPanelHeight = 5
-	m.CommitLogComponentPanelHeight = 10
-	m.StashComponentPanelHeight = 5
-	m.DetailComponentPanelHeight = 20
+	m.CurrentSelectedComponent = constant.CommitFilesComponentPanel
+	m.Width, m.Height = 140, 45
+	layout.Arrange(m)
 
 	// Set up commit files list
 	items := []list.Item{
@@ -51,13 +49,9 @@ func TestClickOnCommitFilesComponentPanel(t *testing.T) {
 	m.CurrentSelectedComponent = constant.CommitFilesComponentPanel
 
 	// 1. Click on second item of commit files panel
-	// Panel 0: 3 rows (top 0 to 2)
-	// Panel 1: 5+2 = 7 rows (top 3 to 9)
-	// Panel 2: 5+2 = 7 rows (top 10 to 16)
-	// Panel 3: top = 17. Border is 17, row 0 is 18, row 1 is 19.
 	clickMsg := tea.MouseClickMsg(tea.Mouse{
 		X:      10,
-		Y:      19,
+		Y:      m.Places.Left[3].Y + 2, // below the border and the first row
 		Button: tea.MouseLeft,
 	})
 
@@ -70,7 +64,7 @@ func TestClickOnCommitFilesComponentPanel(t *testing.T) {
 		t.Fatalf("expected commit files list index to be 1, got %d", m.CurrentRepoCommitFilesList.Index())
 	}
 
-	// 2. Click on detail panel (right side, x > 51, y < 20)
+	// 2. Click on detail panel
 	clickDetailMsg := tea.MouseClickMsg(tea.Mouse{
 		X:      60,
 		Y:      10,

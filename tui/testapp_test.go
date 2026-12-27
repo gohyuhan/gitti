@@ -245,7 +245,7 @@ func (app *testApp) wantPopUp(want string) {
 // selectPanel focuses a left panel by its component name.
 func (app *testApp) selectPanel(component string) *types.GittiModel {
 	app.t.Helper()
-	index := slices.Index(constant.ComponentPanelNavigationList, component)
+	index := slices.Index(constant.ComponentPanelNavigationList[:], component)
 	if index < 1 {
 		app.t.Fatalf("unknown panel %q", component)
 	}

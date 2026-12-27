@@ -1,82 +1,45 @@
 package layout
 
 import (
-	"fmt"
-
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup"
-	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
 // ------------------------------------
 //
-//	Assemble and return the full Gitti main page view string. Shows a terminal
-//	size warning if the window is too small. Otherwise joins all left-column
-//	panels and the right-column detail/log panels, then overlays any active
-//	popup centered on screen.
+//	Return the text of the whole screen: the panels, the key hints below them, and the open popup
+//	in front of them
 //
 // ------------------------------------
 func GittiMainPageView(m *types.GittiModel) string {
 	if m.Width < constant.MinWidth || m.Height < constant.MinHeight {
-		title := style.NewStyle.
-			Bold(true).
-			Render(i18n.LANGUAGEMAPPING.TerminalSizeWarning)
-
-		// Styles for the metric labels and values
-		labelStyle := style.NewStyle
-		passStyle := style.NewStyle.Foreground(style.ColorGreenSoft)
-		failStyle := style.NewStyle.Foreground(style.ColorError)
-
-		// Height
-		heightStatus := passStyle.Render(fmt.Sprintf("%s: %v", i18n.LANGUAGEMAPPING.CurrentTerminalHeight, m.Height))
-		if m.Height < constant.MinHeight {
-			heightStatus = failStyle.Render(fmt.Sprintf("%s: %v", i18n.LANGUAGEMAPPING.CurrentTerminalHeight, m.Height))
-		}
-
-		// Width
-		widthStatus := passStyle.Render(fmt.Sprintf("%s: %v", i18n.LANGUAGEMAPPING.CurrentTerminalWidth, m.Width))
-		if m.Width < constant.MinWidth {
-			widthStatus = failStyle.Render(fmt.Sprintf("%s: %v", i18n.LANGUAGEMAPPING.CurrentTerminalWidth, m.Width))
-		}
-
-		// Combine formatted text
-		warningLine := lipgloss.JoinVertical(
-			lipgloss.Center,
-			title,
-			fmt.Sprintf(
-				"\n%s %d\n%s %d\n%s\n%s",
-				labelStyle.Render(fmt.Sprintf("%s: ", i18n.LANGUAGEMAPPING.MinimumTerminalHeight)), constant.MinHeight,
-				labelStyle.Render(fmt.Sprintf("%s: ", i18n.LANGUAGEMAPPING.MinimumTerminalWidth)), constant.MinWidth,
-				heightStatus,
-				widthStatus,
-			),
-		)
-
-		centered := style.NewStyle.
-			Width(m.Width).
-			Height(m.Height).
-			Align(lipgloss.Center, lipgloss.Center).
-			Render(warningLine)
-
-		return centered
+		return ansi.Truncate(i18n.LANGUAGEMAPPING.WindowTooSmall, m.Width, "")
 	}
 
-	// --- Components ---
-	GitStatusPanel := renderGitStatusComponentPanel(m)
-	localBranchesOrTagOrRemotePanel := renderListPanel(m, constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel, m.WindowLeftPanelWidth, m.LocalBranchesComponentPanelHeight)
-	modifiedFilesPanel := renderListPanel(m, constant.ModifiedFilesComponentPanel, m.WindowLeftPanelWidth, m.ModifiedFilesComponentPanelHeight)
-	commitLogOrRefLogPanel := renderListPanel(m, commitPanel(m), m.WindowLeftPanelWidth, m.CommitLogComponentPanelHeight)
-	stashFilesPanel := renderListPanel(m, constant.StashComponentPanel, m.WindowLeftPanelWidth, m.StashComponentPanelHeight)
-	detailPanel := renderDetailPanels(m)
-	logPanel := renderLogComponentPanel(m.DetailComponentPanelWidth, m.LogComponentPanelHeight, m)
-	bottomBar := renderKeyBindingComponentPanel(m.Width, m)
-
-	leftColumn := joinRows(GitStatusPanel, localBranchesOrTagOrRemotePanel, modifiedFilesPanel, commitLogOrRefLogPanel, stashFilesPanel)
-	mainView := joinRows(joinColumns(leftColumn, joinRows(detailPanel, logPanel)), bottomBar)
+	var lists [constant.LeftPanelCount]string
+	for i, component := range constant.ComponentPanelNavigationList {
+		place := m.Places.Left[i]
+		switch component {
+		case constant.GitStatusComponentPanel:
+			lists[i] = renderGitStatusComponentPanel(m, place)
+		case constant.CommitLogOrRefLogComponentPanel:
+			lists[i] = renderListPanel(m, commitPanel(m), place)
+		default:
+			lists[i] = renderListPanel(m, component, place)
+		}
+	}
+	panels, details := joinRows(lists[:]...), joinRows(renderDetailPanels(m), renderLogComponentPanel(m))
+	if m.Places.Details.X > 0 || m.Places.Log.X > 0 {
+		panels = joinColumns(panels, details)
+	} else {
+		panels = joinRows(panels, details)
+	}
+	mainView := joinRows(panels, renderKeyBindingComponentPanel(m.Width, m))
 
 	if m.ShowPopUp.Load() {
 		// Render the popup view into a string.

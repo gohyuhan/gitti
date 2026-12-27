@@ -11,6 +11,7 @@ import (
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/logging"
+	"github.com/gohyuhan/gitti/tui/constant"
 )
 
 type GittiModel struct {
@@ -36,20 +37,10 @@ type GittiModel struct {
 	TrackedUpstreamOrBranchIcon                               string
 	Width                                                     int
 	Height                                                    int
-	WindowLeftPanelWidth                                      int // this is the left part of the window
 	WindowLeftPanelRatio                                      float64
-	DetailComponentPanelWidth                                 int // this is the right part of the window, will always be for detail component panel only
-	WindowCoreContentHeight                                   int // this is the height of the part where key binding panel is not included
-	DetailComponentPanelHeight                                int
-	LocalBranchesComponentPanelHeight                         int
-	TagsComponentPanelHeight                                  int
-	RemoteComponentPanelHeight                                int
-	WorktreeComponentPanelHeight                              int
-	ModifiedFilesComponentPanelHeight                         int
-	CommitLogComponentPanelHeight                             int
-	RefLogComponentPanelHeight                                int
-	StashComponentPanelHeight                                 int
-	LogComponentPanelHeight                                   int
+	IsZoomed                                                  bool        // only the panel with the focus is shown
+	Arrangement                                               Arrangement // what Places was worked out from
+	Places                                                    Places
 	CurrentRepoBranchesInfoList                               list.Model
 	CurrentRepoTagInfoList                                    list.Model
 	CurrentRepoModifiedFilesInfoList                          list.Model
@@ -64,7 +55,6 @@ type GittiModel struct {
 	DetailPanelParentComponent                                string         // this is to store the parent component that cause a move into the detail panel component, so that we can return back to the correct one
 	Details                                                   [2]DetailPanel // the second one shows the unstaged changes of a file that has staged ones too
 	ShowDetailPanelTwo                                        atomic.Bool
-	DetailComponentPanelLayout                                string
 	CurrentLogComponentViewport                               viewport.Model
 	ListNavigationIndexPosition                               GittiComponentsCurrentListNavigationIndexPosition
 	ShowPopUp                                                 atomic.Bool
@@ -157,6 +147,35 @@ type DetailContent struct {
 	Text      string
 	Diff      []string // the lines of Text as git printed them, when they are the changes of a file
 	StageType string   // which changes Diff has: constant.STAGE, constant.UNSTAGE, or "" when its lines cannot be edited
+}
+
+// Arrangement is everything that decides where the panels are
+type Arrangement struct {
+	Width, Height int
+	LeftRatio     float64
+	IsZoomed      bool
+	Focus         string // the selected component
+	FocusedList   string // the left panel that gets the most room
+}
+
+// Places has the place of every panel, borders included. A panel with the height 0 is not shown.
+type Places struct {
+	Left         [constant.LeftPanelCount]Place // in the order of constant.ComponentPanelNavigationList
+	Details, Log Place
+}
+
+// ------------------------------------
+//
+//	Return a place that is as wide as the left panels
+//
+// ------------------------------------
+func (p *Places) Lists() Place {
+	for _, place := range p.Left {
+		if place.Height > 0 {
+			return place
+		}
+	}
+	return Place{}
 }
 
 // Place is where something is on the screen

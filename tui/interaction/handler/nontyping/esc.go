@@ -87,6 +87,9 @@ func handleNonTypingEscKeyBindingInteraction(m *types.GittiModel) (*types.GittiM
 				m.CurrentSelectedComponent = m.DetailPanelParentComponent
 				m.DetailPanelParentComponent = ""
 			}
+		case constant.LogComponentPanel:
+			m.CurrentSelectedComponent = constant.ComponentPanelNavigationList[m.CurrentSelectedComponentIndex]
+			services.FetchDetailComponentPanelInfoService(m, true)
 		case constant.CommitFilesComponentPanel:
 			delete(m.PanelFilterQuery, constant.CommitFilesComponentPanel)
 			m.CurrentSelectedComponent = constant.CommitLogOrRefLogComponentPanel

@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,34 +28,65 @@ func (app *testApp) leftColumn() []string {
 	lines := strings.Split(app.screen(), "\n")
 	lines = lines[:len(lines)-1]
 	for i := range lines {
-		lines[i] = ansi.Cut(lines[i], 0, app.model.WindowLeftPanelWidth)
+		lines[i] = ansi.Cut(lines[i], 0, app.model.Places.Lists().Width)
 	}
 	return lines
 }
 
-func TestTheLeftPanelsFillEveryWindowSize(t *testing.T) {
-	app := newTestApp(t, manyCommits)
+// panelRows returns the number of rows inside the border of a left panel.
+func (app *testApp) panelRows(component string) int {
+	return app.model.Places.Left[slices.Index(constant.ComponentPanelNavigationList[:], component)].Height - 2
+}
+
+// checkScreen fails when the screen is not exactly as large as the window.
+func (app *testApp) checkScreen(name string) {
+	app.t.Helper()
+	width, height := app.model.Width, app.model.Height
+	screen := app.screen()
+	lines := strings.Split(screen, "\n")
+	if isTooSmall := width < constant.MinWidth || height < constant.MinHeight; isTooSmall {
+		if len(lines) != 1 || ansi.StringWidth(screen) > width {
+			app.t.Fatalf("%s: %q", name, screen)
+		}
+		return
+	}
+	if len(lines) != height {
+		app.t.Fatalf("%s: %d rows are drawn\n%s", name, len(lines), screen)
+	}
+	for row, line := range lines {
+		if got := ansi.StringWidth(line); got != width {
+			app.t.Fatalf("%s: row %d is %d cells wide\n%s", name, row, got, screen)
+		}
+	}
+}
+
+func TestTheScreenFitsEveryWindowSize(t *testing.T) {
+	app := newTestApp(t, manyCommits, func(app *testApp) {
+		app.write("a.txt", "staged\n")
+		app.git("add", ".")
+		app.write("a.txt", "unstaged\n")
+	})
 	app.selectPanel(constant.CommitLogOrRefLogComponentPanel)
 	app.press("enter")
-	if app.model.CurrentSelectedComponent != constant.CommitFilesComponentPanel {
-		t.Fatalf("enter opens %s", app.model.CurrentSelectedComponent)
+	var sizes [][2]int
+	for width := 1; width <= 200; width += 7 {
+		sizes = append(sizes, [2]int{width, 1 + width%9}, [2]int{width, 24}, [2]int{width, 45})
 	}
-	for height := constant.MinHeight; height <= 60; height++ {
-		for _, component := range append([]string{constant.GitStatusComponentPanel, constant.LogComponentPanel, constant.CommitFilesComponentPanel}, leftPanels...) {
-			for _, isDetail := range []bool{false, true} {
-				app.model.DetailPanelParentComponent, app.model.CurrentSelectedComponent = "", component
-				if isDetail {
+	for height := 1; height <= 60; height += 1 + height/20 {
+		sizes = append(sizes, [2]int{20, height}, [2]int{60, height}, [2]int{100, height})
+	}
+	components := append([]string{constant.GitStatusComponentPanel, constant.LogComponentPanel, constant.CommitFilesComponentPanel}, leftPanels...)
+	for _, size := range sizes {
+		for _, component := range components {
+			for _, focus := range []string{component, constant.DetailComponentPanel, constant.DetailComponentPanelTwo} {
+				app.model.DetailPanelParentComponent, app.model.CurrentSelectedComponent = "", focus
+				if focus != component {
 					app.model.DetailPanelParentComponent = component
-					app.model.CurrentSelectedComponent = constant.DetailComponentPanel
 				}
-				app.resize(100, height)
-				name := fmt.Sprintf("height %d, %s, details %t", height, component, isDetail)
-				lines := strings.Split(app.screen(), "\n")
-				if len(lines) != height {
-					t.Fatalf("%s: %d rows are drawn", name, len(lines))
-				}
-				if last := app.leftColumn()[height-2]; !strings.ContainsAny(last, "╰╚") {
-					t.Fatalf("%s: the left panels end before the hint line: %q", name, last)
+				app.model.ShowDetailPanelTwo.Store(component == constant.ModifiedFilesComponentPanel)
+				for _, app.model.IsZoomed = range []bool{false, true} {
+					app.resize(size[0], size[1])
+					app.checkScreen(fmt.Sprintf("%v, %s in %s, zoom %t", size, focus, component, app.model.IsZoomed))
 				}
 			}
 		}
@@ -67,14 +99,11 @@ func TestAShortWindowGivesTheFocusedPanelTheRoom(t *testing.T) {
 	for _, component := range leftPanels {
 		app.selectPanel(component)
 		for _, other := range leftPanels {
-			want := constant.CompactPanelHeight
+			want := 1
 			if other == component {
 				want = 9
 			}
-			height := map[string]int{
-				leftPanels[0]: app.model.LocalBranchesComponentPanelHeight, leftPanels[1]: app.model.ModifiedFilesComponentPanelHeight,
-				leftPanels[2]: app.model.CommitLogComponentPanelHeight, leftPanels[3]: app.model.StashComponentPanelHeight,
-			}[other]
+			height := app.panelRows(other)
 			if height != want {
 				t.Errorf("%s has the focus and %s has %d lines, want %d", component, other, height, want)
 			}
@@ -90,9 +119,9 @@ func TestAShortWindowGivesTheFocusedPanelTheRoom(t *testing.T) {
 	if t.Failed() {
 		t.Log("\n" + app.screen())
 	}
-	app.resize(80, constant.CompactLeftPanelWindowHeight)
-	if got := app.model.StashComponentPanelHeight; got != constant.MinUnSelectedComponentPanelHeight {
-		t.Errorf("a panel without focus has %d lines at %d rows", got, constant.CompactLeftPanelWindowHeight)
+	app.resize(80, 28)
+	if got := app.panelRows(constant.StashComponentPanel); got != constant.MinUnSelectedComponentPanelHeight {
+		t.Errorf("a panel without focus has %d lines at %d rows", got, 28)
 	}
 }
 

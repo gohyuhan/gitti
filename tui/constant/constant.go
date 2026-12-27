@@ -68,22 +68,17 @@ const (
 
 const (
 	SelectedLeftPanelComponentHeightRatio = 0.40
-	CompactLeftPanelWindowHeight          = 28 // in a window with fewer rows, the left panels without focus shrink to one line
-	CompactPanelHeight                    = 1
 	MinUnSelectedComponentPanelHeight     = 3 // this will ensure it will at least show 1 item within the list (so at its smallest. it will show, title, 1 item of the list and list counter)
 )
 
 const (
-	MinWidth  = 80
-	MinHeight = 24
+	MinWidth  = 20
+	MinHeight = 6
 
 	BranchDetailCommitCount = 50 // shown in the detail panel of a branch
 
 	TextAreaInputMinHeight = 3
 	TextAreaInputMaxHeight = 7
-
-	Padding                             = 1
-	MainPageKeyBindingLayoutPanelHeight = 1
 
 	MinLogComponentHeight   = 4
 	LogComponentHeightRatio = 0.15
@@ -125,8 +120,10 @@ const (
 	CommitFilesComponentPanel = "EC-CF"  // extended component panel - commit files component
 )
 
+const LeftPanelCount = 5
+
 // will be used by the key binding navigation of going to previous or next component panel
-var ComponentPanelNavigationList = []string{
+var ComponentPanelNavigationList = [LeftPanelCount]string{
 	GitStatusComponentPanel,
 	LocalBranchOrTagOrRemoteOrWorktreeComponentPanel,
 	ModifiedFilesComponentPanel,
@@ -137,11 +134,6 @@ var ComponentPanelNavigationList = []string{
 const (
 	AUTHOR_GITHUB   = "https://github.com/gohyuhan"
 	AUTHOR_LINKEDIN = "https://my.linkedin.com/in/yu-han-goh-209480200"
-)
-
-const (
-	HORIZONTAL = "HORIZONTAL"
-	VERTICAL   = "VERTICAL"
 )
 
 const (

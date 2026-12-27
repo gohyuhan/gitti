@@ -46,44 +46,46 @@ func PanelList(m *types.GittiModel, component string) (*list.Model, *int) {
 
 // ------------------------------------
 //
+//	Return every list that a left panel can show
+//
+// ------------------------------------
+func listsOfPanel(m *types.GittiModel, component string) []*list.Model {
+	switch component {
+	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
+		return []*list.Model{&m.CurrentRepoBranchesInfoList, &m.CurrentRepoTagInfoList, &m.CurrentRepoRemoteInfoList, &m.CurrentRepoWorktreeInfoList}
+	case constant.ModifiedFilesComponentPanel:
+		return []*list.Model{&m.CurrentRepoModifiedFilesInfoList}
+	case constant.CommitLogOrRefLogComponentPanel:
+		return []*list.Model{&m.CurrentRepoCommitLogInfoList, &m.CurrentRepoRefLogInfoList, &m.CurrentRepoCommitFilesList}
+	case constant.StashComponentPanel:
+		return []*list.Model{&m.CurrentRepoStashInfoList}
+	}
+	return nil
+}
+
+// ------------------------------------
+//
 //	Return the component at a position of the screen and the row of its top border, or "" when
 //	there is none
 //
 // ------------------------------------
 func PanelAt(m *types.GittiModel, x int, y int) (component string, top int) {
-	const borders = 2
-	if x < 0 || y < 0 {
-		return "", 0
-	}
-	if x < m.WindowLeftPanelWidth {
-		for _, panel := range []struct {
-			component string
-			height    int
-		}{
-			{constant.GitStatusComponentPanel, 1},
-			{constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel, m.LocalBranchesComponentPanelHeight},
-			{constant.ModifiedFilesComponentPanel, m.ModifiedFilesComponentPanelHeight},
-			{commitPanel(m), m.CommitLogComponentPanelHeight},
-			{constant.StashComponentPanel, m.StashComponentPanelHeight},
-		} {
-			if y < top+panel.height+borders {
-				return panel.component, top
+	for i, place := range m.Places.Left {
+		if place.Contains(x, y) {
+			component = constant.ComponentPanelNavigationList[i]
+			if component == constant.CommitLogOrRefLogComponentPanel {
+				component = commitPanel(m)
 			}
-			top += panel.height + borders
+			return component, place.Y
 		}
-		return "", 0
 	}
-
-	bottom := m.DetailComponentPanelHeight + borders
-	if y >= bottom {
-		if y < bottom+m.LogComponentPanelHeight+borders {
-			return constant.LogComponentPanel, bottom
+	for i, place := range detailPlaces(m) {
+		if place.Contains(x, y) {
+			return [...]string{constant.DetailComponentPanel, constant.DetailComponentPanelTwo}[i], place.Y
 		}
-		return "", 0
 	}
-	places := detailPlaces(m)
-	if second := places[1]; second.Contains(x, y) {
-		return constant.DetailComponentPanelTwo, second.Y
+	if m.Places.Log.Contains(x, y) {
+		return constant.LogComponentPanel, m.Places.Log.Y
 	}
-	return constant.DetailComponentPanel, 0
+	return "", 0
 }

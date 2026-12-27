@@ -37,7 +37,7 @@ func (app *testApp) wheel(x int, y int, button tea.MouseButton) {
 func (app *testApp) panelCenter(component string) (x int, y int) {
 	app.t.Helper()
 	for y := range app.model.Height {
-		for _, x := range []int{5, app.model.WindowLeftPanelWidth + 5, app.model.Width - 5} {
+		for _, x := range []int{5, app.model.Places.Details.X + 5, app.model.Width - 5} {
 			if at, top := layout.PanelAt(app.model, x, y); at == component && y > top+1 {
 				return x, y
 			}
@@ -175,7 +175,7 @@ func TestPanelAtMatchesTheScreen(t *testing.T) {
 		t.Helper()
 		screen := strings.Split(app.screen(), "\n")
 		for y, line := range screen[:len(screen)-1] {
-			for _, x := range []int{0, app.model.Width / 6, app.model.WindowLeftPanelWidth - 1, app.model.WindowLeftPanelWidth, app.model.Width - 1} {
+			for _, x := range []int{0, app.model.Width / 6, app.model.Places.Details.X - 1, app.model.Places.Details.X, app.model.Width - 1} {
 				cell := ansi.Cut(line, x, x+1)
 				_, top := layout.PanelAt(app.model, x, y)
 				component, _ := layout.PanelAt(app.model, x, y)
@@ -183,17 +183,17 @@ func TestPanelAtMatchesTheScreen(t *testing.T) {
 				if component == "" {
 					t.Fatalf("%s: nothing at %d,%d (%q)", name, x, y, cell)
 				}
-				isTitle := app.model.IsLineEditingState.Load() && x >= app.model.WindowLeftPanelWidth && y < 3
-				if (isTopLeft || isTopRight) != (y == top) && (x == 0 || x == app.model.Width-1 || x == app.model.WindowLeftPanelWidth) && !isTitle {
+				isTitle := app.model.IsLineEditingState.Load() && x >= app.model.Places.Details.X && y < 3
+				if (isTopLeft || isTopRight) != (y == top) && (x == 0 || x == app.model.Width-1 || x == app.model.Places.Details.X) && !isTitle {
 					t.Fatalf("%s: %q at %d,%d, but %s starts at row %d\n%s", name, cell, x, y, component, top, app.screen())
 				}
-				if (x == app.model.WindowLeftPanelWidth && isTopRight) || (x == app.model.WindowLeftPanelWidth-1 && isTopLeft) {
+				if (x == app.model.Places.Details.X && isTopRight) || (x == app.model.Places.Details.X-1 && isTopLeft) {
 					t.Fatalf("%s: the panels do not meet at column %d", name, x)
 				}
 			}
 		}
-		if app.model.DetailComponentPanelLayout == constant.HORIZONTAL {
-			middle := app.model.WindowLeftPanelWidth + app.model.DetailComponentPanelWidth/2
+		if right, _ := layout.PanelAt(app.model, app.model.Width-1, 1); right == constant.DetailComponentPanelTwo {
+			middle := app.model.Places.Details.X + app.model.Places.Details.Width/2
 			_, top := layout.PanelAt(app.model, middle, 5)
 			if cell := ansi.Cut(screen[top], middle, middle+1); cell != "╭" && cell != "╔" {
 				t.Fatalf("%s: the second diff does not start at column %d (%q)", name, middle, cell)

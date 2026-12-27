@@ -40,7 +40,6 @@ func handleLeftMouseClick(msg tea.MouseClickMsg, m *types.GittiModel) (*types.Gi
 			m.CurrentSelectedComponent = component
 			m.CurrentSelectedComponentIndex = leftPanelIndex(component)
 			m.DetailPanelParentComponent = ""
-			layout.LeftPanelDynamicResize(m)
 			services.FetchDetailComponentPanelInfoService(m, true)
 		} else if selectionChanged {
 			services.FetchDetailComponentPanelInfoService(m, true)

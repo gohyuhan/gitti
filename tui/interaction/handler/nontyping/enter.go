@@ -19,7 +19,6 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/tag"
 	"github.com/gohyuhan/gitti/tui/component/worktree"
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/layout"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
 	commitfilesPopUp "github.com/gohyuhan/gitti/tui/popup/commitfiles"
@@ -132,7 +131,6 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 						return m, nil
 					}
 					services.SwitchWorktreeService(m, selectedWorktree.WorktreePath)
-					layout.LeftPanelDynamicResize(m)
 					services.FetchDetailComponentPanelInfoService(m, true)
 				}
 

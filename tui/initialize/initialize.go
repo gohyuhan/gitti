@@ -89,7 +89,6 @@ func InitGittiModel(tuiUpdateChannel chan interface{}, repoPath string, repoName
 		CurrentRepoCommitFilesList:                                utils.NewPanelList(&list.Model{}, nil, commitfilesComponent.GitCommitFileItemDelegate{}),
 		DetailPanelParentComponent:                                "",
 		Details:                                                   [2]types.DetailPanel{{Viewport: vp}, {Viewport: vpTwo}},
-		DetailComponentPanelLayout:                                constant.HORIZONTAL,
 		CurrentLogComponentViewport:                               logVp,
 		ListNavigationIndexPosition:                               types.GittiComponentsCurrentListNavigationIndexPosition{LocalBranchComponent: 0, ModifiedFilesComponent: 0, StashComponent: 0, RefLogComponent: 0, TagComponent: 0, RemoteComponent: 0, WorktreeComponent: 0},
 		PopUpType:                                                 constant.NoPopUp,
@@ -177,7 +176,7 @@ func ReinitGittiModel(m *types.GittiModel, repoPath string, repoName string, git
 	m.CommitFilesCommitHash = ""
 	m.DetailPanelParentComponent = ""
 	m.Details = [2]types.DetailPanel{{Viewport: vp}, {Viewport: vpTwo}}
-	m.DetailComponentPanelLayout = constant.HORIZONTAL
+	m.Arrangement = types.Arrangement{}
 	m.ListNavigationIndexPosition = types.GittiComponentsCurrentListNavigationIndexPosition{LocalBranchComponent: 0, ModifiedFilesComponent: 0, StashComponent: 0, RefLogComponent: 0, TagComponent: 0, RemoteComponent: 0, WorktreeComponent: 0}
 	m.PopUpType = constant.NoPopUp
 	m.PopUpModel = struct{}{}
