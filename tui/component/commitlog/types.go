@@ -2,6 +2,7 @@ package commitlog
 
 import (
 	"io"
+	"slices"
 	"strings"
 
 	"charm.land/bubbles/v2/list"
@@ -17,6 +18,9 @@ import (
 const (
 	shortHashLength = 7
 	initialsWidth   = 3
+
+	minGraphWidth = 8 // four lines
+	moreLines     = '⋯'
 )
 
 // ------------------------------------
@@ -55,12 +59,14 @@ func (d GitCommitLogItemDelegate) Render(w io.Writer, m list.Model, index int, l
 	row.WriteString(hashColor.on + i.Hash[:shortHashLength] + hashColor.off + " ")
 	authorColor := graphColorOf(i.ColorID)
 	row.WriteString(authorColor.on + initialsOf(i.Author) + authorColor.off + " ")
-	writeGraph(&row, i.Graph)
+	width := m.Width() - constant.ListItemOrTitleWidthPad
+	graphWidth := max((width-shortHashLength-initialsWidth-2)/2, minGraphWidth) &^ 1 // whole columns
+	writeGraph(&row, fitGraph(i.Graph, graphWidth))
 	row.WriteByte(' ')
 	row.WriteString(strings.ReplaceAll(i.Message, "\t", " "))
 
 	content := row.String()
-	if width := m.Width() - constant.ListItemOrTitleWidthPad; lipgloss.Width(content) > width {
+	if lipgloss.Width(content) > width {
 		content = ansi.Truncate(content, max(width-3, 0), "") + "..."
 	}
 	if index == m.Index() {
@@ -116,6 +122,28 @@ func graphColorOf(colorID int) textColor {
 		return textColor{}
 	}
 	return graphColors[colorID%len(graphColors)]
+}
+
+// ------------------------------------
+//
+//	Cut the graph to width cells. One ⋯ stands for the lines that do not fit. The symbol of the
+//	commit always stays: when its line does not fit, it stands behind the ⋯.
+//
+// ------------------------------------
+func fitGraph(graph []git.Cell, width int) []git.Cell {
+	end := len(graph)
+	for end > 0 && graph[end-1].Char == ' ' {
+		end--
+	}
+	if end <= width {
+		return graph[:min(len(graph), width+1)]
+	}
+	more := git.Cell{Char: moreLines, ColorID: -1}
+	commit := slices.IndexFunc(graph, git.Cell.IsCommit)
+	if commit < width-1 {
+		return append(slices.Clone(graph[:width-1]), more)
+	}
+	return append(slices.Clone(graph[:width-2]), more, graph[commit])
 }
 
 // ------------------------------------

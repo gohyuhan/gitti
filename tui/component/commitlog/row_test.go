@@ -62,3 +62,27 @@ func TestTheGraphHasAColourForEveryLine(t *testing.T) {
 		t.Errorf("got %q, want %q", row.String(), want)
 	}
 }
+
+func TestAWideGraphLeavesRoomForTheMessage(t *testing.T) {
+	for _, test := range []struct{ graph, want string }{
+		{"● │ │ │ ", "● │ │ │ "},              // fits exactly
+		{"● │ │ │ │ ", "● │ │ │⋯"},            // one line too many
+		{"│ │ ◎─│─│─┐", "│ │ ◎─│⋯"},           // the commit is in the part that stays
+		{"│ │ │ │ │ ●─┘", "│ │ │ ⋯●"},         // the commit is in the part that goes
+		{"│ │ │ ● │ ", "│ │ │ ●⋯"},            // the last column that fits
+		{"● │                 ", "● │      "}, // blanks at the end need no ⋯
+	} {
+		var got strings.Builder
+		for _, cell := range fitGraph(graphOf(test.graph), 8) {
+			got.WriteRune(cell.Char)
+		}
+		if got.String() != test.want {
+			t.Errorf("%q becomes %q, want %q", test.graph, got.String(), test.want)
+		}
+	}
+
+	item := GitCommitLogItem{Hash: testHash, Author: "Ann Bee", Message: "a message to read", Graph: graphOf(strings.Repeat("│ ", 170) + "●─┘")}
+	if got, want := ansi.Strip(drawRow(item, 48)), "  0123456 AB  │ │ │ │ │ │ │ │ ⋯● a message to read"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
