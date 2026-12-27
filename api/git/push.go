@@ -74,7 +74,7 @@ func upstreamOfBranch(branchName string) (branchUpstream, bool) {
 	}
 	return branchUpstream{
 		remote:      parts[0],
-		branch:      strings.TrimPrefix(parts[1], branchRefPrefix),
+		branch:      strings.TrimPrefix(strings.TrimPrefix(parts[1], "refs/"), "heads/"), // git also accepts "heads/main" and "main"
 		trackingRef: parts[2],
 	}, true
 }
@@ -142,15 +142,23 @@ func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTar
 //	"refs/remotes/<remote>/<branch>". The setting remote.<name>.fetch decides it; "" when the
 //	remote branch has no local copy.
 //
+//	A setting with the full name of the remote branch comes first, as in git. One with a short
+//	name, e.g. "main:refs/remotes/origin/main", can also mean a tag on the remote.
+//
 // ------------------------------------
 func trackingRef(remoteName string, branchName string) string {
+	shortNameDestination := ""
 	for refspec := range strings.SplitSeq(readConfig("--get-all", "remote."+remoteName+".fetch"), "\n") {
 		source, destination, hasDestination := strings.Cut(strings.TrimPrefix(refspec, "+"), ":")
 		if wildcard, isMatch := matchRefPattern(source, branchRefPrefix+branchName); isMatch && hasDestination {
 			return strings.Replace(destination, "*", wildcard, 1)
 		}
+		isShortName := source == branchName || source == "heads/"+branchName
+		if isShortName && shortNameDestination == "" {
+			shortNameDestination = destination
+		}
 	}
-	return ""
+	return shortNameDestination
 }
 
 // ------------------------------------
@@ -188,7 +196,7 @@ func configuredDestinations(refspecs []string, branchName string) []string {
 			destination = strings.Replace(destination, "*", wildcard, 1)
 		}
 		if !strings.HasPrefix(destination, "refs/") {
-			destination = branchRefPrefix + destination
+			destination = branchRefPrefix + strings.TrimPrefix(destination, "heads/")
 		}
 		if !slices.Contains(destinations, destination) {
 			destinations = append(destinations, destination)

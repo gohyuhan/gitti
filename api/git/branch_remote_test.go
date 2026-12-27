@@ -424,9 +424,16 @@ func TestCountCommitsOnlyOnBranch(t *testing.T) {
 func TestGitSetRemoteAsTrackingUpstreamWithAnotherFetchSetting(t *testing.T) {
 	r := newPushRepo(t)
 	gr := InitGitRemote(make(chan string, 1000), r.lock, r.logger)
-	for _, test := range []struct{ refspec, want string }{
-		{"+refs/heads/other:refs/remotes/origin/other", ""},
-		{"+refs/heads/*:refs/cache/origin/*", "refs/cache/origin/main"},
+	gitCommit := InitGitCommit(make(chan string, 1000), r.lock, r.logger)
+	for _, test := range []struct{ refspec, want, merge string }{
+		{"+refs/heads/other:refs/remotes/origin/other", "", "refs/heads/main"},
+		{"+refs/heads/*:refs/cache/origin/*", "refs/cache/origin/main", "refs/heads/main"},
+		// git writes the name of the fetch setting
+		{"+main:refs/remotes/origin/main", "refs/remotes/origin/main", "main"},
+		{"+heads/main:refs/remotes/origin/main", "refs/remotes/origin/main", "heads/main"},
+		// git can not track a copy with a short name
+		{"+main:remotes/origin/main", "", "refs/heads/main"},
+		{"+refs/heads/main:remotes/origin/main", "remotes/origin/main", "refs/heads/main"},
 	} {
 		r.gitErr("branch", "--unset-upstream")
 		r.setRefspecs("fetch", test.refspec)
@@ -436,11 +443,14 @@ func TestGitSetRemoteAsTrackingUpstreamWithAnotherFetchSetting(t *testing.T) {
 		if err := gr.GitSetRemoteAsTrackingUpstream("origin", "main"); err != nil {
 			t.Errorf("%s: %v", test.refspec, err)
 		}
-		if remote, merge := r.git("config", "branch.main.remote"), r.git("config", "branch.main.merge"); remote != "origin" || merge != "refs/heads/main" {
+		if remote, merge := r.git("config", "branch.main.remote"), r.git("config", "branch.main.merge"); remote != "origin" || merge != test.merge {
 			t.Errorf("%s: main tracks %q of %q", test.refspec, merge, remote)
 		}
 		if got := strings.TrimSpace(r.git("for-each-ref", "--format=%(upstream)", "refs/heads/main")); got != test.want {
 			t.Errorf("%s: the upstream is %q, want %q", test.refspec, got, test.want)
+		}
+		if targets := gitCommit.PushTargets("origin", "main"); len(targets) != 1 || targets[0].Ref != "refs/heads/main" {
+			t.Errorf("%s: a push goes to %+v", test.refspec, targets)
 		}
 	}
 }

@@ -236,6 +236,7 @@ func TestPushFollowsTheConfiguredDestination(t *testing.T) {
 		{"HEAD", "refs/heads/main"},
 		{"refs/heads/main", "refs/heads/main"},
 		{"main:one main:two", "refs/heads/one refs/heads/two"},
+		{"main:heads/main", "refs/heads/main"},
 		{":", ""},
 		{"refs/heads/other:refs/heads/z", ""},
 		{"refs/tags/*", ""},
@@ -364,7 +365,7 @@ func TestTrackingRefFollowsTheFetchSetting(t *testing.T) {
 		{"^refs/heads/other +refs/heads/*:refs/a/*", "main", "refs/a/main"},
 		{"refs/heads/main +refs/heads/*:refs/a/*", "main", "refs/a/main"},
 		{"refs/heads/main", "main", ""},
-		{"main:refs/a/main", "main", ""},
+		{"+main:refs/a/main +refs/heads/*:refs/b/*", "main", "refs/b/main"},
 		{"", "main", ""},
 	} {
 		r.setRefspecs("fetch", test.refspecs)
@@ -380,19 +381,78 @@ func TestTrackingRefFollowsTheFetchSetting(t *testing.T) {
 	}
 }
 
+// A fetch also accepts a short name of the remote branch. Git finds no upstream then, so the expected
+// ref is the one that a real fetch writes.
+func TestTrackingRefOfAShortFetchSource(t *testing.T) {
+	for _, test := range []struct{ refspecs, branch, want string }{
+		{"main:refs/a/main", "main", "refs/a/main"},
+		{"+main:refs/a/main", "main", "refs/a/main"},
+		{"+heads/main:refs/a/main", "main", "refs/a/main"},
+		{"+dir/x:refs/a/x", "dir/x", "refs/a/x"},
+		{"+main:refs/a/main +dir/x:refs/a/x", "dir/x", "refs/a/x"},
+		{"+main:remotes/origin/copy", "main", "remotes/origin/copy"},
+		{"+main:refs/a/main", "dir/x", ""},
+		{"+x:refs/a/x", "dir/x", ""},
+		{"main", "main", ""},
+	} {
+		t.Run(test.refspecs+" "+test.branch, func(t *testing.T) {
+			r := newPushRepo(t)
+			r.git("push", "-q", "origin", "main~1:refs/heads/dir/x", "main~1:refs/heads/x")
+			r.setRefspecs("fetch", test.refspecs)
+			r.git("fetch", "-q")
+			if got := trackingRef("origin", test.branch); got != test.want {
+				t.Fatalf("got %q, want %q", got, test.want)
+			}
+			if test.want == "" {
+				return
+			}
+			if fetched, _, _ := strings.Cut(r.remoteLog(test.branch), "\t"); r.git("rev-parse", test.want) != fetched {
+				t.Fatalf("git did not fetch %s into %s", test.branch, test.want)
+			}
+		})
+	}
+}
+
+// A fetch of "main" prefers a tag of that name on the remote. The copy is not the branch then, and
+// the push is refused.
+func TestSafeForcePushWhenAShortFetchSourceIsATag(t *testing.T) {
+	r := newPushRepo(t)
+	r.git("push", "-q", "origin", "main~1:refs/tags/main")
+	r.git("update-ref", "-d", "refs/remotes/origin/main")
+	r.setRefspecs("fetch", "+main:refs/remotes/origin/main")
+	r.git("fetch", "-q", "--no-tags")
+	if r.git("rev-parse", "refs/remotes/origin/main") != r.git("rev-parse", "main~1") {
+		t.Fatal("git did not fetch the tag")
+	}
+	r.git("commit", "-q", "--amend", "-m", "B2")
+	before := r.remoteLog("main")
+	if status, output := r.push(FORCEPUSHSAFE); status == 0 || r.remoteLog("main") != before {
+		t.Fatalf("the remote branch was replaced: %s", output)
+	}
+}
+
 // The protection of a safe force push works wherever the fetch setting puts the remote branches.
 func TestSafeForcePushWithAnotherFetchSetting(t *testing.T) {
-	for name, setUp := range map[string]func(r *pushRepo){
+	setUps := map[string]func(r *pushRepo){
 		"configured destination": func(r *pushRepo) { r.setRefspecs("push", "main:refs/heads/main") },
 		"upstream":               func(r *pushRepo) {},
 		"no upstream":            func(r *pushRepo) { r.git("branch", "--unset-upstream") },
+	}
+	for _, test := range []struct{ refspec, setUp string }{
+		{"+refs/heads/*:refs/cache/origin/*", "configured destination"},
+		{"+refs/heads/*:refs/cache/origin/*", "upstream"},
+		{"+refs/heads/*:refs/cache/origin/*", "no upstream"},
+		{"+main:refs/remotes/origin/main", "configured destination"},
+		{"+main:refs/remotes/origin/main", "upstream"},
+		{"+main:refs/remotes/origin/main", "no upstream"},
+		{"+heads/main:refs/remotes/origin/main", "upstream"},
 	} {
-		t.Run(name, func(t *testing.T) {
+		t.Run(test.refspec+" "+test.setUp, func(t *testing.T) {
 			r := newPushRepo(t)
 			r.git("update-ref", "-d", "refs/remotes/origin/main")
-			r.setRefspecs("fetch", "+refs/heads/*:refs/cache/origin/*")
+			r.setRefspecs("fetch", test.refspec)
 			r.git("fetch", "-q")
-			setUp(r)
+			setUps[test.setUp](r)
 
 			r.git("commit", "-q", "--amend", "-m", "B2")
 			if status, output := r.push(FORCEPUSHSAFE); status != 0 {

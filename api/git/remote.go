@@ -220,7 +220,9 @@ func (gr *GitRemote) GitSetRemoteAsTrackingUpstream(remoteName string, branchNam
 	}
 
 	remoteBranchRef := trackingRef(remoteName, branchName)
-	remoteBranchExists := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", remoteBranchRef}, false).Run() == nil
+	// git can not track a copy that the fetch setting gives a short name, e.g. "remotes/origin/main"
+	remoteBranchExists := strings.HasPrefix(remoteBranchRef, "refs/") &&
+		executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", remoteBranchRef}, false).Run() == nil
 
 	var gitArgsList [][]string
 	if remoteBranchExists {
