@@ -1,6 +1,7 @@
 package motion
 
 import (
+	"fmt"
 	"math"
 	"strings"
 	"testing"
@@ -54,7 +55,7 @@ func TestEffectsDoNotJumpBetweenFrames(t *testing.T) {
 			now, changed, sum := sceneAt(name, size, min(at, 1)), 0.0, 0.0
 			for i := range now.pixels {
 				a, b := black.mix(before.pixels[i].rgb, before.strength*before.pixels[i].strength), black.mix(now.pixels[i].rgb, now.strength*now.pixels[i].strength)
-				changed += math.Abs(a.r-b.r) + math.Abs(a.g-b.g) + math.Abs(a.b-b.b)
+				changed += a.distance(b)
 				sum += b.r + b.g + b.b
 			}
 			pixels := 3 * 255 * float64(len(now.pixels))
@@ -112,12 +113,34 @@ func TestColorsAreDeeperOnABrightBackground(t *testing.T) {
 		canvas, s := lipgloss.NewCanvas(1, 1), newScene(1, 1)
 		s.disc(0.5, 1, 9, ice[2], 1)
 		s.showOn(canvas, 0, m)
-		return rgbOf(canvas.CellAt(0, 0).Style.Fg, rgb{})
+		return rgbOf(canvas.CellAt(0, 0).Style.Bg, rgb{})
 	}
-	if got := show("#1e1e2e"); got != ice[2] {
+	if got := show("#1e1e2e"); got.distance(ice[2]) > 2 {
 		t.Errorf("on a dark background: %v, want %v", got, ice[2])
 	}
 	if got := show("#eff1f5"); got.r >= ice[2].r || got.g >= ice[2].g {
 		t.Errorf("on a bright background: %v is not deeper than %v", got, ice[2])
+	}
+}
+
+func TestEffectsUseFewColors(t *testing.T) {
+	m := &types.GittiModel{Width: 101, Height: 15}
+	screen := strings.TrimSuffix(strings.Repeat(strings.Repeat(" ", 101)+"\n", 15), "\n")
+	for name, effect := range effects {
+		drawn, frames := map[string]bool{}, 0
+		for age := frameDuration; age < effect.duration; age += frameDuration {
+			frames++
+			m.Motion.Effect = types.Effect{Animation: name, Start: time.Now().Add(-age)}
+			canvas := lipgloss.NewCanvas(101, 15).Compose(lipgloss.NewLayer(DrawEffect(m, screen, types.Place{Width: 101, Height: 15})))
+			for i := range 101 * 15 {
+				if cell := canvas.CellAt(i%101, i/101); !isBlank(cell.Content) {
+					drawn[fmt.Sprint(cell.Content, cell.Style.Fg, cell.Style.Bg)] = true
+				}
+			}
+		}
+		t.Logf("%-10s %5d different characters in %d frames", name, len(drawn), frames)
+		if len(drawn) > 8000 {
+			t.Errorf("%s draws %d different characters", name, len(drawn))
+		}
 	}
 }

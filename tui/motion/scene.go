@@ -34,8 +34,22 @@ func rgbOf(c color.Color, otherwise rgb) rgb {
 	return rgb{float64(r >> 8), float64(g >> 8), float64(b >> 8)}
 }
 
+// Terminals that are built on xterm.js, such as the one of VS Code, draw wrong characters after too
+// many combinations of a character and its colors. So a cell whose halves are alike is a space, which
+// can have any color, and the colors of a character are rounded: at an edge nobody sees that.
+const (
+	alike    = 45 // the distance between two colors
+	edgeStep = 16
+	textStep = 6
+)
+
 func (c rgb) color() color.Color {
 	return color.RGBA{uint8(c.r + 0.5), uint8(c.g + 0.5), uint8(c.b + 0.5), 255}
+}
+
+func (c rgb) rounded(step float64) color.Color {
+	round := func(value float64) float64 { return min(255, step*math.Round(value/step)) }
+	return rgb{round(c.r), round(c.g), round(c.b)}.color()
 }
 
 // mix returns the color after the part t of the way to the other one.
@@ -47,6 +61,11 @@ func (c rgb) isBright() bool { return 0.3*c.r+0.6*c.g+0.1*c.b > 128 }
 
 // deeper returns a color that is easier to see on a bright background.
 func (c rgb) deeper() rgb { return rgb{c.r * c.r / 255, c.g * c.g / 255, c.b * c.b / 255} }
+
+// distance returns how far two colors are apart, over all three parts.
+func (c rgb) distance(other rgb) float64 {
+	return math.Abs(c.r-other.r) + math.Abs(c.g-other.g) + math.Abs(c.b-other.b)
+}
 
 // palette has colors in the order in which an animation goes through them.
 type palette []rgb
@@ -185,7 +204,7 @@ func (s *scene) showOn(canvas *lipgloss.Canvas, left int, m *types.GittiModel) {
 				if isBlank(cell.Content) && cell.Style.Attrs == 0 {
 					cell.Content, from = s.glyphs[i], rgbOf(cell.Style.Bg, background(m))
 				}
-				cell.Style.Fg = from.mix(s.glyphLights[i].rgb, shown).color()
+				cell.Style.Fg = from.mix(s.glyphLights[i].rgb, shown).rounded(textStep)
 				canvas.SetCell(left+column, row, &cell)
 			}
 			continue
@@ -215,22 +234,24 @@ func tint(canvas *lipgloss.Canvas, column int, row int, upper light, lower light
 			both.rgb = upper.mix(lower.rgb, lower.strength/sum)
 		}
 		both.strength = (upper.strength + lower.strength) / 2
-		cell.Style.Fg = rgbOf(cell.Style.Fg, foreground(m)).mix(both.rgb, both.strength).color()
+		cell.Style.Fg = rgbOf(cell.Style.Fg, foreground(m)).mix(both.rgb, both.strength).rounded(textStep)
 		if cell.Style.Bg != nil || m.Motion.Background != nil {
-			cell.Style.Bg = behind.mix(both.rgb, both.strength).color()
+			cell.Style.Bg = behind.mix(both.rgb, both.strength).rounded(textStep)
 		}
 		canvas.SetCell(column, row, &cell)
 		return
 	}
 	cell.Width = 1
+	above, under := behind.mix(upper.rgb, upper.strength), behind.mix(lower.rgb, lower.strength)
 	switch {
+	case above.distance(under) < alike:
+		cell.Content, cell.Style.Bg = " ", above.mix(under, 0.5).color()
 	case lower.strength <= barelySeen:
-		cell.Content, cell.Style.Fg = "▀", behind.mix(upper.rgb, upper.strength).color()
+		cell.Content, cell.Style.Fg = "▀", above.rounded(edgeStep)
 	case upper.strength <= barelySeen:
-		cell.Content, cell.Style.Fg = "▄", behind.mix(lower.rgb, lower.strength).color()
+		cell.Content, cell.Style.Fg = "▄", under.rounded(edgeStep)
 	default:
-		cell.Content, cell.Style.Fg = "▀", behind.mix(upper.rgb, upper.strength).color()
-		cell.Style.Bg = behind.mix(lower.rgb, lower.strength).color()
+		cell.Content, cell.Style.Fg, cell.Style.Bg = "▀", above.rounded(edgeStep), under.rounded(edgeStep)
 	}
 	canvas.SetCell(column, row, &cell)
 }
