@@ -21,7 +21,7 @@ builds:
 
     ldflags:
       - -s -w # strip debug symbols (smaller binary)
-      - -X gitti/constant.APPVERSION=v{{.Version}}
+      - -X github.com/gohyuhan/gitti/constant.APPVERSION=v{{.Version}}
 
 archives:
   - id: gitti-archives
