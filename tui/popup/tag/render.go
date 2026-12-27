@@ -73,25 +73,6 @@ func (popUp *ChooseDeleteTagOptionPopUpModel) Render(m *types.GittiModel) string
 
 // ------------------------------------
 //
-//	Render the remote selection popup for remote tag deletion. Shows a titled
-//	bordered list of available remotes (name + URL) when there is more than one
-//	configured remote.
-//
-// ------------------------------------
-func (popUp *ChooseRemoteForDeleteRemoteTagPopUpModel) Render(m *types.GittiModel) string {
-	popUpWidth := utils.PopUpWidth(m)
-	title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.ChooseRemoteTitle)
-	option.Fit(&popUp.RemoteList, popUpWidth-4, m.Height-lipgloss.Height(title)-4)
-	content := lipgloss.JoinVertical(
-		lipgloss.Left,
-		title,
-		utils.PopUpPart(m, &popUp.RemoteList),
-	)
-	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-}
-
-// ------------------------------------
-//
 //	Render the push tag option popup. Shows a titled bordered list where the user
 //	chooses how to push the tag: push tag, push all tags, force-push tag, or
 //	force-push all tags.
@@ -155,10 +136,6 @@ func (popUp *CreateTagConfirmationPopUpModel) Hints() []string {
 
 func (popUp *ChooseDeleteTagOptionPopUpModel) Hints() []string {
 	return i18n.LANGUAGEMAPPING.KeyBindingForChooseDeleteTagOptionPopUp
-}
-
-func (popUp *ChooseRemoteForDeleteRemoteTagPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForChooseRemoteForDeleteRemoteTagPopUp
 }
 
 func (popUp *ChoosePushTagOptionPopUpModel) Hints() []string {

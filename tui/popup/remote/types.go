@@ -4,6 +4,8 @@ import (
 	"context"
 	"sync/atomic"
 
+	tea "charm.land/bubbletea/v2"
+
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
@@ -44,7 +46,7 @@ func (p *AddRemotePromptPopUpModel) FocusedViewport() *viewport.Model {
 // ------------------------------------
 type ChooseRemotePopUpModel struct {
 	RemoteList list.Model
-	Action     string
+	Choose     func(m *types.GittiModel, remoteName string) tea.Cmd // what to do with the chosen remote
 }
 
 func (p *ChooseRemotePopUpModel) FocusedList() *list.Model { return &p.RemoteList }

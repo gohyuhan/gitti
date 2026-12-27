@@ -20,7 +20,7 @@ import (
 type ConfirmPopUpModel struct {
 	Question string
 	Details  []string
-	Confirm  func(m *types.GittiModel) (*types.GittiModel, tea.Cmd)
+	Confirm  func(m *types.GittiModel) tea.Cmd
 
 	previousPopUp types.PopUp
 }
@@ -33,7 +33,7 @@ const MAX_SHOWN_DETAILS = 10
 //	Open the confirmation popup over the open popup, if any
 //
 // ------------------------------------
-func Open(m *types.GittiModel, question string, details []string, confirm func(m *types.GittiModel) (*types.GittiModel, tea.Cmd)) {
+func Open(m *types.GittiModel, question string, details []string, confirm func(m *types.GittiModel) tea.Cmd) {
 	popUp := &ConfirmPopUpModel{Question: question, Details: details, Confirm: confirm, previousPopUp: m.PopUp}
 	m.PopUp = popUp
 }

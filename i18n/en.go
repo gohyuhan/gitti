@@ -585,11 +585,6 @@ var eN = LanguageMapping{
 		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
-	KeyBindingForChooseRemoteForDeleteRemoteTagPopUp: []string{
-		"[enter] select remote for delete remote tag",
-		"[↑/↓] move up and down",
-		"[esc] cancel / close",
-	},
 	KeyBindingForChoosePushTagOptionPopUp: []string{
 		"[enter] select push tag option",
 		"[↑/↓] move up and down",

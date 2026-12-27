@@ -10,23 +10,21 @@ import (
 )
 
 func handleNonTypingoKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		switch m.CurrentSelectedComponent {
-		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
-			case constant.SHOW_WORKTREE:
-				selectedWorktreeItem := m.CurrentRepoWorktreeInfoList.SelectedItem()
-				if selectedWorktreeItem != nil {
-					parsedSelectedWorktree := selectedWorktreeItem.(worktree.GitWorktreeItem)
-					// main worktree cannot be lock and unlock, silent return
-					if parsedSelectedWorktree.IsMain {
-						return m, nil
-					}
-					if parsedSelectedWorktree.IsLocked {
-						services.UnlockWorktreeService(m, parsedSelectedWorktree.WorktreePath)
-					} else {
-						worktreePopUp.InitWorktreeLockReasonInputPopUpModel(m, parsedSelectedWorktree.WorktreePath)
-					}
+	switch m.CurrentSelectedComponent {
+	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
+		switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
+		case constant.SHOW_WORKTREE:
+			selectedWorktreeItem := m.CurrentRepoWorktreeInfoList.SelectedItem()
+			if selectedWorktreeItem != nil {
+				parsedSelectedWorktree := selectedWorktreeItem.(worktree.GitWorktreeItem)
+				// main worktree cannot be lock and unlock, silent return
+				if parsedSelectedWorktree.IsMain {
+					return m, nil
+				}
+				if parsedSelectedWorktree.IsLocked {
+					services.UnlockWorktreeService(m, parsedSelectedWorktree.WorktreePath)
+				} else {
+					worktreePopUp.InitWorktreeLockReasonInputPopUpModel(m, parsedSelectedWorktree.WorktreePath)
 				}
 			}
 		}

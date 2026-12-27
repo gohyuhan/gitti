@@ -11,7 +11,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/interaction/handler"
 	"github.com/gohyuhan/gitti/tui/layout"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/textview"
@@ -143,7 +142,7 @@ func clickPopUp(m *types.GittiModel, mouse tea.Mouse) (*types.GittiModel, tea.Cm
 		switch view := part.View.(type) {
 		case types.Input:
 			if popUp, ok := m.PopUp.(types.InputPopUp); ok {
-				handler.FocusInput(popUp, view)
+				types.FocusInput(popUp, view)
 			}
 		case *viewport.Model:
 			left, top := m.PopUpPlace.X+part.Place.X, m.PopUpPlace.Y+part.Place.Y-part.HiddenRows

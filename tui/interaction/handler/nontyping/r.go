@@ -9,6 +9,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/reflog"
 	"github.com/gohyuhan/gitti/tui/constant"
 	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
+	rebasePopUp "github.com/gohyuhan/gitti/tui/popup/rebase"
 	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
 	resolvePopUp "github.com/gohyuhan/gitti/tui/popup/resolve"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -25,59 +26,60 @@ import (
 //
 // ------------------------------------
 func handleNonTypingrKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		switch m.CurrentSelectedComponent {
-		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
-			case constant.SHOW_LOCAL_BRANCH:
-				selectedBranch := m.CurrentRepoBranchesInfoList.SelectedItem()
-				if selectedBranch != nil {
-					parsedBranch := selectedBranch.(branch.GitBranchItem)
-					if parsedBranch.IsCheckedOut {
-						_ = m.GitOperations.GitRemote.CheckRemoteExist(false)
-						remotes := m.GitOperations.GitRemote.FetchRemote()
-						// add a use local branch option which the name and url is "" (empty string) and fetch/push is false
-						remotes = append([]git.GitRemoteInfo{{Name: "", Url: "", Fetch: false, Push: false}}, remotes...)
-						remotePopUp.InitChooseRemotePopUpModel(m, remotes, constant.REBASEACTION)
-					} else {
-						return m, nil
-					}
-				}
-			}
-		case constant.ModifiedFilesComponentPanel:
-			currentSelectedFileItem := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
-			if currentSelectedFileItem != nil {
-				currentSelectedFile := currentSelectedFileItem.(files.GitModifiedFilesItem)
-				// return early if the file has no conflict
-				if !currentSelectedFile.HasConflict {
+	switch m.CurrentSelectedComponent {
+	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
+		switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
+		case constant.SHOW_LOCAL_BRANCH:
+			selectedBranch := m.CurrentRepoBranchesInfoList.SelectedItem()
+			if selectedBranch != nil {
+				parsedBranch := selectedBranch.(branch.GitBranchItem)
+				if parsedBranch.IsCheckedOut {
+					_ = m.GitOperations.GitRemote.CheckRemoteExist(false)
+					remotes := m.GitOperations.GitRemote.FetchRemote()
+					// add a use local branch option which the name and url is "" (empty string) and fetch/push is false
+					remotes = append([]git.GitRemoteInfo{{Name: "", Url: "", Fetch: false, Push: false}}, remotes...)
+					remotePopUp.InitChooseRemotePopUpModel(m, remotes, func(m *types.GittiModel, remoteName string) tea.Cmd {
+						rebasePopUp.InitGitRebaseBranchInputPopUpModel(m, remoteName)
+						return nil
+					})
+				} else {
 					return m, nil
 				}
-				resolvePopUp.InitGitResolveConflictOptionPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname)
 			}
-		case constant.CommitLogOrRefLogComponentPanel:
-			switch m.CurrentCommitLogOrRefLogComponentShowing {
-			case constant.SHOW_COMMITLOG:
-				selectedCommit := m.CurrentRepoCommitLogInfoList.SelectedItem()
-				if selectedCommit != nil {
-					parsedCommit := selectedCommit.(commitlog.GitCommitLogItem)
-					commitPopUp.InitGitResetToSelectedCommitTypeOptionPopUpModel(
-						m,
-						parsedCommit.Hash,
-						parsedCommit.Message,
-						parsedCommit.Author,
-					)
-				}
-			case constant.SHOW_REFLOG:
-				selectedRefLog := m.CurrentRepoRefLogInfoList.SelectedItem()
-				if selectedRefLog != nil {
-					parsedRefLog := selectedRefLog.(reflog.GitRefLogItem)
-					commitPopUp.InitGitResetToSelectedCommitTypeOptionPopUpModel(
-						m,
-						parsedRefLog.Hash,
-						"",
-						"",
-					)
-				}
+		}
+	case constant.ModifiedFilesComponentPanel:
+		currentSelectedFileItem := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
+		if currentSelectedFileItem != nil {
+			currentSelectedFile := currentSelectedFileItem.(files.GitModifiedFilesItem)
+			// return early if the file has no conflict
+			if !currentSelectedFile.HasConflict {
+				return m, nil
+			}
+			resolvePopUp.InitGitResolveConflictOptionPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname)
+		}
+	case constant.CommitLogOrRefLogComponentPanel:
+		switch m.CurrentCommitLogOrRefLogComponentShowing {
+		case constant.SHOW_COMMITLOG:
+			selectedCommit := m.CurrentRepoCommitLogInfoList.SelectedItem()
+			if selectedCommit != nil {
+				parsedCommit := selectedCommit.(commitlog.GitCommitLogItem)
+				commitPopUp.InitGitResetToSelectedCommitTypeOptionPopUpModel(
+					m,
+					parsedCommit.Hash,
+					parsedCommit.Message,
+					parsedCommit.Author,
+				)
+			}
+		case constant.SHOW_REFLOG:
+			selectedRefLog := m.CurrentRepoRefLogInfoList.SelectedItem()
+			if selectedRefLog != nil {
+				parsedRefLog := selectedRefLog.(reflog.GitRefLogItem)
+				commitPopUp.InitGitResetToSelectedCommitTypeOptionPopUpModel(
+					m,
+					parsedRefLog.Hash,
+					"",
+					"",
+				)
 			}
 		}
 	}

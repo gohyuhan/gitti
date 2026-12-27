@@ -27,9 +27,6 @@ import (
 )
 
 func handleNonTypingyKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp != nil {
-		return m, nil
-	}
 	if m.CopyInProgress {
 		services.Warn(m, logging.COPY_VALUE_OPS, i18n.LANGUAGEMAPPING.CopyInProgress)
 		return m, nil

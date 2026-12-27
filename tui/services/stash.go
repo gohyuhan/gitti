@@ -17,7 +17,7 @@ import (
 //	stash of one file, stashId the entry for apply, pop and drop.
 //
 // ------------------------------------
-func StartGitStashOperation(m *types.GittiModel, stashOperationType string, filePathName string, stashId string, stashMessage string) (*types.GittiModel, tea.Cmd) {
+func StartGitStashOperation(m *types.GittiModel, stashOperationType string, filePathName string, stashId string, stashMessage string) tea.Cmd {
 	stash, text := m.GitOperations.GitStash, i18n.LANGUAGEMAPPING
 	var popUp outputPopUp.PopUp
 	var operation func() ([]string, int)
@@ -40,9 +40,9 @@ func StartGitStashOperation(m *types.GittiModel, stashOperationType string, file
 		popUp.Title, popUp.Waiting = text.GitStashDropTitle, text.GitStashDropProcessing
 		operation = func() ([]string, int) { return stash.GitStashDrop(stashId) }
 	default:
-		return m, nil
+		return nil
 	}
-	return m, showGitOperation(m, &popUp, func(context.Context) ([]string, bool) {
+	return showGitOperation(m, &popUp, func(context.Context) ([]string, bool) {
 		output, exitCode := operation()
 		return output, exitCode == 0
 	})

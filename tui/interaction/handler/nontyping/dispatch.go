@@ -17,9 +17,6 @@ import (
 //
 // ------------------------------------
 func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp != nil && !isPopUpKey(msg.String()) {
-		return m, nil
-	}
 	if move, ok := keyutil.MoveOfKey(msg.String()); ok {
 		return handleNonTypingVerticalNavigation(m, move)
 	}
@@ -38,9 +35,6 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 
 	case "4":
 		return handleNonTyping4KeyBindingInteraction(m)
-
-	case "a":
-		return handleNonTypingaKeyBindingInteraction(m)
 
 	case "A":
 		return handleNonTypingAKeyBindingInteraction(m)
@@ -148,9 +142,7 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 		return handleNonTypingSidewaysNavigation(m, 1)
 
 	case "z":
-		if m.PopUp == nil {
-			m.IsZoomed = !m.IsZoomed
-		}
+		m.IsZoomed = !m.IsZoomed
 		return m, nil
 	case "-":
 		return changeLeftPanelRatio(m, -0.01)
@@ -187,25 +179,4 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 		return handleNonTypingCtrlrKeyBindingInteraction(m)
 	}
 	return m, nil
-}
-
-// ------------------------------------
-//
-//	Report whether the key works while a popup is open: the keys that act on popups, and the ones
-//	that the keybinding list marks with [!!]. Every other key belongs to the panels and would
-//	replace the open popup or change the panels behind it.
-//
-// ------------------------------------
-func isPopUpKey(key string) bool {
-	if _, ok := keyutil.MoveOfKey(key); ok {
-		return true
-	}
-	switch key {
-	case "a", "d", "e", "enter", "esc", "space", "backspace", "tab", "shift+tab", "ctrl+p", "<", ">",
-		"left", "h", "right", "l":
-		return true
-	case "ctrl+s", "ctrl+u", "ctrl+g", "ctrl+l":
-		return true
-	}
-	return false
 }

@@ -114,7 +114,7 @@ func TestCommitFilesDrillDownEnterAndEsc(t *testing.T) {
 	m, _, _ := setupTestModel(t)
 
 	// 1. Press Enter on commit log item -> should drill down to CommitFilesComponentPanel
-	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
+	enter(m)
 	if m.CurrentSelectedComponent != constant.CommitFilesComponentPanel {
 		t.Fatalf("expected CurrentSelectedComponent to be CommitFilesComponentPanel, got %s", m.CurrentSelectedComponent)
 	}
@@ -122,7 +122,7 @@ func TestCommitFilesDrillDownEnterAndEsc(t *testing.T) {
 	services.UpdateCommitFiles(m, read.Data.(types.CommitFilesReadEventDataStructure))
 
 	// 2. Press Enter on commit file item -> should focus DetailComponentPanel with parent CommitFilesComponentPanel
-	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
+	enter(m)
 	if m.CurrentSelectedComponent != constant.DetailComponentPanel {
 		t.Fatalf("expected CurrentSelectedComponent to be DetailComponentPanel, got %s", m.CurrentSelectedComponent)
 	}
@@ -209,7 +209,7 @@ func TestCommitFilesCheckoutAndDiscard(t *testing.T) {
 	}
 
 	// Pressing Enter in GitCheckoutCommitFileConfirmPromptPopUp should confirm checkout and close popup
-	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
+	enter(m)
 	if m.PopUp != nil {
 		t.Errorf("expected no popup after Enter")
 	}
@@ -225,7 +225,7 @@ func TestCommitFilesCheckoutAndDiscard(t *testing.T) {
 	}
 
 	// Pressing Enter in GitDiscardConfirmPromptPopUp should confirm discard and close popup
-	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
+	enter(m)
 	if m.PopUp != nil {
 		t.Errorf("expected no popup after Enter")
 	}
@@ -286,7 +286,7 @@ func TestRevertConfirmClosesPopUp(t *testing.T) {
 	m, dir, hash := setupTestModel(t)
 	commitLogPopUp.InitGitRevertConfirmationPopUpModel(m, hash, 0)
 
-	m, _ = handleNonTypingEnterKeyBindingInteraction(m)
+	enter(m)
 	if m.PopUp != nil {
 		t.Fatalf("expected the revert confirmation to close, got %T", m.PopUp)
 	}

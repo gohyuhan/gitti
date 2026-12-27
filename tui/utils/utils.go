@@ -280,13 +280,13 @@ func ReinitCherryPickedCommitInfo(m *types.GittiModel) {
 //	returns a GitOperationRequiredSigningFinishedMsg with the cleaned error output.
 //
 // ------------------------------------
-func SuspendGittiUIForGitOperationRequireSigning(m *types.GittiModel, gitCommand []string, GitOperationOpsTypeForLogging string) (*types.GittiModel, tea.Cmd) {
+func SuspendGittiUIForGitOperationRequireSigning(m *types.GittiModel, gitCommand []string, GitOperationOpsTypeForLogging string) tea.Cmd {
 	cmd := exec.Command("git", gitCommand...)
 	var stderr bytes.Buffer
 	cmd.Stderr = io.MultiWriter(os.Stderr, &stderr)
 
 	m.GittiLogger.RegisterNewLog(GitOperationOpsTypeForLogging, strings.Join(gitCommand, " "), logging.INFO, "", true)
-	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
+	return tea.ExecProcess(cmd, func(err error) tea.Msg {
 		return buildSigningFinishedMsg(GitOperationOpsTypeForLogging, err, sanitizeGitSigningStderr(strings.TrimSpace(stderr.String())))
 	})
 }
@@ -299,12 +299,12 @@ func SuspendGittiUIForGitOperationRequireSigning(m *types.GittiModel, gitCommand
 //	returns a GitOperationRequiredSigningFinishedMsg with the cleaned error output.
 //
 // ------------------------------------
-func SuspendGittiUIForGitOperationRequireSigningWithExecAndCleanUp(m *types.GittiModel, executor *exec.Cmd, cleanUpFunc func(), GitOperationOpsTypeForLogging string) (*types.GittiModel, tea.Cmd) {
+func SuspendGittiUIForGitOperationRequireSigningWithExecAndCleanUp(m *types.GittiModel, executor *exec.Cmd, cleanUpFunc func(), GitOperationOpsTypeForLogging string) tea.Cmd {
 	var stderr bytes.Buffer
 	executor.Stderr = io.MultiWriter(os.Stderr, &stderr)
 
 	m.GittiLogger.RegisterNewLog(GitOperationOpsTypeForLogging, strings.Join(executor.Args, " "), logging.INFO, "", true)
-	return m, tea.ExecProcess(executor, func(err error) tea.Msg {
+	return tea.ExecProcess(executor, func(err error) tea.Msg {
 		cleanUpFunc()
 		return buildSigningFinishedMsg(GitOperationOpsTypeForLogging, err, sanitizeGitSigningStderr(strings.TrimSpace(stderr.String())))
 	})

@@ -110,38 +110,6 @@ func InitChooseDeleteTagOptionPopUpModel(m *types.GittiModel, tagName string) {
 
 // ------------------------------------
 //
-//	Initialize the remote selection popup for remote tag deletion. Builds a list
-//	from the provided remotes (each showing name and URL). Filtering and
-//	pagination are hidden; an item-count help key is attached.
-//
-// ------------------------------------
-func InitChooseRemoteForDeleteRemoteTagPopUpModel(m *types.GittiModel, remoteList []git.GitRemoteInfo, tagName string, deleteOptionType string) {
-	items := make([]list.Item, 0, len(remoteList))
-	for _, remote := range remoteList {
-		items = append(items, GitRemoteForDeleteRemoteTagItem(remote))
-	}
-	width := utils.PopUpWidth(m) - 4
-	rL := list.New(items, option.Delegate{}, width, 0)
-	rL.SetShowPagination(false)
-	rL.SetShowStatusBar(false)
-	rL.SetFilteringEnabled(false)
-	rL.SetShowTitle(false)
-
-	// Custom Help Model for Count Display
-	rL.SetShowHelp(true)
-	rL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
-	rL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	rL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &rL)
-
-	m.PopUp = &ChooseRemoteForDeleteRemoteTagPopUpModel{
-		RemoteList:       rL,
-		TagName:          tagName,
-		DeleteOptionType: deleteOptionType,
-	}
-}
-
-// ------------------------------------
-//
 //	Initialize the push tag option popup for the given remote and tag. Builds a
 //	four-option list: push tag, push all tags, force-push tag, force-push all
 //	tags. Filtering and pagination are hidden; an item-count help key is attached.

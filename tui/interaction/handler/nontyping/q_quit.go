@@ -15,11 +15,8 @@ import (
 //
 // ------------------------------------
 func handleNonTypingqQKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		if api.GITDAEMON != nil {
-			api.GITDAEMON.Stop()
-		}
-		return m, tea.Quit
+	if api.GITDAEMON != nil {
+		api.GITDAEMON.Stop()
 	}
-	return m, nil
+	return m, tea.Quit
 }

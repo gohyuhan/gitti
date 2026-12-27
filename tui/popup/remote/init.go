@@ -4,6 +4,7 @@ import (
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
@@ -62,7 +63,7 @@ func InitAddRemotePromptPopUpModel(m *types.GittiModel, noInitialRemote bool) {
 //	configured remotes so the user can pick one for the given action (e.g. push).
 //
 // ------------------------------------
-func InitChooseRemotePopUpModel(m *types.GittiModel, remoteList []git.GitRemoteInfo, action string) {
+func InitChooseRemotePopUpModel(m *types.GittiModel, remoteList []git.GitRemoteInfo, choose func(m *types.GittiModel, remoteName string) tea.Cmd) {
 	items := make([]list.Item, 0, len(remoteList))
 	for _, remote := range remoteList {
 		items = append(items, GitRemoteItem(remote))
@@ -77,7 +78,7 @@ func InitChooseRemotePopUpModel(m *types.GittiModel, remoteList []git.GitRemoteI
 
 	m.PopUp = &ChooseRemotePopUpModel{
 		RemoteList: rL,
-		Action:     action,
+		Choose:     choose,
 	}
 }
 
@@ -135,4 +136,39 @@ func InitEditRemotePromptPopUpModel(m *types.GittiModel, oldRemoteName string, o
 		NewRemoteUrlTextInput:  RemoteUrlTextInput,
 	}
 	m.PopUp = popUpModel
+}
+
+// ------------------------------------
+//
+//	Open the popup to add a remote, with what was typed in when it was closed before
+//
+// ------------------------------------
+func OpenAddRemote(m *types.GittiModel) {
+	if draft, ok := m.AddRemoteDraft.(*AddRemotePromptPopUpModel); ok {
+		m.PopUp, m.AddRemoteDraft = draft, nil
+		draft.AddRemoteOutputViewport.SetContent("")
+		return
+	}
+	InitAddRemotePromptPopUpModel(m, true)
+}
+
+// ------------------------------------
+//
+//	Do something with a remote: with the only one, or with the one that the user chooses. Without
+//	any remote the popup to add one opens instead.
+//
+// ------------------------------------
+func WithRemote(m *types.GittiModel, remotesOf func() []git.GitRemoteInfo, choose func(m *types.GittiModel, remoteName string) tea.Cmd) tea.Cmd {
+	if !m.GitOperations.GitRemote.CheckRemoteExist(false) {
+		OpenAddRemote(m)
+		return nil
+	}
+	remotes := remotesOf()
+	if len(remotes) == 1 {
+		return choose(m, remotes[0].Name)
+	}
+	if len(remotes) > 1 {
+		InitChooseRemotePopUpModel(m, remotes, choose)
+	}
+	return nil
 }

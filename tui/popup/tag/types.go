@@ -52,21 +52,6 @@ func (p *ChooseDeleteTagOptionPopUpModel) FocusedList() *list.Model { return &p.
 
 // ------------------------------------
 //
-//	ChooseRemoteForDeleteRemoteTagPopUpModel holds the remote list and the
-//	selected tag name and deletion option type for the remote-selection popup
-//	shown when there is more than one configured remote.
-//
-// ------------------------------------
-type ChooseRemoteForDeleteRemoteTagPopUpModel struct {
-	RemoteList       list.Model
-	TagName          string
-	DeleteOptionType string
-}
-
-func (p *ChooseRemoteForDeleteRemoteTagPopUpModel) FocusedList() *list.Model { return &p.RemoteList }
-
-// ------------------------------------
-//
 //	DeleteTagOptionItem carries the display name, info string, and the deletion
 //	type constant (local or remote) for a single tag deletion choice.
 //
@@ -83,26 +68,6 @@ func (i DeleteTagOptionItem) FilterValue() string {
 
 func (i DeleteTagOptionItem) OptionName() string        { return i.Name }
 func (i DeleteTagOptionItem) OptionDescription() string { return i.Info }
-
-// ------------------------------------
-//
-//	GitRemoteForDeleteRemoteTagItem carries the remote name, URL, and fetch/push
-//	flags for a single remote entry.
-//
-// ------------------------------------
-type GitRemoteForDeleteRemoteTagItem struct {
-	Name  string
-	Url   string
-	Fetch bool
-	Push  bool
-}
-
-func (i GitRemoteForDeleteRemoteTagItem) FilterValue() string {
-	return i.Name
-}
-
-func (i GitRemoteForDeleteRemoteTagItem) OptionName() string        { return i.Name }
-func (i GitRemoteForDeleteRemoteTagItem) OptionDescription() string { return i.Url }
 
 // ------------------------------------
 //

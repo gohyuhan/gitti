@@ -2,7 +2,6 @@ package nontyping
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/gohyuhan/gitti/tui/constant"
 	pushPopUp "github.com/gohyuhan/gitti/tui/popup/push"
 	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
 	"github.com/gohyuhan/gitti/tui/services"
@@ -20,23 +19,14 @@ import (
 //
 // ------------------------------------
 func handleNonTypingpKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		// first we need to check if there are any push/pull origin origin for this repo
-		// if not we prompt the user to add a new remote origin
-		if !m.GitOperations.GitRemote.CheckRemoteExist(false) {
-			showAddRemotePromptPopUp(m)
-		} else if reason := services.NothingToPushReason(m); reason != "" {
+	if m.GitOperations.GitRemote.CheckRemoteExist(false) {
+		if reason := services.NothingToPushReason(m); reason != "" {
 			services.ShowPushProblem(m, []string{reason})
-		} else {
-			remotes := m.GitOperations.GitRemote.PushRemote()
-			if len(remotes) == 1 {
-				// if the current pop up model is not commit pop up model, then init it and start git push service
-				pushPopUp.InitChoosePushTypePopUpModel(m, m.GitOperations.GitCommit.PushTargets(remotes[0].Name, m.CheckOutBranch))
-			} else if len(remotes) > 1 {
-				// if remote is more than 1 let user choose which remote to push to first before pushing
-				remotePopUp.InitChooseRemotePopUpModel(m, remotes, constant.PUSHACTION)
-			}
+			return m, nil
 		}
 	}
-	return m, nil
+	return m, remotePopUp.WithRemote(m, m.GitOperations.GitRemote.PushRemote, func(m *types.GittiModel, remoteName string) tea.Cmd {
+		pushPopUp.InitChoosePushTypePopUpModel(m, m.GitOperations.GitCommit.PushTargets(remoteName, m.CheckOutBranch))
+		return nil
+	})
 }

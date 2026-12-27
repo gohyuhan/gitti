@@ -14,10 +14,8 @@ import (
 //
 // ------------------------------------
 func handleNonTypingbKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
 
-		blamePopUp.InitBlamePopUpModel(m)
+	blamePopUp.InitBlamePopUpModel(m)
 
-	}
 	return m, nil
 }

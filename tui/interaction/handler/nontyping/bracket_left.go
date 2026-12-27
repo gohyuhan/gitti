@@ -14,11 +14,9 @@ import (
 //
 // ------------------------------------
 func handleNonTypingLeftBracketKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		// handle detail component panel switching
-		if m.CurrentSelectedComponent == constant.DetailComponentPanelTwo {
-			m.CurrentSelectedComponent = constant.DetailComponentPanel
-		}
+	// handle detail component panel switching
+	if m.CurrentSelectedComponent == constant.DetailComponentPanelTwo {
+		m.CurrentSelectedComponent = constant.DetailComponentPanel
 	}
 	return m, nil
 }

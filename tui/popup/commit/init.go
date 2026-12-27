@@ -57,7 +57,6 @@ func InitGitCommitPopUpModel(m *types.GittiModel) {
 	s.Style = style.SpinnerStyle
 
 	popUpModel := &GitCommitPopUpModel{
-		IsAmendCommit:            false,
 		MessageTextInput:         CommitMessageTextInput,
 		DescriptionTextAreaInput: CommitDescriptionTextAreaInput,
 		GitCommitOutputViewport:  vp,
@@ -131,7 +130,6 @@ func ShowAmendCommit(m *types.GittiModel, latest git.LatestCommitMsgAndDesc) {
 	s.Style = style.SpinnerStyle
 
 	popUpModel := &GitAmendCommitPopUpModel{
-		IsAmendCommit:                true,
 		MessageTextInput:             CommitMessageTextInput,
 		DescriptionTextAreaInput:     CommitDescriptionTextAreaInput,
 		GitAmendCommitOutputViewport: vp,

@@ -14,15 +14,11 @@ import (
 // ------------------------------------
 //
 //	Handle the vertical navigation keys (arrows, page up/down, home, end and their letters): move
-//	the selection of the focused list or scroll the focused text, in the open popup if there is one
+//	the selection of the focused list or scroll the focused text
 //
 // ------------------------------------
 func handleNonTypingVerticalNavigation(m *types.GittiModel, move keyutil.Move) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp != nil {
-		keyutil.MovePopUp(m, move)
-	} else {
-		MovePanel(m, m.CurrentSelectedComponent, move)
-	}
+	MovePanel(m, m.CurrentSelectedComponent, move)
 	return m, nil
 }
 
@@ -56,14 +52,12 @@ func MovePanel(m *types.GittiModel, component string, move keyutil.Move) {
 
 // ------------------------------------
 //
-//	Handle the left and right keys: scroll the text of the open popup or of the detail panel
+//	Handle the left and right keys: scroll the text of the detail panel
 //	sideways, to the left when columns is negative
 //
 // ------------------------------------
 func handleNonTypingSidewaysNavigation(m *types.GittiModel, columns int) (*types.GittiModel, tea.Cmd) {
 	switch {
-	case m.PopUp != nil:
-		keyutil.ScrollPopUpSideways(m, columns)
 	case m.CurrentSelectedComponent == constant.DetailComponentPanelTwo:
 		keyutil.ScrollSideways(&m.Details[1].Viewport, columns)
 	default:

@@ -2,6 +2,8 @@ package tui
 
 import (
 	"fmt"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -53,7 +55,7 @@ func everyPopUp(app *testApp) []popUpCase {
 		}},
 		{"AddRemotePromptPopUp", func(m *types.GittiModel) { remote.InitAddRemotePromptPopUpModel(m, true) }},
 		{"EditRemotePromptPopUp", func(m *types.GittiModel) { remote.InitEditRemotePromptPopUpModel(m, "origin", longName) }},
-		{"ChooseRemotePopUp", func(m *types.GittiModel) { remote.InitChooseRemotePopUpModel(m, remotes, git.PUSH) }},
+		{"ChooseRemotePopUp", func(m *types.GittiModel) { remote.InitChooseRemotePopUpModel(m, remotes, nil) }},
 		{"RemoveRemoteConfirmationPopUp", func(m *types.GittiModel) {
 			remote.InitRemoveRemoteConfirmationPopUpModel(m, longName, longName, true, true)
 		}},
@@ -96,9 +98,6 @@ func everyPopUp(app *testApp) []popUpCase {
 		{"GitRebaseBranchInputPopUp", func(m *types.GittiModel) { rebase.InitGitRebaseBranchInputPopUpModel(m, longName) }},
 		{"CreateTagPopUp", func(m *types.GittiModel) { tag.InitCreateTagPopUpModel(m, hash, longName) }},
 		{"ChooseDeleteTagOptionPopUp", func(m *types.GittiModel) { tag.InitChooseDeleteTagOptionPopUpModel(m, longName) }},
-		{"ChooseRemoteForDeleteRemoteTagPopUp", func(m *types.GittiModel) {
-			tag.InitChooseRemoteForDeleteRemoteTagPopUpModel(m, remotes, longName, git.TAGDELETELOCAL)
-		}},
 		{"ChoosePushTagOptionPopUp", func(m *types.GittiModel) { tag.InitChoosePushTagOptionPopUpModel(m, "origin", longName) }},
 		{"ChooseFetchTagOptionPopUp", func(m *types.GittiModel) { tag.InitChooseFetchTagOptionPopUpModel(m, "origin") }},
 		{"ChooseTagActionPopUp", func(m *types.GittiModel) { tag.InitChooseTagActionPopUpModel(m, longName) }},
@@ -132,6 +131,44 @@ func (app *testApp) open(popUp popUpCase) {
 	app.t.Helper()
 	popUp.open(app.model)
 	app.settle()
+}
+
+// The hint line of a popup names every key of the popup, and no key that does nothing.
+func TestEveryPopUpHandlesTheKeysOfItsHints(t *testing.T) {
+	inEveryPopUp := []string{"esc", "/", "↑", "↓", "←", "→", "j", "k", "h", "l", "pgup", "pgdown", "home", "end"}
+	inInputs := []string{"tab", "shift+tab", "ctrl+p", "ctrl+y", "type <char>"}
+	app := newTestApp(t, manyCommits)
+	hintKeys := regexp.MustCompile(`^\[([^\]]+)\]`)
+	for _, popUp := range everyPopUp(app) {
+		app.open(popUp)
+		keys := app.model.PopUp.Keys()
+		var shown []string
+		for _, hint := range app.model.PopUp.Hints() {
+			match := hintKeys.FindStringSubmatch(hint)
+			if match == nil {
+				if hint != "..." {
+					t.Errorf("%s: the hint %q names no key", popUp.name, hint)
+				}
+				continue
+			}
+			names := []string{match[1]}
+			if match[1] != "/" {
+				names = strings.Split(match[1], "/")
+			}
+			shown = append(shown, names...)
+			for _, key := range names {
+				if keys[key] == nil && !slices.Contains(inEveryPopUp, key) && !(app.model.IsTyping() && slices.Contains(inInputs, key)) {
+					t.Errorf("%s: the key %q of the hint %q does nothing", popUp.name, key, hint)
+				}
+			}
+		}
+		for key := range keys {
+			if !slices.Contains(shown, key) {
+				t.Errorf("%s: the key %q is not in the hints", popUp.name, key)
+			}
+		}
+		app.model.PopUp = nil
+	}
 }
 
 func TestEveryPopUpFitsEveryWindowSize(t *testing.T) {

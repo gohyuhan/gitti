@@ -17,34 +17,32 @@ import (
 //
 // ------------------------------------
 func handleNonTypingiKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		switch m.CurrentSelectedComponent {
-		case constant.ModifiedFilesComponentPanel:
-			item, ok := m.CurrentRepoModifiedFilesInfoList.SelectedItem().(files.GitModifiedFilesItem)
-			if !ok {
-				return m, nil
-			}
-			if m.IgnoreInProgress {
-				services.Warn(m, logging.IGNORE_FILE_OPS, i18n.LANGUAGEMAPPING.IgnoreInProgress)
-				return m, nil
-			}
-			if item.IndexState != "?" || item.WorkTree != "?" {
-				services.Warn(m, logging.IGNORE_FILE_OPS, i18n.LANGUAGEMAPPING.IgnoreTracked)
-				return m, nil
-			}
-			gitFiles := m.GitOperations.GitFiles
-			filePath := item.NewFilePathname
-			m.IgnoreInProgress = true
-			return m, func() tea.Msg {
-				result, err := gitFiles.IgnoreFile(filePath)
-				refreshErr := gitFiles.RefreshFilesStatus()
-				return types.IgnoreFinishedMsg{GitFiles: gitFiles, FilePath: filePath, Result: result, Err: err, RefreshErr: refreshErr}
-			}
-		case constant.CommitLogOrRefLogComponentPanel:
-			// interactive rebase only possible when there is commit
-			if len(m.CurrentRepoCommitLogInfoList.Items()) > 0 {
-				interactiverebasePopUp.InitInteractiveRebaseOptionPopUpModel(m)
-			}
+	switch m.CurrentSelectedComponent {
+	case constant.ModifiedFilesComponentPanel:
+		item, ok := m.CurrentRepoModifiedFilesInfoList.SelectedItem().(files.GitModifiedFilesItem)
+		if !ok {
+			return m, nil
+		}
+		if m.IgnoreInProgress {
+			services.Warn(m, logging.IGNORE_FILE_OPS, i18n.LANGUAGEMAPPING.IgnoreInProgress)
+			return m, nil
+		}
+		if item.IndexState != "?" || item.WorkTree != "?" {
+			services.Warn(m, logging.IGNORE_FILE_OPS, i18n.LANGUAGEMAPPING.IgnoreTracked)
+			return m, nil
+		}
+		gitFiles := m.GitOperations.GitFiles
+		filePath := item.NewFilePathname
+		m.IgnoreInProgress = true
+		return m, func() tea.Msg {
+			result, err := gitFiles.IgnoreFile(filePath)
+			refreshErr := gitFiles.RefreshFilesStatus()
+			return types.IgnoreFinishedMsg{GitFiles: gitFiles, FilePath: filePath, Result: result, Err: err, RefreshErr: refreshErr}
+		}
+	case constant.CommitLogOrRefLogComponentPanel:
+		// interactive rebase only possible when there is commit
+		if len(m.CurrentRepoCommitLogInfoList.Items()) > 0 {
+			interactiverebasePopUp.InitInteractiveRebaseOptionPopUpModel(m)
 		}
 	}
 

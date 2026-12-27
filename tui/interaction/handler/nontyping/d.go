@@ -11,7 +11,6 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/tag"
 	"github.com/gohyuhan/gitti/tui/constant"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
-	commitLogPopUp "github.com/gohyuhan/gitti/tui/popup/commitlog"
 	discardPopUp "github.com/gohyuhan/gitti/tui/popup/discard"
 	filesPopUp "github.com/gohyuhan/gitti/tui/popup/files"
 	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
@@ -34,115 +33,91 @@ import (
 //
 // ------------------------------------
 func handleNonTypingdKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		switch m.CurrentSelectedComponent {
-		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
-			case constant.SHOW_LOCAL_BRANCH:
-				selectedBranchItem := m.CurrentRepoBranchesInfoList.SelectedItem()
-				if selectedBranchItem != nil {
-					branchItem := selectedBranchItem.(branch.GitBranchItem)
-					if branchItem.IsCheckedOut {
-						return m, nil
-					} else {
-						branchPopUp.InitGitDeleteBranchConfirmPromptPopUpModel(m, branchItem.BranchName)
-						services.CountCommitsOnlyOnBranchService(m, branchItem.BranchName)
-					}
-				}
-			case constant.SHOW_TAG:
-				selectedTagItem := m.CurrentRepoTagInfoList.SelectedItem()
-				if selectedTagItem != nil {
-					tagItem := selectedTagItem.(tag.GitTagItem)
-					tagPopUp.InitChooseDeleteTagOptionPopUpModel(m, tagItem.TagName)
-				}
-			case constant.SHOW_REMOTE:
-				selectedRemoteItem := m.CurrentRepoRemoteInfoList.SelectedItem()
-				if selectedRemoteItem != nil {
-					remoteItem := selectedRemoteItem.(remote.GitRemoteItem)
-					remotePopUp.InitRemoveRemoteConfirmationPopUpModel(m, remoteItem.Name, remoteItem.Url, remoteItem.Fetch, remoteItem.Push)
-				}
-			}
-		case constant.StashComponentPanel:
-			selectedStashId := m.CurrentRepoStashInfoList.SelectedItem()
-			if selectedStashId != nil {
-				stashPopUp.InitGitStashConfirmPromptPopUpModel(m, git.DROPSTASH, selectedStashId.(stash.GitStashItem).Id, selectedStashId.(stash.GitStashItem).Message)
-			}
-		case constant.CommitFilesComponentPanel:
-			selectedItem := m.CurrentRepoCommitFilesList.SelectedItem()
-			if selectedItem != nil {
-				fileItem, ok := selectedItem.(commitfiles.GitCommitFileItem)
-				if ok {
-					discardPopUp.InitGitDiscardCommitFileConfirmPromptPopUpModel(m, fileItem.FilePathname, fileItem.FilePathname, fileItem.OldPathname, fileItem.CommitHash)
-				}
-			}
-			return m, nil
-		case constant.ModifiedFilesComponentPanel:
-			currentSelectedFileItem := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
-			if currentSelectedFileItem != nil {
-				currentSelectedFile := currentSelectedFileItem.(files.GitModifiedFilesItem)
-				// return early if the file has conflict (we should not allow discard on conflict files but resolve option instead)
-				if currentSelectedFile.HasConflict {
+	switch m.CurrentSelectedComponent {
+	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
+		switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
+		case constant.SHOW_LOCAL_BRANCH:
+			selectedBranchItem := m.CurrentRepoBranchesInfoList.SelectedItem()
+			if selectedBranchItem != nil {
+				branchItem := selectedBranchItem.(branch.GitBranchItem)
+				if branchItem.IsCheckedOut {
 					return m, nil
-				}
-
-				// determine the pop up state
-				if (currentSelectedFile.IndexState == "A" && currentSelectedFile.WorkTree != " ") || (currentSelectedFile.IndexState == "C" && currentSelectedFile.WorkTree != " ") {
-					// indicating the files is a newly added tracked / copied file with unstage modification (modified or delete )
-					discardPopUp.InitGitDiscardTypeOptionPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, true, false)
-				} else if currentSelectedFile.IndexState == "R" && currentSelectedFile.WorkTree != " " {
-					// a staged rename with unstaged modification
-					discardPopUp.InitGitDiscardTypeOptionPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, false, true)
-				} else if currentSelectedFile.IndexState == "?" && currentSelectedFile.WorkTree == "?" {
-					// newly added untracked file
-					discardPopUp.InitGitDiscardConfirmPromptPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, git.DISCARDUNTRACKED)
-				} else if currentSelectedFile.IndexState != "A" && currentSelectedFile.IndexState != "C" && currentSelectedFile.IndexState != "R" && currentSelectedFile.IndexState != "?" && currentSelectedFile.IndexState != " " && currentSelectedFile.WorkTree != " " {
-					// tracked file with both staged and unstaged modification (beside A, C and  )
-					discardPopUp.InitGitDiscardTypeOptionPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, false, false)
-				} else if (currentSelectedFile.IndexState == "A" && currentSelectedFile.WorkTree == " ") || (currentSelectedFile.IndexState == "C" && currentSelectedFile.WorkTree == " ") {
-					// newly added tracked / copied file
-					discardPopUp.InitGitDiscardConfirmPromptPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, git.DISCARDNEWLYADDEDORCOPIED)
-				} else if currentSelectedFile.IndexState == "R" && currentSelectedFile.WorkTree == " " {
-					// a staged rename
-					discardPopUp.InitGitDiscardConfirmPromptPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, git.DISCARDANDREVERTRENAME)
 				} else {
-					// tracked file with only unstaged modification
-					discardPopUp.InitGitDiscardConfirmPromptPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, git.DISCARDWHOLE)
+					branchPopUp.InitGitDeleteBranchConfirmPromptPopUpModel(m, branchItem.BranchName)
+					services.CountCommitsOnlyOnBranchService(m, branchItem.BranchName)
 				}
 			}
-		case constant.DetailComponentPanel, constant.DetailComponentPanelTwo:
-			if m.IsLineEditingState.Load() {
-				currentSelectedModifiedFile := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
-				var filePathName string
-				if currentSelectedModifiedFile != nil {
-					// taking a line out of the index keeps it in the file, so only the other changes ask first
-					if detail := utils.DetailPanel(m, m.CurrentSelectedComponent); detail.StageType == constant.UNSTAGE && len(detail.Diff) > 0 {
-						filesPopUp.InitGitDiscardFileLineChangeConfirmPopUpModel(m)
-					} else {
-						filePathName = currentSelectedModifiedFile.(files.GitModifiedFilesItem).NewFilePathname
-						services.GitDiscardLineFileChangeService(m, filePathName)
-					}
-				}
+		case constant.SHOW_TAG:
+			selectedTagItem := m.CurrentRepoTagInfoList.SelectedItem()
+			if selectedTagItem != nil {
+				tagItem := selectedTagItem.(tag.GitTagItem)
+				tagPopUp.InitChooseDeleteTagOptionPopUpModel(m, tagItem.TagName)
+			}
+		case constant.SHOW_REMOTE:
+			selectedRemoteItem := m.CurrentRepoRemoteInfoList.SelectedItem()
+			if selectedRemoteItem != nil {
+				remoteItem := selectedRemoteItem.(remote.GitRemoteItem)
+				remotePopUp.InitRemoveRemoteConfirmationPopUpModel(m, remoteItem.Name, remoteItem.Url, remoteItem.Fetch, remoteItem.Push)
 			}
 		}
-	} else {
-		switch m.PopUp.(type) {
-		case *commitLogPopUp.GitEditCherryPickPopUpModel:
-			popUp, ok := m.PopUp.(*commitLogPopUp.GitEditCherryPickPopUpModel)
+	case constant.StashComponentPanel:
+		selectedStashId := m.CurrentRepoStashInfoList.SelectedItem()
+		if selectedStashId != nil {
+			stashPopUp.InitGitStashConfirmPromptPopUpModel(m, git.DROPSTASH, selectedStashId.(stash.GitStashItem).Id, selectedStashId.(stash.GitStashItem).Message)
+		}
+	case constant.CommitFilesComponentPanel:
+		selectedItem := m.CurrentRepoCommitFilesList.SelectedItem()
+		if selectedItem != nil {
+			fileItem, ok := selectedItem.(commitfiles.GitCommitFileItem)
 			if ok {
-				selectedCherryPickedCommiyLogItem := popUp.CherryPickedCommitLog.SelectedItem()
-				if selectedCherryPickedCommiyLogItem != nil {
-					selectedCherryPickedCommiyLogHash := selectedCherryPickedCommiyLogItem.(commitLogPopUp.GitEditCherryPickItem).Hash
-					_, exist := m.CherryPickedCommitInfo.CherryPickedCommitMap[selectedCherryPickedCommiyLogHash]
-					if exist {
-						delete(m.CherryPickedCommitInfo.CherryPickedCommitMap, selectedCherryPickedCommiyLogHash)
-					}
-					if len(m.CherryPickedCommitInfo.CherryPickedCommitMap) < 1 {
-						utils.ReinitCherryPickedCommitInfo(m)
-						m.PopUp = nil
-					} else {
-						// reinit the list after a removal
-						commitLogPopUp.InitGitEditCherryPickPopUpModel(m, popUp.CherryPickedCommitLog.Index())
-					}
+				discardPopUp.InitGitDiscardCommitFileConfirmPromptPopUpModel(m, fileItem.FilePathname, fileItem.FilePathname, fileItem.OldPathname, fileItem.CommitHash)
+			}
+		}
+		return m, nil
+	case constant.ModifiedFilesComponentPanel:
+		currentSelectedFileItem := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
+		if currentSelectedFileItem != nil {
+			currentSelectedFile := currentSelectedFileItem.(files.GitModifiedFilesItem)
+			// return early if the file has conflict (we should not allow discard on conflict files but resolve option instead)
+			if currentSelectedFile.HasConflict {
+				return m, nil
+			}
+
+			// determine the pop up state
+			if (currentSelectedFile.IndexState == "A" && currentSelectedFile.WorkTree != " ") || (currentSelectedFile.IndexState == "C" && currentSelectedFile.WorkTree != " ") {
+				// indicating the files is a newly added tracked / copied file with unstage modification (modified or delete )
+				discardPopUp.InitGitDiscardTypeOptionPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, true, false)
+			} else if currentSelectedFile.IndexState == "R" && currentSelectedFile.WorkTree != " " {
+				// a staged rename with unstaged modification
+				discardPopUp.InitGitDiscardTypeOptionPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, false, true)
+			} else if currentSelectedFile.IndexState == "?" && currentSelectedFile.WorkTree == "?" {
+				// newly added untracked file
+				discardPopUp.InitGitDiscardConfirmPromptPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, git.DISCARDUNTRACKED)
+			} else if currentSelectedFile.IndexState != "A" && currentSelectedFile.IndexState != "C" && currentSelectedFile.IndexState != "R" && currentSelectedFile.IndexState != "?" && currentSelectedFile.IndexState != " " && currentSelectedFile.WorkTree != " " {
+				// tracked file with both staged and unstaged modification (beside A, C and  )
+				discardPopUp.InitGitDiscardTypeOptionPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, false, false)
+			} else if (currentSelectedFile.IndexState == "A" && currentSelectedFile.WorkTree == " ") || (currentSelectedFile.IndexState == "C" && currentSelectedFile.WorkTree == " ") {
+				// newly added tracked / copied file
+				discardPopUp.InitGitDiscardConfirmPromptPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, git.DISCARDNEWLYADDEDORCOPIED)
+			} else if currentSelectedFile.IndexState == "R" && currentSelectedFile.WorkTree == " " {
+				// a staged rename
+				discardPopUp.InitGitDiscardConfirmPromptPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, git.DISCARDANDREVERTRENAME)
+			} else {
+				// tracked file with only unstaged modification
+				discardPopUp.InitGitDiscardConfirmPromptPopUpModel(m, currentSelectedFile.FilePathname, currentSelectedFile.NewFilePathname, git.DISCARDWHOLE)
+			}
+		}
+	case constant.DetailComponentPanel, constant.DetailComponentPanelTwo:
+		if m.IsLineEditingState.Load() {
+			currentSelectedModifiedFile := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
+			var filePathName string
+			if currentSelectedModifiedFile != nil {
+				// taking a line out of the index keeps it in the file, so only the other changes ask first
+				if detail := utils.DetailPanel(m, m.CurrentSelectedComponent); detail.StageType == constant.UNSTAGE && len(detail.Diff) > 0 {
+					filesPopUp.InitGitDiscardFileLineChangeConfirmPopUpModel(m)
+				} else {
+					filePathName = currentSelectedModifiedFile.(files.GitModifiedFilesItem).NewFilePathname
+					services.GitDiscardLineFileChangeService(m, filePathName)
 				}
 			}
 		}

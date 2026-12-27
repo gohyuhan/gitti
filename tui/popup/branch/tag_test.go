@@ -1,4 +1,4 @@
-package typing
+package branch
 
 import (
 	"os"
@@ -8,14 +8,12 @@ import (
 	"time"
 
 	"charm.land/bubbles/v2/textinput"
-	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/tui/internal/apptest"
-	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -62,7 +60,7 @@ func TestTypingEnter_CreateNewBranchBasedOnTag(t *testing.T) {
 	input := textinput.New()
 	input.SetValue("new-tag-branch")
 
-	popUpModel := &branchPopUp.CreateNewBranchPopUpModel{
+	popUpModel := &CreateNewBranchPopUpModel{
 		NewBranchNameInput: input,
 		CreateType:         git.NEWBRANCHBASEDONTAG,
 		BasedOnTagName:     "v1.0.0",
@@ -74,16 +72,16 @@ func TestTypingEnter_CreateNewBranchBasedOnTag(t *testing.T) {
 	}
 	t.Cleanup(func() { apptest.FinishBackgroundWork(t, m) })
 
-	resModel, _ := handleTypingEnterKeyBindingInteraction(m, tea.KeyPressMsg{})
+	popUpModel.Keys()["enter"](m)
 
-	if resModel.PopUp != nil {
+	if m.PopUp != nil {
 		t.Errorf("expected no popup after submission")
 	}
-	if resModel.IsTyping() {
+	if m.IsTyping() {
 		t.Errorf("expected IsTyping to be false after submission")
 	}
-	if resModel.PopUp != nil {
-		t.Errorf("expected PopUpModel to be nil, got %v", resModel.PopUp)
+	if m.PopUp != nil {
+		t.Errorf("expected PopUpModel to be nil, got %v", m.PopUp)
 	}
 
 	// Assert side effect: new branch is created based on tag and checked out

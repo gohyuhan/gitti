@@ -16,13 +16,11 @@ import (
 //
 // ------------------------------------
 func handleNonTyping2KeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		if m.CurrentSelectedComponent != constant.ModifiedFilesComponentPanel {
-			m.CurrentSelectedComponent = constant.ModifiedFilesComponentPanel
-			m.CurrentSelectedComponentIndex = 2
-			m.DetailPanelParentComponent = ""
-			services.FetchDetailComponentPanelInfoService(m, true)
-		}
+	if m.CurrentSelectedComponent != constant.ModifiedFilesComponentPanel {
+		m.CurrentSelectedComponent = constant.ModifiedFilesComponentPanel
+		m.CurrentSelectedComponentIndex = 2
+		m.DetailPanelParentComponent = ""
+		services.FetchDetailComponentPanelInfoService(m, true)
 	}
 	return m, nil
 }

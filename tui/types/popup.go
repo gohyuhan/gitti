@@ -10,7 +10,12 @@ import (
 type PopUp interface {
 	Render(m *GittiModel) string
 	Hints() []string
+	Keys() Keys
 }
+
+// Keys maps a key to what it does. A popup lists the keys that are its own; moving, scrolling and
+// typing work the same in every popup, and esc closes a popup that does not list it.
+type Keys map[string]func(m *GittiModel) tea.Cmd
 
 // ------------------------------------
 //
@@ -42,6 +47,27 @@ type ViewportPopUp interface {
 // InputPopUp is a popup with inputs that the user types into. One of them has the focus.
 type InputPopUp interface {
 	Inputs() []Input
+}
+
+// FilterPopUp is a popup whose input filters its list
+type FilterPopUp interface {
+	InputPopUp
+	ApplyFilter()
+}
+
+// ------------------------------------
+//
+//	Give the focus to one of the inputs of a popup
+//
+// ------------------------------------
+func FocusInput(popUp InputPopUp, focused Input) {
+	for _, input := range popUp.Inputs() {
+		if input == focused {
+			input.Focus()
+		} else {
+			input.Blur()
+		}
+	}
 }
 
 // Input is a *textinput.Model, or a *textarea.Model for more than one line

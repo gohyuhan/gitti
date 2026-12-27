@@ -3,7 +3,6 @@ package nontyping
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/constant"
-	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -18,25 +17,12 @@ import (
 //
 // ------------------------------------
 func handleNonTypingTabKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		nextNavigation := m.CurrentSelectedComponentIndex + 1
-		if nextNavigation < len(constant.ComponentPanelNavigationList) {
-			m.CurrentSelectedComponentIndex = nextNavigation
-			m.CurrentSelectedComponent = constant.ComponentPanelNavigationList[nextNavigation]
-			m.DetailPanelParentComponent = ""
-			services.FetchDetailComponentPanelInfoService(m, true)
-		}
-	} else {
-		switch m.PopUp.(type) {
-		case *branchPopUp.ChooseBranchOptionForMergePopUpModel:
-			popUp, ok := m.PopUp.(*branchPopUp.ChooseBranchOptionForMergePopUpModel)
-			if ok {
-				if popUp.BranchOptionSectionSelected.Load() {
-					popUp.BranchOptionSectionSelected.Store(false)
-					popUp.SelectedBranchSectionSelected.Store(true)
-				}
-			}
-		}
+	nextNavigation := m.CurrentSelectedComponentIndex + 1
+	if nextNavigation < len(constant.ComponentPanelNavigationList) {
+		m.CurrentSelectedComponentIndex = nextNavigation
+		m.CurrentSelectedComponent = constant.ComponentPanelNavigationList[nextNavigation]
+		m.DetailPanelParentComponent = ""
+		services.FetchDetailComponentPanelInfoService(m, true)
 	}
 	return m, nil
 }

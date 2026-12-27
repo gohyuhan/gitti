@@ -224,7 +224,6 @@ type LanguageMapping struct {
 	KeyBindingForCreateTagConfirmationPopUp                    []string
 	KeyBindingForChooseTagActionPopUp                          []string
 	KeyBindingForChooseDeleteTagOptionPopUp                    []string
-	KeyBindingForChooseRemoteForDeleteRemoteTagPopUp           []string
 	KeyBindingForChoosePushTagOptionPopUp                      []string
 	KeyBindingForChooseFetchTagOptionPopUp                     []string
 	KeyBindingForRemoveRemoteConfirmationPopUp                 []string

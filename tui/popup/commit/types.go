@@ -21,7 +21,6 @@ import (
 //
 // ------------------------------------
 type GitCommitPopUpModel struct {
-	IsAmendCommit            bool            // to indicate is this is a normal commit or an amend commit operation
 	MessageTextInput         textinput.Model // input index 1
 	DescriptionTextAreaInput textarea.Model  // input index 2
 	GitCommitOutputViewport  viewport.Model  // to log out the output from git operation
@@ -46,7 +45,6 @@ func (p *GitCommitPopUpModel) FocusedViewport() *viewport.Model { return &p.GitC
 //
 // ------------------------------------
 type GitAmendCommitPopUpModel struct {
-	IsAmendCommit                bool            // to indicate is this is a normal commit or an amend commit operation
 	MessageTextInput             textinput.Model // input index 1
 	DescriptionTextAreaInput     textarea.Model  // input index 2
 	GitAmendCommitOutputViewport viewport.Model  // to log out the output from git operation

@@ -20,14 +20,12 @@ import (
 //
 // ------------------------------------
 func handleNonTypingCtrlaKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		if command := m.GitOperations.GitStateUniversalUtils.PausedCommandFor("abort"); command != "" {
-			question := fmt.Sprintf(i18n.LANGUAGEMAPPING.AbortConfirmation, command)
-			confirmPopUp.Open(m, question, nil, func(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-				services.GitStateUniversalUtilsAbortService(m)
-				return m, nil
-			})
-		}
+	if command := m.GitOperations.GitStateUniversalUtils.PausedCommandFor("abort"); command != "" {
+		question := fmt.Sprintf(i18n.LANGUAGEMAPPING.AbortConfirmation, command)
+		confirmPopUp.Open(m, question, nil, func(m *types.GittiModel) tea.Cmd {
+			services.GitStateUniversalUtilsAbortService(m)
+			return nil
+		})
 	}
 	return m, nil
 }

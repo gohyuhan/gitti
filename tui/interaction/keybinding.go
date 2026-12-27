@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/gohyuhan/gitti/api"
-	"github.com/gohyuhan/gitti/tui/interaction/handler"
+	"github.com/gohyuhan/gitti/tui/interaction/handler/nontyping"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -15,8 +15,7 @@ import (
 // ------------------------------------
 //
 //	Entry point for all Bubbletea key-press events. ctrl+c always quits. Every other
-//	key goes to the panel filter or the popup input while the user types, and to
-//	the non-typing key handlers otherwise.
+//	key goes to the text that is typed, to the open popup or to the panels.
 //
 // ------------------------------------
 func GittiKeyInteraction(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
@@ -36,7 +35,7 @@ func GittiKeyInteraction(msg tea.KeyPressMsg, m *types.GittiModel) (*types.Gitti
 		return m, handleSearchInput(m, msg)
 	}
 
-	if !isInputFocused(m) {
+	if !m.IsTyping() {
 		if cmd, isUsed := handleSelectionKey(m, msg.String()); isUsed {
 			return m, cmd
 		}
@@ -47,11 +46,10 @@ func GittiKeyInteraction(msg tea.KeyPressMsg, m *types.GittiModel) (*types.Gitti
 		m.Selection = types.Selection{}
 	}
 
-	// for typing mode, it will always and must be a pop up
-	if m.IsTyping() {
-		return handler.HandleTypingKeyBindingInteraction(msg, m)
+	if m.PopUp != nil {
+		return handlePopUpKey(m, msg)
 	}
-	return handler.HandleNonTypingGlobalKeyBindingInteraction(msg, m)
+	return nontyping.Handle(msg, m)
 }
 
 // ------------------------------------
@@ -69,12 +67,7 @@ func GittiPasteInteraction(msg tea.PasteMsg, m *types.GittiModel) (*types.GittiM
 	case textview.IsTypingSearch(m):
 		return m, textview.UpdateSearch(m, tea.PasteMsg{Content: strings.TrimSpace(msg.Content)})
 	case m.IsTyping():
-		return handler.HandleTypingPaste(msg, m)
+		return m, pasteIntoInput(m, msg.Content)
 	}
 	return m, nil
-}
-
-func isInputFocused(m *types.GittiModel) bool {
-	popUp, ok := m.PopUp.(types.InputPopUp)
-	return ok && m.IsTyping() && len(popUp.Inputs()) > 0
 }

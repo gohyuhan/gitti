@@ -75,15 +75,6 @@ const (
 	UNSTAGE = "UNSTAGE"
 )
 
-// action that require remote origin
-const (
-	PUSHACTION                = "PUSHACTION"
-	CREATEBRANCHBASEDONREMOTE = "CREATEBRANCHBASEDONREMOTE"
-	TAGPUSHACTION             = "TAGPUSHACTION"
-	TAGFETCHACTION            = "TAGFETCHACTION"
-	REBASEACTION              = "REBASEACTION"
-)
-
 // cherry pick ops options
 const (
 	CHERRYPICK      = "CHERRYPICK"

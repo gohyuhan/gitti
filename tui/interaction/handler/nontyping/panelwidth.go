@@ -18,9 +18,6 @@ const quietTimeBeforeSaving = 500 * time.Millisecond
 //
 // ------------------------------------
 func changeLeftPanelRatio(m *types.GittiModel, change float64) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp != nil {
-		return m, nil
-	}
 	return SetLeftPanelRatio(m, math.Round((m.WindowLeftPanelRatio+change)*100)/100)
 }
 

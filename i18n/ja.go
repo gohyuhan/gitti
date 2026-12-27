@@ -586,11 +586,6 @@ var jA = LanguageMapping{
 		"[↑/↓] 上下移動",
 		"[esc] キャンセル / 閉じる",
 	},
-	KeyBindingForChooseRemoteForDeleteRemoteTagPopUp: []string{
-		"[enter] リモートタグ削除のリモートを選択",
-		"[↑/↓] 上下移動",
-		"[esc] キャンセル / 閉じる",
-	},
 	KeyBindingForChoosePushTagOptionPopUp: []string{
 		"[enter] プッシュタグオプションを選択",
 		"[↑/↓] 上下移動",

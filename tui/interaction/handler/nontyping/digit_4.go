@@ -15,13 +15,11 @@ import (
 //
 // ------------------------------------
 func handleNonTyping4KeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		if m.CurrentSelectedComponent != constant.StashComponentPanel {
-			m.CurrentSelectedComponent = constant.StashComponentPanel
-			m.CurrentSelectedComponentIndex = 4
-			m.DetailPanelParentComponent = ""
-			services.FetchDetailComponentPanelInfoService(m, true)
-		}
+	if m.CurrentSelectedComponent != constant.StashComponentPanel {
+		m.CurrentSelectedComponent = constant.StashComponentPanel
+		m.CurrentSelectedComponentIndex = 4
+		m.DetailPanelParentComponent = ""
+		services.FetchDetailComponentPanelInfoService(m, true)
 	}
 	return m, nil
 }

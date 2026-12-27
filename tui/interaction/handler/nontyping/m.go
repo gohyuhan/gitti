@@ -16,13 +16,11 @@ import (
 //
 // ------------------------------------
 func handleNonTypingmKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		switch m.CurrentSelectedComponent {
-		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
-			case constant.SHOW_LOCAL_BRANCH:
-				branchPopUp.InitChooseBranchOptionForMergePopUpModel(m)
-			}
+	switch m.CurrentSelectedComponent {
+	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
+		switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
+		case constant.SHOW_LOCAL_BRANCH:
+			branchPopUp.InitChooseBranchOptionForMergePopUpModel(m)
 		}
 	}
 	return m, nil

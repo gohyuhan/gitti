@@ -15,12 +15,10 @@ import (
 //
 // ------------------------------------
 func handleNonTypingSlashKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		if m.CurrentSelectedComponent != constant.LogComponentPanel {
-			m.CurrentSelectedComponent = constant.LogComponentPanel
-			m.DetailPanelParentComponent = ""
-			services.FetchDetailComponentPanelInfoService(m, true)
-		}
+	if m.CurrentSelectedComponent != constant.LogComponentPanel {
+		m.CurrentSelectedComponent = constant.LogComponentPanel
+		m.DetailPanelParentComponent = ""
+		services.FetchDetailComponentPanelInfoService(m, true)
 	}
 	return m, nil
 }

@@ -15,13 +15,11 @@ import (
 //
 // ------------------------------------
 func handleNonTyping3KeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		if m.CurrentSelectedComponent != constant.CommitLogOrRefLogComponentPanel {
-			m.CurrentSelectedComponent = constant.CommitLogOrRefLogComponentPanel
-			m.CurrentSelectedComponentIndex = 3
-			m.DetailPanelParentComponent = ""
-			services.FetchDetailComponentPanelInfoService(m, true)
-		}
+	if m.CurrentSelectedComponent != constant.CommitLogOrRefLogComponentPanel {
+		m.CurrentSelectedComponent = constant.CommitLogOrRefLogComponentPanel
+		m.CurrentSelectedComponentIndex = 3
+		m.DetailPanelParentComponent = ""
+		services.FetchDetailComponentPanelInfoService(m, true)
 	}
 	return m, nil
 }

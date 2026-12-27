@@ -18,17 +18,13 @@ import (
 //
 // ------------------------------------
 func handleNonTypingCKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		if m.GitCommitRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
-			gitArgs := m.GitOperations.GitStateUniversalUtils.GitUniversalContinueWithSigning()
-			if len(gitArgs) < 1 {
-				return m, nil
-			}
-			return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.CONTINUE_COMMIT_WITH_SIGNING_OPS)
-		} else {
-			services.GitStateUniversalUtilsContinueService(m)
+	if m.GitCommitRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
+		gitArgs := m.GitOperations.GitStateUniversalUtils.GitUniversalContinueWithSigning()
+		if len(gitArgs) < 1 {
 			return m, nil
 		}
+		return m, utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.CONTINUE_COMMIT_WITH_SIGNING_OPS)
 	}
+	services.GitStateUniversalUtilsContinueService(m)
 	return m, nil
 }

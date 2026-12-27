@@ -20,23 +20,21 @@ import (
 //
 // ------------------------------------
 func handleNonTypingCtrlrKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		switch m.CurrentSelectedComponent {
-		case constant.CommitLogOrRefLogComponentPanel:
-			switch m.CurrentCommitLogOrRefLogComponentShowing {
-			case constant.SHOW_COMMITLOG:
-				selectedCommitLog := m.CurrentRepoCommitLogInfoList.SelectedItem()
-				if selectedCommitLog != nil {
-					parsedCommitLog := selectedCommitLog.(commitlog.GitCommitLogItem)
-					var commitHashParentInfos []git.CommitHashParentInfo
-					if len(parsedCommitLog.Parents) > 1 {
-						commitHashParentInfos = services.GetCommitHashParentInfoService(m, parsedCommitLog.Hash)
-					}
-					if len(commitHashParentInfos) > 1 {
-						commitLogPopUp.InitGitRevertParentOptionSelectionPopUpModel(m, parsedCommitLog.Hash, commitHashParentInfos)
-					} else {
-						commitLogPopUp.InitGitRevertConfirmationPopUpModel(m, parsedCommitLog.Hash, 0)
-					}
+	switch m.CurrentSelectedComponent {
+	case constant.CommitLogOrRefLogComponentPanel:
+		switch m.CurrentCommitLogOrRefLogComponentShowing {
+		case constant.SHOW_COMMITLOG:
+			selectedCommitLog := m.CurrentRepoCommitLogInfoList.SelectedItem()
+			if selectedCommitLog != nil {
+				parsedCommitLog := selectedCommitLog.(commitlog.GitCommitLogItem)
+				var commitHashParentInfos []git.CommitHashParentInfo
+				if len(parsedCommitLog.Parents) > 1 {
+					commitHashParentInfos = services.GetCommitHashParentInfoService(m, parsedCommitLog.Hash)
+				}
+				if len(commitHashParentInfos) > 1 {
+					commitLogPopUp.InitGitRevertParentOptionSelectionPopUpModel(m, parsedCommitLog.Hash, commitHashParentInfos)
+				} else {
+					commitLogPopUp.InitGitRevertConfirmationPopUpModel(m, parsedCommitLog.Hash, 0)
 				}
 			}
 		}

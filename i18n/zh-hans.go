@@ -586,11 +586,6 @@ var zH_HANS = LanguageMapping{
 		"[↑/↓] 上下移动",
 		"[esc] 取消 / 关闭",
 	},
-	KeyBindingForChooseRemoteForDeleteRemoteTagPopUp: []string{
-		"[enter] 选择用于删除远程标签的远程",
-		"[↑/↓] 上下移动",
-		"[esc] 取消 / 关闭",
-	},
 	KeyBindingForChoosePushTagOptionPopUp: []string{
 		"[enter] 选择推送标签选项",
 		"[↑/↓] 上下移动",

@@ -22,35 +22,33 @@ import (
 //
 // ------------------------------------
 func handleNonTypingnKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		switch m.CurrentSelectedComponent {
-		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
-			case constant.SHOW_LOCAL_BRANCH:
-				branchPopUp.InitChooseNewBranchTypePopUpModel(m)
-			case constant.SHOW_TAG:
-				selectedTag := m.CurrentRepoTagInfoList.SelectedItem()
-				if selectedTag != nil {
-					parsedTag := selectedTag.(tag.GitTagItem)
-					branchPopUp.InitCreateNewBranchBasedOnTagPopUpModel(m, parsedTag.TagName)
-				}
-			case constant.SHOW_REMOTE:
-				if m.GitOperations.GitRemote.CheckRemoteExist(false) {
-					remotePopUp.InitAddRemotePromptPopUpModel(m, false)
-				} else {
-					remotePopUp.InitAddRemotePromptPopUpModel(m, true)
-				}
-			case constant.SHOW_WORKTREE:
-				worktreePopUp.InitWorktreeAddNewWorktreePopUpModel(m)
+	switch m.CurrentSelectedComponent {
+	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
+		switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
+		case constant.SHOW_LOCAL_BRANCH:
+			branchPopUp.InitChooseNewBranchTypePopUpModel(m)
+		case constant.SHOW_TAG:
+			selectedTag := m.CurrentRepoTagInfoList.SelectedItem()
+			if selectedTag != nil {
+				parsedTag := selectedTag.(tag.GitTagItem)
+				branchPopUp.InitCreateNewBranchBasedOnTagPopUpModel(m, parsedTag.TagName)
 			}
-		case constant.CommitLogOrRefLogComponentPanel:
-			switch m.CurrentCommitLogOrRefLogComponentShowing {
-			case constant.SHOW_REFLOG:
-				selectedReflog := m.CurrentRepoRefLogInfoList.SelectedItem()
-				if selectedReflog != nil {
-					parsedReflog := selectedReflog.(reflog.GitRefLogItem)
-					branchPopUp.InitCreateNewBranchPopUpModel(m, git.NEWBRANCHBASEDONCOMMITHASH, parsedReflog.Hash)
-				}
+		case constant.SHOW_REMOTE:
+			if m.GitOperations.GitRemote.CheckRemoteExist(false) {
+				remotePopUp.InitAddRemotePromptPopUpModel(m, false)
+			} else {
+				remotePopUp.InitAddRemotePromptPopUpModel(m, true)
+			}
+		case constant.SHOW_WORKTREE:
+			worktreePopUp.InitWorktreeAddNewWorktreePopUpModel(m)
+		}
+	case constant.CommitLogOrRefLogComponentPanel:
+		switch m.CurrentCommitLogOrRefLogComponentShowing {
+		case constant.SHOW_REFLOG:
+			selectedReflog := m.CurrentRepoRefLogInfoList.SelectedItem()
+			if selectedReflog != nil {
+				parsedReflog := selectedReflog.(reflog.GitRefLogItem)
+				branchPopUp.InitCreateNewBranchPopUpModel(m, git.NEWBRANCHBASEDONCOMMITHASH, parsedReflog.Hash)
 			}
 		}
 	}

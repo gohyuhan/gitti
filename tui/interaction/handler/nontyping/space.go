@@ -6,13 +6,9 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/files"
 	"github.com/gohyuhan/gitti/tui/component/stash"
 	"github.com/gohyuhan/gitti/tui/constant"
-	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
-	commitLogPopUp "github.com/gohyuhan/gitti/tui/popup/commitlog"
-	interactiverebasePopUp "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
 	stashPopUp "github.com/gohyuhan/gitti/tui/popup/stash"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
-	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -28,106 +24,34 @@ import (
 //
 // ------------------------------------
 func handleNonTypingSpaceKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		switch m.CurrentSelectedComponent {
-		case constant.ModifiedFilesComponentPanel:
+	switch m.CurrentSelectedComponent {
+	case constant.ModifiedFilesComponentPanel:
+		currentSelectedModifiedFile := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
+		var filePathName string
+		if currentSelectedModifiedFile != nil {
+			filePathName = currentSelectedModifiedFile.(files.GitModifiedFilesItem).NewFilePathname
+			services.GitStageOrUnstageService(m, filePathName)
+		}
+
+	case constant.StashComponentPanel:
+		selectedStashId := m.CurrentRepoStashInfoList.SelectedItem()
+		if selectedStashId != nil {
+			stashPopUp.InitGitStashConfirmPromptPopUpModel(m, git.APPLYSTASH, selectedStashId.(stash.GitStashItem).Id, selectedStashId.(stash.GitStashItem).Message)
+		}
+	case constant.CommitLogOrRefLogComponentPanel:
+		if m.CurrentCommitLogOrRefLogComponentShowing == constant.SHOW_COMMITLOG {
+			if len(m.CurrentRepoCommitLogInfoList.Items()) > 0 {
+				m.CurrentSelectedComponent = constant.DetailComponentPanel
+				m.DetailPanelParentComponent = constant.CommitLogOrRefLogComponentPanel
+			}
+		}
+	case constant.DetailComponentPanel, constant.DetailComponentPanelTwo:
+		if m.IsLineEditingState.Load() {
 			currentSelectedModifiedFile := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
 			var filePathName string
 			if currentSelectedModifiedFile != nil {
 				filePathName = currentSelectedModifiedFile.(files.GitModifiedFilesItem).NewFilePathname
-				services.GitStageOrUnstageService(m, filePathName)
-			}
-
-		case constant.StashComponentPanel:
-			selectedStashId := m.CurrentRepoStashInfoList.SelectedItem()
-			if selectedStashId != nil {
-				stashPopUp.InitGitStashConfirmPromptPopUpModel(m, git.APPLYSTASH, selectedStashId.(stash.GitStashItem).Id, selectedStashId.(stash.GitStashItem).Message)
-			}
-		case constant.CommitLogOrRefLogComponentPanel:
-			if m.CurrentCommitLogOrRefLogComponentShowing == constant.SHOW_COMMITLOG {
-				if len(m.CurrentRepoCommitLogInfoList.Items()) > 0 {
-					m.CurrentSelectedComponent = constant.DetailComponentPanel
-					m.DetailPanelParentComponent = constant.CommitLogOrRefLogComponentPanel
-				}
-			}
-		case constant.DetailComponentPanel, constant.DetailComponentPanelTwo:
-			if m.IsLineEditingState.Load() {
-				currentSelectedModifiedFile := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
-				var filePathName string
-				if currentSelectedModifiedFile != nil {
-					filePathName = currentSelectedModifiedFile.(files.GitModifiedFilesItem).NewFilePathname
-					services.GitStageLineOrUnstageLineService(m, filePathName)
-				}
-			}
-		}
-	} else {
-		switch m.PopUp.(type) {
-		case *commitLogPopUp.GitCherryPickPopUpModel:
-			popUp, ok := m.PopUp.(*commitLogPopUp.GitCherryPickPopUpModel)
-			if ok {
-				selectedCommitLog := popUp.CurrentBranchCherryPickCommitLog.SelectedItem()
-				if selectedCommitLog != nil {
-					cherryPickedCommitLog := selectedCommitLog.(commitLogPopUp.GitCherryPickItem)
-					CherryPickedCommitLogItem, ok := m.CherryPickedCommitInfo.CherryPickedCommitMap[cherryPickedCommitLog.Hash]
-					if ok {
-						delete(m.CherryPickedCommitInfo.CherryPickedCommitMap, CherryPickedCommitLogItem.Hash)
-						if len(m.CherryPickedCommitInfo.CherryPickedCommitMap) < 1 {
-							utils.ReinitCherryPickedCommitInfo(m)
-						}
-					} else {
-						m.CherryPickedCommitInfo.CherryPickedCommitMap[cherryPickedCommitLog.Hash] = git.CherryPickedCommitLog{
-							Hash:                 cherryPickedCommitLog.Hash,
-							Message:              cherryPickedCommitLog.Message,
-							Author:               cherryPickedCommitLog.Author,
-							FromBranch:           cherryPickedCommitLog.FromBranch,
-							UserSelectedSequence: m.CherryPickedCommitInfo.LatestSequenceCounter,
-						}
-						m.CherryPickedCommitInfo.LatestSequenceCounter++
-					}
-				}
-			}
-		case *branchPopUp.ChooseBranchOptionForMergePopUpModel:
-			_, ok := m.PopUp.(*branchPopUp.ChooseBranchOptionForMergePopUpModel)
-			if ok {
-				branchPopUp.UpdateChooseBranchOptionForMergePopUpModel(m)
-			}
-
-		case *interactiverebasePopUp.InteractiveRebaseFixupSquashSelectionPopUpModel:
-			popUp, ok := m.PopUp.(*interactiverebasePopUp.InteractiveRebaseFixupSquashSelectionPopUpModel)
-			if ok {
-				if popUp.IsCommitListSelected {
-					selectedItem := popUp.CommitList.SelectedItem()
-					if selectedItem != nil {
-						// check if the selected item is pick for selection or not
-						// if not, include it for selection, else unselect it
-						parsedSelectedItem := selectedItem.(interactiverebasePopUp.InteractiveRebaseFixupSquashSelectionItem)
-						_, exist := popUp.SelectedCommitHashMap[parsedSelectedItem.Hash]
-						if exist {
-							delete(popUp.SelectedCommitHashMap, parsedSelectedItem.Hash)
-						} else {
-							popUp.SelectedCommitHashMap[parsedSelectedItem.Hash] = git.CommitInfo(parsedSelectedItem)
-						}
-						interactiverebasePopUp.InteractiveRebaseFixupSquashSelectionValidationAndSort(m)
-						interactiverebasePopUp.UpdateInteractiveRebaseFixupSquashViewport(m)
-					}
-				}
-			}
-		case *interactiverebasePopUp.InteractiveRebaseDropSelectionPopUpModel:
-			popUp, ok := m.PopUp.(*interactiverebasePopUp.InteractiveRebaseDropSelectionPopUpModel)
-			if ok {
-				selectedItem := popUp.CommitList.SelectedItem()
-				if selectedItem != nil {
-					// check if the selected item is pick for selection or not
-					// if not, include it for selection, else unselect it
-					parsedSelectedItem := selectedItem.(interactiverebasePopUp.InteractiveRebaseDropSelectionItem)
-					_, exist := popUp.SelectedCommitHashMap[parsedSelectedItem.Hash]
-					if exist {
-						delete(popUp.SelectedCommitHashMap, parsedSelectedItem.Hash)
-					} else {
-						popUp.SelectedCommitHashMap[parsedSelectedItem.Hash] = git.CommitInfo(parsedSelectedItem)
-					}
-					interactiverebasePopUp.InteractiveRebaseDropSelectionValidationAndSort(m)
-				}
+				services.GitStageLineOrUnstageLineService(m, filePathName)
 			}
 		}
 	}

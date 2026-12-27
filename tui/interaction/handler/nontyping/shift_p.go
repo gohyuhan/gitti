@@ -3,6 +3,7 @@ package nontyping
 import (
 	tea "charm.land/bubbletea/v2"
 	pullPopUp "github.com/gohyuhan/gitti/tui/popup/pull"
+	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -16,14 +17,12 @@ import (
 //
 // ------------------------------------
 func handleNonTypingPKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.PopUp == nil {
-		// first we need to check if there are any push/pull origin for this repo
-		// if not we prompt the user to add a new remote origin
-		if !m.GitOperations.GitRemote.CheckRemoteExist(false) {
-			showAddRemotePromptPopUp(m)
-		} else {
-			pullPopUp.InitChooseGitPullTypePopUpModel(m)
-		}
+	// first we need to check if there are any push/pull origin for this repo
+	// if not we prompt the user to add a new remote origin
+	if !m.GitOperations.GitRemote.CheckRemoteExist(false) {
+		remotePopUp.OpenAddRemote(m)
+	} else {
+		pullPopUp.InitChooseGitPullTypePopUpModel(m)
 	}
 	return m, nil
 }
