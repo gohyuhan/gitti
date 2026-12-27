@@ -1,41 +1,39 @@
 package commitlog
 
 import (
-	"fmt"
 	"io"
 	"strings"
 
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
+	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 )
 
-// ------------------------------------
-//
-//	Cell holds a single commit-graph character and its associated color ID for
-//	lane rendering. GitCommitLogItem holds the hash, parents, message, author,
-//	graph lane data, and color ID for one commit entry. GitCommitLogItemDelegate
-//	renders each row as a 7-char yellow hash, author monogram, colored graph lane,
-//	and truncated commit message.
-//
-// ------------------------------------
-type Cell struct {
-	Char    rune
-	ColorID int
-}
+const (
+	shortHashLength = 7
+	initialsWidth   = 3
+)
 
+// ------------------------------------
+//
+//	GitCommitLogItem is one commit. GitCommitLogItemDelegate draws it as a row: the short hash in
+//	yellow, the initials of the author, the commit graph and the message.
+//
+// ------------------------------------
 type (
 	GitCommitLogItemDelegate struct{}
 	GitCommitLogItem         struct {
-		Hash         string
-		Parents      []string
-		Message      string
-		Author       string
-		LaneCharList []Cell
-		ColorID      int
+		Hash    string
+		Parents []string
+		Message string
+		Author  string
+		Graph   []git.Cell
+		ColorID int
 	}
 )
 
@@ -52,62 +50,88 @@ func (d GitCommitLogItemDelegate) Render(w io.Writer, m list.Model, index int, l
 		return
 	}
 
-	var sb strings.Builder
-	sb.Grow(3)
-	for idx, part := range strings.Fields(i.Author) {
-		if idx > 2 {
-			break
-		}
-		for _, r := range part {
-			sb.WriteRune(r)
-			break
-		}
+	var row strings.Builder
+	row.Grow(256)
+	row.WriteString(hashColor.on + i.Hash[:shortHashLength] + hashColor.off + " ")
+	authorColor := graphColorOf(i.ColorID)
+	row.WriteString(authorColor.on + initialsOf(i.Author) + authorColor.off + " ")
+	writeGraph(&row, i.Graph)
+	row.WriteByte(' ')
+	row.WriteString(strings.ReplaceAll(i.Message, "\t", " "))
+
+	content := row.String()
+	if width := m.Width() - constant.ListItemOrTitleWidthPad; lipgloss.Width(content) > width {
+		content = ansi.Truncate(content, max(width-3, 0), "") + "..."
 	}
-	nameShortForm := sb.String()
-
-	var commitGraphLine strings.Builder
-
-	for _, char := range i.LaneCharList {
-		commitGraphLine.WriteString(
-			style.NewStyle.Foreground(style.GetColor(char.ColorID)).Render(string(char.Char)),
-		)
-	}
-
-	var lineBuilder strings.Builder
-	lineBuilder.WriteString(style.NewStyle.Foreground(style.ColorYellowWarm).Render(i.Hash[:7]))
-	lineBuilder.WriteString(" ")
-	lineBuilder.WriteString(style.NewStyle.Foreground(style.GetColor(i.ColorID)).Render(fmt.Sprintf("%-*s", 3, nameShortForm)))
-	lineBuilder.WriteString(" ")
-	lineBuilder.WriteString(commitGraphLine.String())
-	lineBuilder.WriteString(" ")
-	lineBuilder.WriteString(style.NewStyle.Render(i.Message))
-
-	strContent := lineBuilder.String()
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad
-	needTruncate := false
-
-	if lipgloss.Width(strContent) > componentWidth {
-		needTruncate = true
-		componentWidth -= 3
-	}
-
-	var fn func(...string) string
 	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
+		io.WriteString(w, style.SelectedItemStyle.Render("❯ "+content))
 	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
+		io.WriteString(w, "  "+content)
+	}
+}
+
+// ------------------------------------
+//
+//	Return the first letters of up to three names, padded or cut to three terminal columns
+//
+// ------------------------------------
+func initialsOf(author string) string {
+	var initials strings.Builder
+	count := 0
+	for name := range strings.FieldsSeq(author) {
+		for _, letter := range name {
+			initials.WriteRune(letter)
+			break
+		}
+		if count++; count == initialsWidth {
+			break
 		}
 	}
+	text := ansi.Truncate(initials.String(), initialsWidth, "")
+	return text + strings.Repeat(" ", initialsWidth-lipgloss.Width(text))
+}
 
-	str := style.NewStyle.MaxWidth(componentWidth).Render(strContent)
+// textColor holds the escape sequences that switch a colour on and off.
+type textColor struct{ on, off string }
 
-	if needTruncate {
-		str += "..."
+var (
+	hashColor   = newTextColor(style.NewStyle.Foreground(style.ColorYellowWarm))
+	graphColors = func() []textColor {
+		colors := make([]textColor, len(style.Palette))
+		for colorID := range colors {
+			colors[colorID] = newTextColor(style.NewStyle.Foreground(style.GetColor(colorID)))
+		}
+		return colors
+	}()
+)
+
+func newTextColor(textStyle lipgloss.Style) textColor {
+	on, off, _ := strings.Cut(textStyle.Render("x"), "x")
+	return textColor{on, off}
+}
+
+// graphColorOf returns no colour for an empty cell, whose colorID is negative.
+func graphColorOf(colorID int) textColor {
+	if colorID < 0 {
+		return textColor{}
 	}
+	return graphColors[colorID%len(graphColors)]
+}
 
-	fmt.Fprint(w, fn(str))
+// ------------------------------------
+//
+//	Write the graph. The colour only changes where the next visible character has another one.
+//
+// ------------------------------------
+func writeGraph(row *strings.Builder, graph []git.Cell) {
+	colorID := -1
+	for _, cell := range graph {
+		if cell.Char != ' ' && cell.ColorID != colorID {
+			row.WriteString(graphColorOf(colorID).off)
+			colorID = cell.ColorID
+			row.WriteString(graphColorOf(colorID).on)
+		}
+		row.WriteRune(cell.Char)
+	}
+	row.WriteString(graphColorOf(colorID).off)
 }

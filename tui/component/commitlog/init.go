@@ -30,48 +30,19 @@ func InitGitCommitLogList(m *types.GittiModel) bool {
 
 	titleWidthLimit := m.WindowLeftPanelWidth - constant.ListItemOrTitleWidthPad - 2
 
-	if previousSelectedCommitLog != nil {
-		for index, commitLog := range latestGitCommitLog {
-			//  we use hash here to determine if it was the same commit log as the hash is unique
-			if commitLog.Hash == prevHash {
-				selectedCommitLogPosition = index
-			}
-			laneCharList := make([]Cell, len(commitLog.LaneCharInfo))
-			for i, c := range commitLog.LaneCharInfo {
-				laneCharList[i] = Cell{
-					Char:    c.Char,
-					ColorID: c.ColorID,
-				}
-			}
-
-			latestGitCommitLogItemArray = append(latestGitCommitLogItemArray, GitCommitLogItem{
-				Hash:         commitLog.Hash,
-				Parents:      commitLog.Parents,
-				Message:      commitLog.Message,
-				Author:       commitLog.Author,
-				LaneCharList: laneCharList,
-				ColorID:      commitLog.ColorID,
-			})
+	for index, commitLog := range latestGitCommitLog {
+		//  we use hash here to determine if it was the same commit log as the hash is unique
+		if previousSelectedCommitLog != nil && commitLog.Hash == prevHash {
+			selectedCommitLogPosition = index
 		}
-	} else {
-		for _, commitLog := range latestGitCommitLog {
-			laneCharList := make([]Cell, len(commitLog.LaneCharInfo))
-			for i, c := range commitLog.LaneCharInfo {
-				laneCharList[i] = Cell{
-					Char:    c.Char,
-					ColorID: c.ColorID,
-				}
-			}
-
-			latestGitCommitLogItemArray = append(latestGitCommitLogItemArray, GitCommitLogItem{
-				Hash:         commitLog.Hash,
-				Parents:      commitLog.Parents,
-				Message:      commitLog.Message,
-				Author:       commitLog.Author,
-				LaneCharList: laneCharList,
-				ColorID:      commitLog.ColorID,
-			})
-		}
+		latestGitCommitLogItemArray = append(latestGitCommitLogItemArray, GitCommitLogItem{
+			Hash:    commitLog.Hash,
+			Parents: commitLog.Parents,
+			Message: commitLog.Message,
+			Author:  commitLog.Author,
+			Graph:   commitLog.LaneCharInfo,
+			ColorID: commitLog.ColorID,
+		})
 	}
 
 	latestGitCommitLogItemArray, selectedCommitLogPosition = utils.FilterListItems(latestGitCommitLogItemArray, m.PanelFilterQuery[constant.SHOW_COMMITLOG], previousSelectedCommitLog, selectedCommitLogPosition)
