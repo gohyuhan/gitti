@@ -176,7 +176,9 @@ func fitKeyBindingLine(keys []string, width int) string {
 func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 	keys := i18n.LANGUAGEMAPPING.KeyBindingForGitStatusComponent // the hints that hold everywhere, for a panel without its own
 
-	if m.Selection.State == types.SelectionByKeys && textview.HasSelection(m) {
+	if textview.IsTypingSearch(m) {
+		keys = i18n.LANGUAGEMAPPING.KeyBindingForTypingSearch
+	} else if m.Selection.State == types.SelectionByKeys && textview.HasSelection(m) {
 		keys = i18n.LANGUAGEMAPPING.KeyBindingForSelection
 	} else if m.ShowPopUp.Load() {
 		//-----------------------------
@@ -461,12 +463,20 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 	if m.IsZoomed && !m.ShowPopUp.Load() {
 		keys = append([]string{i18n.LANGUAGEMAPPING.ShowAllPanelsHint}, keys...)
 	}
-	return m.Drawing.Part("keys", types.DrawingInput{Width: width, Contents: [5]string{strings.Join(keys, "\x00")}}, func() string {
+
+	search := ""
+	if text, _ := textview.Focused(m); text != nil && text == m.Search.Text && textview.HasSearch(m) {
+		if !m.Search.IsTyping {
+			keys = append(slices.Clone(i18n.LANGUAGEMAPPING.KeyBindingForSearch), keys...)
+		}
+		search = textview.SearchStatus(m, width) + "  "
+	}
+	return m.Drawing.Part("keys", types.DrawingInput{Width: width, Contents: [5]string{strings.Join(keys, "\x00"), search}}, func() string {
 		version := " " + gitticonst.APPVERSION
 		if width < minColumnsWithVersion {
 			version = ""
 		}
-		line := fitKeyBindingLine(keys, width-ansi.StringWidth(version))
+		line := search + fitKeyBindingLine(keys, width-ansi.StringWidth(version+search))
 		return style.BottomKeyBindingStyle.Width(width).Height(hintRows).
 			Render(line + strings.Repeat(" ", max(0, width-ansi.StringWidth(line)-ansi.StringWidth(version))) + style.NewStyle.Foreground(style.ColorYellowWarm).Render(version))
 	})

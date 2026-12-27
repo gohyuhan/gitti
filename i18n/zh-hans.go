@@ -96,6 +96,9 @@ var zH_HANS = LanguageMapping{
 	WindowTooSmall:                      "窗口太小",
 	ShowAllPanelsHint:                   "[z] 所有面板",
 	KeyBindingForSelection:              []string{"[↑/↓] 选择更多行", "[y] 复制", "[esc] 取消"},
+	SearchNotFound:                      "未找到",
+	KeyBindingForTypingSearch:           []string{"[enter] 保留搜索", "[esc] 取消"},
+	KeyBindingForSearch:                 []string{"[n/N] 下一个/上一个匹配", "[esc] 结束搜索"},
 	CopyLinesSucceeded:                  "已复制 %d 行",
 	CopySentToTerminal:                  "文本已发送给终端，是否写入剪贴板由终端决定。",
 	PasteFailed:                         "粘贴失败：%s。也可以使用终端的粘贴键。",
@@ -349,12 +352,14 @@ var zH_HANS = LanguageMapping{
 	KeyBindingLogComponent: []string{
 		"[enter] 查看日志内容",
 		"[e] 导出日志",
+		"[/] 搜索",
 		"[?] 所有按键",
 	},
 	KeyBindingKeyDetailComponent: []string{
 		"[esc] 返回",
 		"[↑/↓] 上下移动",
 		"[←/→] 左右移动",
+		"[/] 搜索",
 		"[?] 所有按键",
 	},
 	KeyBindingKeyDetailComponentLineEditingEligible: []string{
@@ -362,6 +367,7 @@ var zH_HANS = LanguageMapping{
 		"[esc] 返回",
 		"[↑/↓] 上下移动",
 		"[←/→] 左右移动",
+		"[/] 搜索",
 		"[?] 所有按键",
 	},
 	KeyBindingKeyDetailComponentLineEditing: []string{
@@ -370,6 +376,7 @@ var zH_HANS = LanguageMapping{
 		"[esc] 退出行编辑模式",
 		"[↑/↓] 跳转到下/上一行",
 		"[←/→] 左右移动",
+		"[/] 搜索",
 		"[?] 所有按键",
 	},
 	KeyBindingKeyStashComponent: []string{
@@ -454,6 +461,7 @@ var zH_HANS = LanguageMapping{
 	},
 	KeyBindingForOutputPopUp: []string{
 		"[↑/↓] 滚动",
+		"[/] 搜索",
 		"[esc] 关闭",
 	},
 	KeyBindingForCancellableOutputPopUp: []string{
@@ -551,6 +559,7 @@ var zH_HANS = LanguageMapping{
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForKeybindingAndFeatureInstructionsPopUp: []string{
+		"[/] 搜索",
 		"[esc] 关闭",
 	},
 	KeyBindingForCreateTagPopUp: []string{
@@ -639,6 +648,7 @@ var zH_HANS = LanguageMapping{
 	KeyBindingForBlamePopUpBlameView: []string{
 		"[↑/↓] 上下移动",
 		"[←/→] 左右移动",
+		"[/] 搜索",
 		"[esc] 返回文件选择",
 	},
 	KeyBindingForInteractiveRebaseOptionPopUp: []string{
@@ -1126,6 +1136,16 @@ var zhHansGlobalKeyBinding = []KeyBindingMappingFormat{
 	{
 		KeyBindingLine:  "v",
 		TitleOrInfoLine: "开始选择当前文本的行（按 y 复制）[!!]",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "/",
+		TitleOrInfoLine: "在当前的详情、日志或弹窗文本中搜索 [!!]",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "n / N",
+		TitleOrInfoLine: "跳到搜索的下一个 / 上一个匹配 [!!]",
 		LineType:        INFO,
 	},
 	{

@@ -39,6 +39,9 @@ var popUpsWithPicks = []string{
 func handleLeftMouseClick(msg tea.MouseClickMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
 	mouse := msg.Mouse()
 	m.Selection = types.Selection{}
+	if textview.IsTypingSearch(m) {
+		textview.KeepSearch(m)
+	}
 	if m.ShowPopUp.Load() {
 		return clickPopUp(m, mouse)
 	}

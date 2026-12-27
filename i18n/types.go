@@ -123,6 +123,9 @@ type LanguageMapping struct {
 	WindowTooSmall              string
 	ShowAllPanelsHint           string
 	KeyBindingForSelection      []string
+	SearchNotFound              string
+	KeyBindingForTypingSearch   []string
+	KeyBindingForSearch         []string
 	CopyLinesSucceeded          string
 	CopySentToTerminal          string
 	PasteFailed                 string

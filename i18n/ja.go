@@ -96,6 +96,9 @@ var jA = LanguageMapping{
 	WindowTooSmall:                      "ウィンドウが小さすぎます",
 	ShowAllPanelsHint:                   "[z] 全パネル",
 	KeyBindingForSelection:              []string{"[↑/↓] 行の選択を広げる", "[y] コピー", "[esc] キャンセル"},
+	SearchNotFound:                      "見つかりません",
+	KeyBindingForTypingSearch:           []string{"[enter] 検索を確定", "[esc] キャンセル"},
+	KeyBindingForSearch:                 []string{"[n/N] 次/前の一致", "[esc] 検索を終了"},
 	CopyLinesSucceeded:                  "%d 行をコピーしました",
 	CopySentToTerminal:                  "テキストを端末に送りました。クリップボードに入るかどうかは端末の設定によります。",
 	PasteFailed:                         "貼り付けに失敗: %s。端末の貼り付けキーも使えます。",
@@ -349,12 +352,14 @@ var jA = LanguageMapping{
 	KeyBindingLogComponent: []string{
 		"[enter] ログ内容を表示",
 		"[e] ログをエクスポート",
+		"[/] 検索",
 		"[?] すべてのキー",
 	},
 	KeyBindingKeyDetailComponent: []string{
 		"[esc] 戻る",
 		"[↑/↓] 上下に移動",
 		"[←/→] 左右に移動",
+		"[/] 検索",
 		"[?] すべてのキー",
 	},
 	KeyBindingKeyDetailComponentLineEditingEligible: []string{
@@ -362,6 +367,7 @@ var jA = LanguageMapping{
 		"[esc] 戻る",
 		"[↑/↓] 上下に移動",
 		"[←/→] 左右に移動",
+		"[/] 検索",
 		"[?] すべてのキー",
 	},
 	KeyBindingKeyDetailComponentLineEditing: []string{
@@ -370,6 +376,7 @@ var jA = LanguageMapping{
 		"[esc] 行編集モードを終了",
 		"[↑/↓] 次/前の行へ",
 		"[←/→] 左右に移動",
+		"[/] 検索",
 		"[?] すべてのキー",
 	},
 	KeyBindingKeyStashComponent: []string{
@@ -454,6 +461,7 @@ var jA = LanguageMapping{
 	},
 	KeyBindingForOutputPopUp: []string{
 		"[↑/↓] スクロール",
+		"[/] 検索",
 		"[esc] 閉じる",
 	},
 	KeyBindingForCancellableOutputPopUp: []string{
@@ -551,6 +559,7 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForKeybindingAndFeatureInstructionsPopUp: []string{
+		"[/] 検索",
 		"[esc] 閉じる",
 	},
 	KeyBindingForCreateTagPopUp: []string{
@@ -639,6 +648,7 @@ var jA = LanguageMapping{
 	KeyBindingForBlamePopUpBlameView: []string{
 		"[↑/↓] 上下に移動",
 		"[←/→] 左右に移動",
+		"[/] 検索",
 		"[esc] ファイル選択に戻る",
 	},
 	KeyBindingForInteractiveRebaseOptionPopUp: []string{
@@ -1127,6 +1137,16 @@ var jaGlobalKeyBinding = []KeyBindingMappingFormat{
 	{
 		KeyBindingLine:  "v",
 		TitleOrInfoLine: "フォーカス中のテキストの行選択を始める（y でコピー）[!!]",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "/",
+		TitleOrInfoLine: "フォーカス中の詳細、ログ、ポップアップのテキスト内を検索 [!!]",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "n / N",
+		TitleOrInfoLine: "検索の次 / 前の一致へ移動 [!!]",
 		LineType:        INFO,
 	},
 	{

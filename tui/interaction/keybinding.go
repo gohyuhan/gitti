@@ -5,6 +5,7 @@ import (
 
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/tui/interaction/handler"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 
@@ -31,9 +32,16 @@ func GittiKeyInteraction(msg tea.KeyPressMsg, m *types.GittiModel) (*types.Gitti
 		return handlePanelFilterKeyInput(msg, m)
 	}
 
+	if textview.IsTypingSearch(m) {
+		return m, handleSearchInput(m, msg)
+	}
+
 	if !isInputFocused(m) {
 		if cmd, isUsed := handleSelectionKey(m, msg.String()); isUsed {
 			return m, cmd
+		}
+		if handleSearchKey(m, msg.String()) {
+			return m, nil
 		}
 	} else {
 		m.Selection = types.Selection{}
@@ -58,6 +66,8 @@ func GittiPasteInteraction(msg tea.PasteMsg, m *types.GittiModel) (*types.GittiM
 		if filterKey := utils.CurrentPanelFilterKey(m); filterKey != "" {
 			return updatePanelFilterInput(tea.PasteMsg{Content: strings.TrimSpace(msg.Content)}, m, filterKey)
 		}
+	case textview.IsTypingSearch(m):
+		return m, textview.UpdateSearch(m, tea.PasteMsg{Content: strings.TrimSpace(msg.Content)})
 	case m.IsTyping.Load():
 		return handler.HandleTypingPaste(msg, m)
 	}

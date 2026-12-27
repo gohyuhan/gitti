@@ -64,6 +64,7 @@ Gitti is built for terminal-focused developers who need visual Git operations wi
 - ⌨️ **Keyboard-driven** - Efficient navigation without touching the mouse
 - 🖱️ **Mouse Support** - Click panels, tabs, rows and inputs, double click instead of `enter`, scroll what is under the mouse, and drag the border between the left and the right panels
 - 📋 **Copy Text** - Drag over a diff, the log or an output to copy it, or press `v`, move and press `y`. It also works over SSH if your terminal allows it
+- 🔎 **Search in Texts** - Press `/` in the details, the log or an output to search it, then `n` and `N` for the next and the previous match
 - 📐 **Any Window Size** - The panels rearrange down to a window of 20x6, and `z` shows only the selected one
 
 ## Installation

@@ -96,6 +96,9 @@ var eN = LanguageMapping{
 	WindowTooSmall:                      "Window too small",
 	ShowAllPanelsHint:                   "[z] all panels",
 	KeyBindingForSelection:              []string{"[↑/↓] mark more lines", "[y] copy", "[esc] cancel"},
+	SearchNotFound:                      "not found",
+	KeyBindingForTypingSearch:           []string{"[enter] keep the search", "[esc] cancel"},
+	KeyBindingForSearch:                 []string{"[n/N] next/previous match", "[esc] end the search"},
 	CopyLinesSucceeded:                  "Copied %d lines",
 	CopySentToTerminal:                  "The text was sent to the terminal. It decides whether the text goes into the clipboard.",
 	PasteFailed:                         "Paste failed: %s. The paste key of the terminal works too.",
@@ -348,12 +351,14 @@ var eN = LanguageMapping{
 	KeyBindingLogComponent: []string{
 		"[enter] view log content",
 		"[e] export log",
+		"[/] search",
 		"[?] all keys",
 	},
 	KeyBindingKeyDetailComponent: []string{
 		"[esc] back",
 		"[↑/↓] move up and down",
 		"[←/→] move left and right",
+		"[/] search",
 		"[?] all keys",
 	},
 	KeyBindingKeyDetailComponentLineEditingEligible: []string{
@@ -361,6 +366,7 @@ var eN = LanguageMapping{
 		"[esc] back",
 		"[↑/↓] move up and down",
 		"[←/→] move left and right",
+		"[/] search",
 		"[?] all keys",
 	},
 	KeyBindingKeyDetailComponentLineEditing: []string{
@@ -369,6 +375,7 @@ var eN = LanguageMapping{
 		"[esc] exit line editing mode",
 		"[↑/↓] to next/previous line",
 		"[←/→] move left and right",
+		"[/] search",
 		"[?] all keys",
 	},
 	KeyBindingKeyStashComponent: []string{
@@ -453,6 +460,7 @@ var eN = LanguageMapping{
 	},
 	KeyBindingForOutputPopUp: []string{
 		"[↑/↓] scroll",
+		"[/] search",
 		"[esc] close",
 	},
 	KeyBindingForCancellableOutputPopUp: []string{
@@ -550,6 +558,7 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForKeybindingAndFeatureInstructionsPopUp: []string{
+		"[/] search",
 		"[esc] close",
 	},
 	KeyBindingForCreateTagPopUp: []string{
@@ -638,6 +647,7 @@ var eN = LanguageMapping{
 	KeyBindingForBlamePopUpBlameView: []string{
 		"[↑/↓] move up and down",
 		"[←/→] move left and right",
+		"[/] search",
 		"[esc] back to file selection",
 	},
 	KeyBindingForInteractiveRebaseOptionPopUp: []string{
@@ -1124,6 +1134,16 @@ var enGlobalKeyBinding = []KeyBindingMappingFormat{
 	{
 		KeyBindingLine:  "v",
 		TitleOrInfoLine: "start to mark lines of the focused text (then y to copy) [!!]",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "/",
+		TitleOrInfoLine: "start a search in the focused text of the details, the log or a popup [!!]",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "n / N",
+		TitleOrInfoLine: "go to the next / previous match of the search [!!]",
 		LineType:        INFO,
 	},
 	{

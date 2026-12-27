@@ -1,15 +1,12 @@
 package interaction
 
 import (
-	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/interaction/handler/keyutil"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
-	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -25,7 +22,7 @@ func handleSelectionKey(m *types.GittiModel, key string) (cmd tea.Cmd, isUsed bo
 		if key != "v" {
 			return nil, false
 		}
-		if text, line := focusedText(m); text != nil {
+		if text, line := textview.Focused(m); text != nil {
 			textview.StartWithKeys(m, text, line)
 		}
 		return nil, true
@@ -60,32 +57,4 @@ func copySelection(m *types.GittiModel) tea.Cmd {
 	m.Selection.State = types.SelectionCopied
 	cmd, _ := services.StartCopy(m, textview.SelectedText(m))
 	return cmd
-}
-
-// ------------------------------------
-//
-//	Return the text that the navigation keys scroll, and its line cursor or its first visible line
-//
-// ------------------------------------
-func focusedText(m *types.GittiModel) (*viewport.Model, int) {
-	if m.ShowPopUp.Load() {
-		if popUp, ok := m.PopUpModel.(types.ViewportPopUp); ok {
-			if text := popUp.FocusedViewport(); text != nil {
-				return text, textview.FirstVisibleLine(text)
-			}
-		}
-		return nil, 0
-	}
-	component := m.CurrentSelectedComponent
-	if component == constant.LogComponentPanel {
-		component = constant.DetailComponentPanel // it shows the whole log
-	}
-	detail := utils.DetailPanel(m, component)
-	if detail == nil {
-		return nil, 0
-	}
-	if m.IsLineEditingState.Load() {
-		return &detail.Viewport, detail.Line
-	}
-	return &detail.Viewport, textview.FirstVisibleLine(&detail.Viewport)
 }

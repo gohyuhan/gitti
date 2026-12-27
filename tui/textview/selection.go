@@ -10,6 +10,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -55,10 +56,6 @@ func positionAt(text *viewport.Model, x int, y int) types.TextPosition {
 	row := rows[max(0, min(y, len(rows)-1))]
 	row.Column += max(0, min(x, text.Width()-1))
 	return row
-}
-
-func FirstVisibleLine(text *viewport.Model) int {
-	return positionAt(text, 0, 0).Line
 }
 
 // ------------------------------------
@@ -135,21 +132,35 @@ func StartWithKeys(m *types.GittiModel, text *viewport.Model, line int) {
 func MoveEnd(m *types.GittiModel, move func(line int, lines int, visibleRows int) int) {
 	selection := &m.Selection
 	text := selection.Text
-	lines := text.TotalLineCount()
-	if text.SoftWrap {
-		lines = 1 + strings.Count(text.GetContent(), "\n")
-	}
-	selection.End.Line = move(selection.End.Line, lines, text.Height())
+	selection.End.Line = move(selection.End.Line, lineCount(text), text.Height())
+	showLine(text, selection.End.Line)
+}
 
-	isShown := func(row rowStart) bool { return row.Line == selection.End.Line && (row.Column == 0 || !text.SoftWrap) }
-	for previous := -1; previous != text.YOffset() && !slices.ContainsFunc(visibleRows(text), isShown); {
-		previous = text.YOffset()
-		if rows := visibleRows(text); len(rows) == 0 || rows[0].Line >= selection.End.Line {
-			text.ScrollUp(1)
-		} else {
-			text.ScrollDown(1)
+func lineCount(text *viewport.Model) int {
+	if text.SoftWrap {
+		return 1 + strings.Count(text.GetContent(), "\n")
+	}
+	return text.TotalLineCount()
+}
+
+// ------------------------------------
+//
+//	Scroll the start of a line into view
+//
+// ------------------------------------
+func showLine(text *viewport.Model, line int) {
+	row := line
+	if text.SoftWrap {
+		row = 0
+		for content := range strings.SplitSeq(text.GetContent(), "\n") {
+			if line == 0 {
+				break
+			}
+			row += max(1, (ansi.StringWidth(content)+text.Width()-1)/max(1, text.Width()))
+			line--
 		}
 	}
+	text.SetYOffset(max(row-text.Height()+1, min(row, text.YOffset())))
 }
 
 func isWholeLines(selection types.Selection) bool {
@@ -158,19 +169,27 @@ func isWholeLines(selection types.Selection) bool {
 
 // ------------------------------------
 //
-//	Draw a text with its marked part highlighted
+//	Draw a text with its marked part and the matches of the search highlighted
 //
 // ------------------------------------
 func View(m *types.GittiModel, text *viewport.Model) string {
 	view := text.View()
-	if m.Selection.Text != text || !HasSelection(m) {
+	if m.Search.Text != text && m.Selection.Text != text {
 		return view
 	}
+	lines := strings.Split(view, "\n")
+	highlightMatches(m, text, lines)
+	highlightSelection(m, text, lines)
+	return strings.Join(lines, "\n")
+}
+
+func highlightSelection(m *types.GittiModel, text *viewport.Model, lines []string) {
 	selection := m.Selection
+	if selection.Text != text || !HasSelection(m) {
+		return
+	}
 	first, last := min(selection.Anchor.Line, selection.End.Line), max(selection.Anchor.Line, selection.End.Line)
 	left, right := min(selection.Anchor.Column, selection.End.Column), max(selection.Anchor.Column, selection.End.Column)+1
-
-	lines := strings.Split(view, "\n")
 	for i, row := range visibleRows(text) {
 		if i >= len(lines) || row.Line < first || row.Line > last {
 			continue
@@ -179,9 +198,8 @@ func View(m *types.GittiModel, text *viewport.Model) string {
 		if !isWholeLines(selection) {
 			start, end = max(0, left-row.Column), min(end, right-row.Column)
 		}
-		lines[i] = highlight(lines[i], start, end)
+		lines[i] = highlight(lines[i], start, end, style.SelectedTextStyle)
 	}
-	return strings.Join(lines, "\n")
 }
 
 // ------------------------------------
@@ -190,7 +208,7 @@ func View(m *types.GittiModel, text *viewport.Model) string {
 //	its two cells is among them.
 //
 // ------------------------------------
-func highlight(line string, start int, end int) string {
+func highlight(line string, start int, end int, highlightStyle lipgloss.Style) string {
 	if start >= end {
 		return line
 	}
@@ -198,7 +216,7 @@ func highlight(line string, start int, end int) string {
 	if ansi.StringWidth(ansi.Cut(line, 0, end)) < end {
 		end++
 	}
-	marked := lipgloss.NewStyle().Reverse(true).Render(ansi.Strip(ansi.Cut(line, start, end)))
+	marked := highlightStyle.Render(ansi.Strip(ansi.Cut(line, start, end)))
 	return ansi.Cut(line, 0, start) + marked + ansi.Cut(line, end, ansi.StringWidth(line))
 }
 

@@ -43,6 +43,7 @@ func UpdateDetailContent(m *types.GittiModel, update types.DetailPanelStateAndLa
 		}
 		detail.DetailContent = update.Contents[i]
 		detail.Viewport.SetContent(textview.ExpandTabs(update.Contents[i].Text))
+		textview.RefreshSearch(m, &detail.Viewport)
 	}
 	if m.CurrentSelectedComponent == constant.LogComponentPanel {
 		m.Details[0].Viewport.GotoBottom()

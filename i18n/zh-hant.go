@@ -96,6 +96,9 @@ var zH_HANT = LanguageMapping{
 	WindowTooSmall:                      "視窗太小",
 	ShowAllPanelsHint:                   "[z] 所有面板",
 	KeyBindingForSelection:              []string{"[↑/↓] 選取更多行", "[y] 複製", "[esc] 取消"},
+	SearchNotFound:                      "找不到",
+	KeyBindingForTypingSearch:           []string{"[enter] 保留搜尋", "[esc] 取消"},
+	KeyBindingForSearch:                 []string{"[n/N] 下一個/上一個相符項目", "[esc] 結束搜尋"},
 	CopyLinesSucceeded:                  "已複製 %d 行",
 	CopySentToTerminal:                  "文字已傳送給終端機，是否寫入剪貼簿由終端機決定。",
 	PasteFailed:                         "貼上失敗：%s。也可以使用終端機的貼上鍵。",
@@ -349,12 +352,14 @@ var zH_HANT = LanguageMapping{
 	KeyBindingLogComponent: []string{
 		"[enter] 查看日誌內容",
 		"[e] 導出日誌",
+		"[/] 搜尋",
 		"[?] 所有按鍵",
 	},
 	KeyBindingKeyDetailComponent: []string{
 		"[esc] 返回",
 		"[↑/↓] 上下移動",
 		"[←/→] 左右移動",
+		"[/] 搜尋",
 		"[?] 所有按鍵",
 	},
 	KeyBindingKeyDetailComponentLineEditingEligible: []string{
@@ -362,6 +367,7 @@ var zH_HANT = LanguageMapping{
 		"[esc] 返回",
 		"[↑/↓] 上下移動",
 		"[←/→] 左右移動",
+		"[/] 搜尋",
 		"[?] 所有按鍵",
 	},
 	KeyBindingKeyDetailComponentLineEditing: []string{
@@ -370,6 +376,7 @@ var zH_HANT = LanguageMapping{
 		"[esc] 退出行編輯模式",
 		"[↑/↓] 跳轉到下/上一行",
 		"[←/→] 左右移動",
+		"[/] 搜尋",
 		"[?] 所有按鍵",
 	},
 	KeyBindingKeyStashComponent: []string{
@@ -454,6 +461,7 @@ var zH_HANT = LanguageMapping{
 	},
 	KeyBindingForOutputPopUp: []string{
 		"[↑/↓] 捲動",
+		"[/] 搜尋",
 		"[esc] 關閉",
 	},
 	KeyBindingForCancellableOutputPopUp: []string{
@@ -551,6 +559,7 @@ var zH_HANT = LanguageMapping{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForKeybindingAndFeatureInstructionsPopUp: []string{
+		"[/] 搜尋",
 		"[esc] 關閉",
 	},
 	KeyBindingForCreateTagPopUp: []string{
@@ -639,6 +648,7 @@ var zH_HANT = LanguageMapping{
 	KeyBindingForBlamePopUpBlameView: []string{
 		"[↑/↓] 上下移動",
 		"[←/→] 左右移動",
+		"[/] 搜尋",
 		"[esc] 返回檔案選擇",
 	},
 	KeyBindingForInteractiveRebaseOptionPopUp: []string{
@@ -1126,6 +1136,16 @@ var zhHantGlobalKeyBinding = []KeyBindingMappingFormat{
 	{
 		KeyBindingLine:  "v",
 		TitleOrInfoLine: "開始選取目前文字的行（按 y 複製）[!!]",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "/",
+		TitleOrInfoLine: "在目前的詳細資訊、日誌或彈出視窗文字中搜尋 [!!]",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "n / N",
+		TitleOrInfoLine: "跳到搜尋的下一個 / 上一個相符項目 [!!]",
 		LineType:        INFO,
 	},
 	{
