@@ -87,7 +87,7 @@ func runTui(repoPath string) {
 
 	gittiAppModel := tui.NewGittiAppModel(tuiUpdateChannel, gitRepoPathInfo.TopLevelRepoPath, gitRepoPathInfo.RepoName, gitOperations, gittiLogging, daemonUpdateChannel, gitUpdateChannel)
 	gitti := tea.NewProgram(
-		gittiAppModel,
+		tui.LimitFrames(gittiAppModel),
 		tea.WithFilter(interaction.MouseThrottle()),
 	)
 
