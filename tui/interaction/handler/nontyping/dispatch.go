@@ -11,9 +11,13 @@ import (
 //
 //	Handle key presses in non-typing mode. Dispatches each key (letters, arrows,
 //	special keys, and panel-resize +/-) to its dedicated handler function.
+//	While a popup is open, only the keys that popups use are dispatched.
 //
 // ------------------------------------
 func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
+	if m.ShowPopUp.Load() && !isPopUpKey(msg.String()) {
+		return m, nil
+	}
 	switch msg.String() {
 	case "?":
 		return handleNonTypingGlobalKeyBindingInteraction(m)
@@ -171,4 +175,19 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 		return handleNonTypingCtrlrKeyBindingInteraction(m)
 	}
 	return m, nil
+}
+
+// ------------------------------------
+//
+//	Report whether the key can act on a popup. Every other key belongs to the panels and would
+//	replace the open popup or change the panels behind it.
+//
+// ------------------------------------
+func isPopUpKey(key string) bool {
+	switch key {
+	case "a", "d", "e", "enter", "esc", "space", "backspace", "tab", "shift+tab", "ctrl+p", "<", ">",
+		"up", "k", "down", "j", "left", "h", "right", "l":
+		return true
+	}
+	return false
 }
