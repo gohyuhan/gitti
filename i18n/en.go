@@ -210,7 +210,7 @@ var eN = LanguageMapping{
 		"[?] all keys",
 	},
 	KeyBindingWorktreeComponentMainWorktreeSwitchable: []string{
-		"[Enter] switch worktree",
+		"[enter] switch worktree",
 		"[n] new worktree",
 		"[ctrl+p] prune worktree",
 		"[</>] switch component",
@@ -238,7 +238,7 @@ var eN = LanguageMapping{
 		"[?] all keys",
 	},
 	KeyBindingWorktreeComponentSwitchable: []string{
-		"[Enter] switch worktree",
+		"[enter] switch worktree",
 		"[n] new worktree",
 		"[backspace] remove worktree",
 		"[o] lock / unlock worktree",
@@ -396,21 +396,21 @@ var eN = LanguageMapping{
 		"[?] all keys",
 	},
 	KeyBindingForCommitPopUp: []string{
+		"[ctrl+e] commit changes",
 		"[tab] move to next input",
 		"[shift+tab] move to previous input",
-		"[ctrl+e] commit changes",
 		"[esc] cancel / close",
 	},
 	KeyBindingForAmendCommitPopUp: []string{
+		"[ctrl+e] commit updated changes",
 		"[tab] move to next input",
 		"[shift+tab] move to previous input",
-		"[ctrl+e] commit updated changes",
 		"[esc] cancel / close",
 	},
 	KeyBindingForAddRemotePromptPopUp: []string{
+		"[enter] add remote",
 		"[tab] move to next input",
 		"[shift+tab] move to previous input",
-		"[enter] add remote",
 		"[esc] cancel / close",
 	},
 	KeyBindingForChooseRemotePopUp: []string{
@@ -438,9 +438,9 @@ var eN = LanguageMapping{
 		"[esc] cancel and close",
 	},
 	KeyBindingForWorktreeAddNewWorktreePopUp: []string{
+		"[enter] add worktree",
 		"[tab] move to next input",
 		"[shift+tab] move to previous input",
-		"[enter] add worktree",
 		"[esc] cancel / close",
 	},
 	KeyBindingForWorktreeLockReasonInputPopUp: []string{
@@ -536,24 +536,24 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitCherryPickPopUp: []string{
-		"[↑/↓] move up and down",
 		"[space] select/unselect for cherry pick",
-		"[e] edit cherry picked commit(s)",
 		"[a] apply cherry picked commit(s)",
+		"[e] edit cherry picked commit(s)",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitEditCherryPickPopUp: []string{
-		"[↑/↓] move up and down",
+		"[a] apply cherry picked commit(s)",
 		"[d] remove selection",
 		"[backspace] remove all selection",
 		"[ctrl+p] cherry pick commit from current branch",
-		"[a] apply cherry picked commit(s)",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitCherryPickApplyConfirmPopUp: []string{
+		"[enter] apply cherry picked commit(s)",
 		"[e] edit cherry picked commit(s)",
 		"[ctrl+p] cherry pick commit from current branch",
-		"[enter] apply cherry picked commit(s)",
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitDiscardFileLineChangeConfirmPopUp: []string{
@@ -565,9 +565,9 @@ var eN = LanguageMapping{
 		"[esc] close",
 	},
 	KeyBindingForCreateTagPopUp: []string{
+		"[ctrl+e] create tag",
 		"[tab] move to next input",
 		"[shift+tab] move to previous input",
-		"[ctrl+e] create tag",
 		"[esc] close",
 	},
 	KeyBindingForCreateTagConfirmationPopUp: []string{
@@ -630,9 +630,9 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForChooseBranchOptionForMergePopUp: []string{
-		"[tab/shift+tab] navigate between selection section",
 		"[space] select / unselect branch",
 		"[enter] merge",
+		"[tab/shift+tab] navigate between selection section",
 		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
@@ -654,17 +654,17 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp: []string{
-		"[←/→] move left and right",
-		"[</>] change panel",
 		"[space] select/unselect",
 		"[enter] proceed to commit",
+		"[</>] change panel",
 		"[↑/↓] move up and down",
+		"[←/→] move left and right",
 		"[esc] cancel / close",
 	},
 	KeyBindingForInteractiveRebaseFixupSquashCommitPopUp: []string{
+		"[ctrl+e] fixup / squash",
 		"[tab] move to next input",
 		"[shift+tab] move to previous input",
-		"[ctrl+e] fixup / squash",
 		"[esc] cancel / close",
 	},
 	KeyBindingForInteractiveRebaseRewordSelectionPopUp: []string{
@@ -673,9 +673,9 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForInteractiveRebaseRewordCommitPopUp: []string{
+		"[ctrl+e] reword",
 		"[tab] move to next input",
 		"[shift+tab] move to previous input",
-		"[ctrl+e] reword",
 		"[esc] cancel / close",
 	},
 	KeyBindingForInteractiveRebaseDropSelectionPopUp: []string{

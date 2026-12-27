@@ -210,7 +210,7 @@ var jA = LanguageMapping{
 		"[?] すべてのキー",
 	},
 	KeyBindingWorktreeComponentMainWorktreeSwitchable: []string{
-		"[Enter] ワークツリーを切り替え",
+		"[enter] ワークツリーを切り替え",
 		"[n] 新しいワークツリー",
 		"[ctrl+p] ワークツリーをプルーン",
 		"[</>] コンポーネントを切り替え",
@@ -239,7 +239,7 @@ var jA = LanguageMapping{
 		"[?] すべてのキー",
 	},
 	KeyBindingWorktreeComponentSwitchable: []string{
-		"[Enter] ワークツリーを切り替え",
+		"[enter] ワークツリーを切り替え",
 		"[n] 新しいワークツリー",
 		"[backspace] ワークツリーを削除",
 		"[o] ワークツリーをロック/解除",
@@ -397,21 +397,21 @@ var jA = LanguageMapping{
 		"[?] すべてのキー",
 	},
 	KeyBindingForCommitPopUp: []string{
+		"[ctrl+e] 変更をコミット",
 		"[tab] 次の入力欄に移動",
 		"[shift+tab] 前の入力欄に移動",
-		"[ctrl+e] 変更をコミット",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForAmendCommitPopUp: []string{
+		"[ctrl+e] 更新した変更をコミット",
 		"[tab] 次の入力欄に移動",
 		"[shift+tab] 前の入力欄に移動",
-		"[ctrl+e] 更新した変更をコミット",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForAddRemotePromptPopUp: []string{
+		"[enter] リモートを追加",
 		"[tab] 次の入力欄へ移動",
 		"[shift+tab] 前の入力欄へ移動",
-		"[enter] リモートを追加",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChooseRemotePopUp: []string{
@@ -439,9 +439,9 @@ var jA = LanguageMapping{
 		"[esc] キャンセルして閉じる",
 	},
 	KeyBindingForWorktreeAddNewWorktreePopUp: []string{
+		"[enter] ワークツリーを追加",
 		"[tab] 次の入力へ移動",
 		"[shift+tab] 前の入力へ移動",
-		"[enter] ワークツリーを追加",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForWorktreeLockReasonInputPopUp: []string{
@@ -537,24 +537,24 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitCherryPickPopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[space] チェリーピック対象を選択/解除",
-		"[e] チェリーピックされたコミットを編集",
 		"[a] チェリーピックされたコミットを適用",
+		"[e] チェリーピックされたコミットを編集",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitEditCherryPickPopUp: []string{
-		"[↑/↓] 上下に移動",
+		"[a] チェリーピックされたコミットを適用",
 		"[d] 選択を解除",
 		"[backspace] すべての選択を解除",
 		"[ctrl+p] 現在のブランチからコミットをチェリーピック",
-		"[a] チェリーピックされたコミットを適用",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitCherryPickApplyConfirmPopUp: []string{
+		"[enter] チェリーピックされたコミットを適用",
 		"[e] チェリーピックされたコミットを編集",
 		"[ctrl+p] 現在のブランチからコミットをチェリーピック",
-		"[enter] チェリーピックされたコミットを適用",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitDiscardFileLineChangeConfirmPopUp: []string{
@@ -566,9 +566,9 @@ var jA = LanguageMapping{
 		"[esc] 閉じる",
 	},
 	KeyBindingForCreateTagPopUp: []string{
+		"[ctrl+e] タグを作成",
 		"[tab] 次の入力欄に移動",
 		"[shift+tab] 前の入力欄に移動",
-		"[ctrl+e] タグを作成",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForCreateTagConfirmationPopUp: []string{
@@ -631,9 +631,9 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChooseBranchOptionForMergePopUp: []string{
-		"[tab/shift+tab] 選択セクション間を切り替え",
 		"[space] ブランチの選択 / 選択解除",
 		"[enter] マージ",
+		"[tab/shift+tab] 選択セクション間を切り替え",
 		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
@@ -655,17 +655,17 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp: []string{
-		"[←/→] 左右に移動",
-		"[</>] パネルを切り替え",
 		"[space] 選択/選択解除",
 		"[enter] コミットに進む",
+		"[</>] パネルを切り替え",
 		"[↑/↓] 上下に移動",
+		"[←/→] 左右に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForInteractiveRebaseFixupSquashCommitPopUp: []string{
+		"[ctrl+e] fixup / squash",
 		"[tab] 次の入力へ移動",
 		"[shift+tab] 前の入力へ移動",
-		"[ctrl+e] fixup / squash",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForInteractiveRebaseRewordSelectionPopUp: []string{
@@ -674,9 +674,9 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForInteractiveRebaseRewordCommitPopUp: []string{
+		"[ctrl+e] reword",
 		"[tab] 次の入力へ移動",
 		"[shift+tab] 前の入力へ移動",
-		"[ctrl+e] reword",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForInteractiveRebaseDropSelectionPopUp: []string{

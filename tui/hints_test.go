@@ -55,6 +55,10 @@ func TestTheHintLineShowsTheMostUsefulKeysAt80Columns(t *testing.T) {
 	if line := hintLine(app); !strings.Contains(line, "[esc]") {
 		t.Errorf("the popup hint %q does not show the way out", line)
 	}
+	app.press("esc", "c")
+	if line := hintLine(app); !strings.HasPrefix(strings.TrimSpace(line), "[ctrl+e] commit changes") || !strings.Contains(line, "[esc]") {
+		t.Errorf("the commit popup shows %q, want the key that commits first and the way out", line)
+	}
 	app.press("esc")
 	app.selectPanel(constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel)
 	app.press("n")

@@ -210,7 +210,7 @@ var zH_HANS = LanguageMapping{
 		"[?] 所有按键",
 	},
 	KeyBindingWorktreeComponentMainWorktreeSwitchable: []string{
-		"[Enter] 切换工作树",
+		"[enter] 切换工作树",
 		"[n] 新建工作树",
 		"[ctrl+p] 清理工作树",
 		"[</>] 切换组件",
@@ -239,7 +239,7 @@ var zH_HANS = LanguageMapping{
 		"[?] 所有按键",
 	},
 	KeyBindingWorktreeComponentSwitchable: []string{
-		"[Enter] 切换工作树",
+		"[enter] 切换工作树",
 		"[n] 新建工作树",
 		"[backspace] 删除工作树",
 		"[o] 锁定/解锁工作树",
@@ -397,21 +397,21 @@ var zH_HANS = LanguageMapping{
 		"[?] 所有按键",
 	},
 	KeyBindingForCommitPopUp: []string{
+		"[ctrl+e] 提交更改",
 		"[tab] 移动到下一个输入框",
 		"[shift+tab] 移动到上一个输入框",
-		"[ctrl+e] 提交更改",
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForAmendCommitPopUp: []string{
+		"[ctrl+e] 提交更新的更改",
 		"[tab] 移动到下一个输入框",
 		"[shift+tab] 移动到上一个输入框",
-		"[ctrl+e] 提交更新的更改",
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForAddRemotePromptPopUp: []string{
+		"[enter] 添加远程",
 		"[tab] 移动到下一个输入框",
 		"[shift+tab] 移动到上一个输入框",
-		"[enter] 添加远程",
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForChooseRemotePopUp: []string{
@@ -439,9 +439,9 @@ var zH_HANS = LanguageMapping{
 		"[esc] 取消并关闭",
 	},
 	KeyBindingForWorktreeAddNewWorktreePopUp: []string{
+		"[enter] 添加工作树",
 		"[tab] 移动到下一个输入",
 		"[shift+tab] 移动到上一个输入",
-		"[enter] 添加工作树",
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForWorktreeLockReasonInputPopUp: []string{
@@ -537,24 +537,24 @@ var zH_HANS = LanguageMapping{
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForGitCherryPickPopUp: []string{
-		"[↑/↓] 上下移动",
 		"[space] 选择/取消选择进行遴选",
-		"[e] 编辑已遴选的提交",
 		"[a] 应用已遴选的提交",
+		"[e] 编辑已遴选的提交",
+		"[↑/↓] 上下移动",
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForGitEditCherryPickPopUp: []string{
-		"[↑/↓] 上下移动",
+		"[a] 应用已遴选的提交",
 		"[d] 移除选择",
 		"[backspace] 移除所有选择",
 		"[ctrl+p] 从当前分支遴选提交",
-		"[a] 应用已遴选的提交",
+		"[↑/↓] 上下移动",
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForGitCherryPickApplyConfirmPopUp: []string{
+		"[enter] 应用已遴选的提交",
 		"[e] 编辑已遴选的提交",
 		"[ctrl+p] 从当前分支遴选提交",
-		"[enter] 应用已遴选的提交",
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForGitDiscardFileLineChangeConfirmPopUp: []string{
@@ -566,9 +566,9 @@ var zH_HANS = LanguageMapping{
 		"[esc] 关闭",
 	},
 	KeyBindingForCreateTagPopUp: []string{
+		"[ctrl+e] 创建标签",
 		"[tab] 移动到下一个输入框",
 		"[shift+tab] 移动到上一个输入框",
-		"[ctrl+e] 创建标签",
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForCreateTagConfirmationPopUp: []string{
@@ -631,9 +631,9 @@ var zH_HANS = LanguageMapping{
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForChooseBranchOptionForMergePopUp: []string{
-		"[tab/shift+tab] 在选择区域之间切换",
 		"[space] 选择 / 取消选择分支",
 		"[enter] 合并",
+		"[tab/shift+tab] 在选择区域之间切换",
 		"[↑/↓] 上下移动",
 		"[esc] 取消 / 关闭",
 	},
@@ -655,17 +655,17 @@ var zH_HANS = LanguageMapping{
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp: []string{
-		"[←/→] 左右移动",
-		"[</>] 切换面板",
 		"[space] 选择/取消选择",
 		"[enter] 继续提交",
+		"[</>] 切换面板",
 		"[↑/↓] 上下移动",
+		"[←/→] 左右移动",
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForInteractiveRebaseFixupSquashCommitPopUp: []string{
+		"[ctrl+e] fixup / squash",
 		"[tab] 移至下一输入",
 		"[shift+tab] 移至上一输入",
-		"[ctrl+e] fixup / squash",
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForInteractiveRebaseRewordSelectionPopUp: []string{
@@ -674,9 +674,9 @@ var zH_HANS = LanguageMapping{
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForInteractiveRebaseRewordCommitPopUp: []string{
+		"[ctrl+e] reword",
 		"[tab] 移至下一输入",
 		"[shift+tab] 移至上一输入",
-		"[ctrl+e] reword",
 		"[esc] 取消 / 关闭",
 	},
 	KeyBindingForInteractiveRebaseDropSelectionPopUp: []string{
