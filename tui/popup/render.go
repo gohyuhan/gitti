@@ -7,6 +7,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/popup/commit"
 	commitfilesPopUp "github.com/gohyuhan/gitti/tui/popup/commitfiles"
 	"github.com/gohyuhan/gitti/tui/popup/commitlog"
+	"github.com/gohyuhan/gitti/tui/popup/confirm"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
 	"github.com/gohyuhan/gitti/tui/popup/discard"
 	"github.com/gohyuhan/gitti/tui/popup/files"
@@ -36,6 +37,8 @@ func RenderPopUpComponent(m *types.GittiModel) string {
 	switch m.PopUpType {
 	case constant.KeybindingAndFeatureInstructionsPopUp:
 		popUp = keybinding.RenderKeyBindingAndFeatureInstructionsPopUp(m)
+	case constant.ConfirmPopUp:
+		popUp = confirm.Render(m)
 	case constant.CommitPopUp:
 		popUp = commit.RenderGitCommitPopUp(m)
 	case constant.AmendCommitPopUp:

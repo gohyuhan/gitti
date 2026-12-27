@@ -25,6 +25,7 @@ const (
 	GitDiscardTypeOptionPopUp                     = "GitDiscardTypeOptionPopUp"                     // IsTyping will be false
 	GitDiscardConfirmPromptPopUp                  = "GitDiscardConfirmPromptPopUp"                  // IsTyping will be false
 	GitStashOperationOutputPopUp                  = "GitStashOperationOutputPopUp"                  // IsTyping will be false
+	ConfirmPopUp                                  = "ConfirmPopUp"                                  // IsTyping will be false
 	GitStashConfirmPromptPopUp                    = "GitStashConfirmPromptPopUp"                    // IsTyping will be false
 	GitResolveConflictOptionPopUp                 = "GitResolveConflictOptionPopUp"                 // IsTyping will be false
 	GitDeleteBranchConfirmPromptPopUp             = "GitDeleteBranchConfirmPromptPopUp"             // IsTyping will be false
@@ -116,6 +117,7 @@ const (
 	MaxGitDiscardTypeOptionPopUpWidth                     = 150
 	MaxGitDiscardConfirmPromptPopupWidth                  = 150
 	MaxGitStashOperationOutputPopUpWidth                  = 150
+	MaxConfirmPopUpWidth                                  = 150
 	MaxGitStashConfirmPromptPopUpWidth                    = 150
 	MaxGitResolveConflictOptionPopUpWidth                 = 150
 	MaxGitDeleteBranchConfirmPromptPopUpWidth             = 150

@@ -442,6 +442,10 @@ var jA = LanguageMapping{
 	KeyBindingForGitPullOutputPopUp: []string{
 		"[esc] キャンセル / 閉じる",
 	},
+	KeyBindingForConfirmPopUp: []string{
+		"[enter] はい、実行する",
+		"[esc] いいえ、戻る",
+	},
 	KeyBindingForGitStashMessagePopUp: []string{
 		"[enter] 入力したスタッシュメッセージを実行",
 		"[esc] キャンセル / 閉じる",
@@ -961,6 +965,7 @@ var jA = LanguageMapping{
 	InteractiveRebaseDrop:                                                    "Drop",
 	InteractiveRebaseDropDescription:                                         "1つ以上のコミットを履歴から削除する",
 	InteractiveRebaseDropWarning:                                             "警告：drop対象の最も古いコミットとHEADの間にあるマージコミットも削除されます。",
+	InteractiveRebaseDropConfirmation:                                        "%d 件のコミットをブランチから削除しますか？これらの変更は以降のコミットからも取り除かれます。",
 	InteractiveRebaseDropOutputPopUpTitle:                                    "Drop 結果",
 	InteractiveRebaseDropping:                                                "Drop 中...",
 	InteractiveRebaseDropMustHaveAtLeastOneSelectedError:                     "インタラクティブリベースのdropには少なくとも1つのコミットを選択する必要があります",
@@ -2334,7 +2339,7 @@ var jaFeatureInstructions = []FeatureInstructionMappingFormat{
 			"   - `space` でコミットを選択 / 選択解除",
 			"   - 最も古い選択コミットはマージコミットであってはならない",
 			"   - 最も古い選択コミットとHEADの間のマージコミットも削除される",
-			"5. `enter` を押して drop 出力ポップアップへ進む",
+			"5. `enter` を押し、もう一度 `enter` を押して確定",
 			"6. `esc` を押して出力ポップアップを閉じる",
 		},
 		LineType: INFO,

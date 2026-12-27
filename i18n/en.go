@@ -441,6 +441,10 @@ var eN = LanguageMapping{
 	KeyBindingForGitPullOutputPopUp: []string{
 		"[esc] cancel / close",
 	},
+	KeyBindingForConfirmPopUp: []string{
+		"[enter] yes, go ahead",
+		"[esc] no, go back",
+	},
 	KeyBindingForGitStashMessagePopUp: []string{
 		"[enter] proceed with entered stash message",
 		"[esc] cancel / close",
@@ -960,6 +964,7 @@ var eN = LanguageMapping{
 	InteractiveRebaseDrop:                                                    "Drop",
 	InteractiveRebaseDropDescription:                                         "Remove one or more commits from history",
 	InteractiveRebaseDropWarning:                                             "Warning: Any merge commits between the oldest selected commit for drop and HEAD will also be dropped.",
+	InteractiveRebaseDropConfirmation:                                        "Drop %d commit(s) from the branch? Their changes are removed from the later commits too.",
 	InteractiveRebaseDropOutputPopUpTitle:                                    "Drop Result",
 	InteractiveRebaseDropping:                                                "Dropping...",
 	InteractiveRebaseDropMustHaveAtLeastOneSelectedError:                     "Interactive rebase drop requires at least 1 commit to be selected",
@@ -2331,7 +2336,7 @@ var enFeatureInstructions = []FeatureInstructionMappingFormat{
 			"   - Press `space` to select / deselect commits to drop",
 			"   - The oldest selected commit must not be a merge commit",
 			"   - Any merge commits between the oldest selected commit and HEAD will also be dropped",
-			"5. Press `enter` to proceed to the drop output popup",
+			"5. Press `enter`, then `enter` again to confirm",
 			"6. Press `esc` to close the output popup",
 		},
 		LineType: INFO,

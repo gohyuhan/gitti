@@ -2,6 +2,7 @@ package nontyping
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
@@ -22,6 +23,7 @@ import (
 	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
 	commitfilesPopUp "github.com/gohyuhan/gitti/tui/popup/commitfiles"
 	commitLogPopUp "github.com/gohyuhan/gitti/tui/popup/commitlog"
+	confirmPopUp "github.com/gohyuhan/gitti/tui/popup/confirm"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
 	discardPopUp "github.com/gohyuhan/gitti/tui/popup/discard"
 	interactiverebasePopUp "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
@@ -362,6 +364,12 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				m.IsTyping.Store(false)
 				m.PopUpType = constant.NoPopUp
 				m.PopUpModel = nil
+			}
+		case constant.ConfirmPopUp:
+			popUp, ok := m.PopUpModel.(*confirmPopUp.ConfirmPopUpModel)
+			if ok {
+				confirmPopUp.Close(m)
+				return popUp.Confirm(m)
 			}
 		case constant.GitStashConfirmPromptPopUp:
 			popUp, ok := m.PopUpModel.(*stashPopUp.GitStashConfirmPromptPopUpModel)
@@ -823,32 +831,14 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				ogRetrievedCommitsList := popUp.OriginalRetrievedCommitList
 				sortedSelectedCommits := popUp.SortedSelectedCommits
 				if len(ogRetrievedCommitsList) > 1 && len(sortedSelectedCommits) > 0 && popUp.SelectionError == nil {
-					// Switch to output popup before starting execution so errors/progress are visible immediately.
-					interactiverebasePopUp.InitInteractiveRebaseDropOutputPopUpModel(m)
-					popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseDropOutputPopUpModel)
-					if !ok {
-						return m, nil
+					commits := make([]string, 0, len(sortedSelectedCommits))
+					for _, commit := range sortedSelectedCommits {
+						commits = append(commits, commit.Hash[:min(7, len(commit.Hash))]+" "+commit.Message)
 					}
-					m.PopUpType = constant.InteractiveRebaseDropOutputPopUp
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
-					if m.GitCommitRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
-						// Signing path returns prepared exec command; tea.ExecProcess handles terminal suspension.
-						executor, cleanupCallbackFunc, dropErr := m.GitOperations.GitInteractiveRebase.GitInteractiveRebaseDropWithSigning(context.TODO(), ogRetrievedCommitsList, sortedSelectedCommits)
-						if dropErr != nil {
-							popUp.HasError.Store(true)
-							popUp.DropOutputViewport.SetContent(dropErr.Error())
-							return m, nil
-						}
-						return utils.SuspendGittiUIForGitOperationRequireSigningWithExecAndCleanUp(m, executor, cleanupCallbackFunc, logging.INTERACTIVE_REBASE_DROP)
-					} else {
-						popUp.IsProcessing.Store(true)
-						// Non-signing path runs async service with cancellable context.
-						services.InteractiveRebaseDropService(m, ogRetrievedCommitsList, sortedSelectedCommits)
-
-						// Start spinner ticking
-						return m, popUp.Spinner.Tick
-					}
+					question := fmt.Sprintf(i18n.LANGUAGEMAPPING.InteractiveRebaseDropConfirmation, len(commits))
+					confirmPopUp.Open(m, question, commits, func(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
+						return startInteractiveRebaseDrop(m, ogRetrievedCommitsList, sortedSelectedCommits)
+					})
 				}
 			}
 		case constant.WorktreeRemoveWorktreeConfirmationPopUp:
@@ -862,4 +852,38 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 		}
 	}
 	return m, nil
+}
+
+// ------------------------------------
+//
+//	Open the output popup and drop the selected commits with an interactive rebase
+//
+// ------------------------------------
+func startInteractiveRebaseDrop(m *types.GittiModel, ogRetrievedCommitsList []git.CommitInfo, sortedSelectedCommits []git.CommitInfo) (*types.GittiModel, tea.Cmd) {
+	// Switch to output popup before starting execution so errors/progress are visible immediately.
+	interactiverebasePopUp.InitInteractiveRebaseDropOutputPopUpModel(m)
+	popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseDropOutputPopUpModel)
+	if !ok {
+		return m, nil
+	}
+	m.PopUpType = constant.InteractiveRebaseDropOutputPopUp
+	m.ShowPopUp.Store(true)
+	m.IsTyping.Store(false)
+	if m.GitCommitRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
+		// Signing path returns prepared exec command; tea.ExecProcess handles terminal suspension.
+		executor, cleanupCallbackFunc, dropErr := m.GitOperations.GitInteractiveRebase.GitInteractiveRebaseDropWithSigning(context.TODO(), ogRetrievedCommitsList, sortedSelectedCommits)
+		if dropErr != nil {
+			popUp.HasError.Store(true)
+			popUp.DropOutputViewport.SetContent(dropErr.Error())
+			return m, nil
+		}
+		return utils.SuspendGittiUIForGitOperationRequireSigningWithExecAndCleanUp(m, executor, cleanupCallbackFunc, logging.INTERACTIVE_REBASE_DROP)
+	} else {
+		popUp.IsProcessing.Store(true)
+		// Non-signing path runs async service with cancellable context.
+		services.InteractiveRebaseDropService(m, ogRetrievedCommitsList, sortedSelectedCommits)
+
+		// Start spinner ticking
+		return m, popUp.Spinner.Tick
+	}
 }

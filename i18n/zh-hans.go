@@ -442,6 +442,10 @@ var zH_HANS = LanguageMapping{
 	KeyBindingForGitPullOutputPopUp: []string{
 		"[esc] 取消 / 关闭",
 	},
+	KeyBindingForConfirmPopUp: []string{
+		"[enter] 是，继续",
+		"[esc] 否，返回",
+	},
 	KeyBindingForGitStashMessagePopUp: []string{
 		"[enter] 执行输入的储藏信息",
 		"[esc] 取消 / 关闭",
@@ -961,6 +965,7 @@ var zH_HANS = LanguageMapping{
 	InteractiveRebaseDrop:                                                    "Drop",
 	InteractiveRebaseDropDescription:                                         "从历史记录中删除一个或多个提交",
 	InteractiveRebaseDropWarning:                                             "警告：drop 中最旧所选提交与 HEAD 之间的合并提交也将被删除。",
+	InteractiveRebaseDropConfirmation:                                        "要从分支中删除 %d 个提交吗？之后的提交中也不再包含它们的更改。",
 	InteractiveRebaseDropOutputPopUpTitle:                                    "Drop 结果",
 	InteractiveRebaseDropping:                                                "Drop 中...",
 	InteractiveRebaseDropMustHaveAtLeastOneSelectedError:                     "交互式变基 drop 至少需要选择 1 个提交",
@@ -2333,7 +2338,7 @@ var zhHansFeatureInstructions = []FeatureInstructionMappingFormat{
 			"   - 按 `space` 选择 / 取消选择要删除的提交",
 			"   - 最旧的所选提交不可为合并提交",
 			"   - 最旧所选提交与 HEAD 之间的合并提交也将被删除",
-			"5. 按 `enter` 进入 drop 输出弹窗",
+			"5. 按 `enter`，再按一次 `enter` 确认",
 			"6. 按 `esc` 关闭输出弹窗",
 		},
 		LineType: INFO,
