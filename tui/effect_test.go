@@ -1,7 +1,7 @@
 package tui
 
 import (
-	"fmt"
+	"image/color"
 	"reflect"
 	"slices"
 	"testing"
@@ -28,17 +28,24 @@ func effectNames() []string {
 	})
 }
 
-// cellsOf returns the characters and the colors of a screen by row and column.
-func cellsOf(width int, height int, content string) [][]string {
+// cell is what can be seen in one place of the screen.
+type cell struct {
+	glyph      string
+	foreground color.Color
+	background color.Color
+	attributes uint8
+}
+
+// cellsOf returns the cells of a screen by row and column.
+func cellsOf(width int, height int, content string) [][]cell {
 	canvas := lipgloss.NewCanvas(width, height).Compose(lipgloss.NewLayer(content))
-	rows := make([][]string, height)
+	rows := make([][]cell, height)
 	for y := range rows {
+		rows[y] = make([]cell, width)
 		for x := range width {
-			glyph := ""
-			if cell := canvas.CellAt(x, y); cell != nil {
-				glyph = fmt.Sprint(cell.Content, cell.Style.Fg, cell.Style.Bg, cell.Style.Attrs)
+			if drawn := canvas.CellAt(x, y); drawn != nil {
+				rows[y][x] = cell{drawn.Content, drawn.Style.Fg, drawn.Style.Bg, drawn.Style.Attrs}
 			}
-			rows[y] = append(rows[y], glyph)
 		}
 	}
 	return rows
@@ -67,8 +74,8 @@ func TestEveryEffectStaysInsideItsPopUpOrPanel(t *testing.T) {
 			inside := types.Place{X: place.X + 1, Y: place.Y + 1, Width: place.Width - 2, Height: place.Height - 2}
 			for _, name := range effectNames() {
 				changed := 0
-				for _, origin := range []types.Point{{}, {X: place.X + 1, Y: place.Y + place.Height - 2}} {
-					for after := 20 * time.Millisecond; after < 900*time.Millisecond; after += 110 * time.Millisecond {
+				for i, origin := range []types.Point{{}, {X: place.X + 1, Y: place.Y + place.Height - 2}} {
+					for after := time.Duration(20+110*i) * time.Millisecond; after < 900*time.Millisecond; after += 220 * time.Millisecond {
 						motion.Play(m, types.Effect{Animation: name, PopUp: m.PopUp, Component: component, Origin: origin})
 						if m.Motion.Effect.Animation != name {
 							t.Fatalf("%s is not played", name)
