@@ -1006,7 +1006,7 @@ var enGlobalKeyBinding = []KeyBindingMappingFormat{
 	},
 	{
 		KeyBindingLine:  "",
-		TitleOrInfoLine: "   Those global keybinding that apply even when there is a pop up will be mark with `[!!]` at the end",
+		TitleOrInfoLine: "   Those global keybinding that apply even when there is a pop up (except while you type) will be mark with `[!!]` at the end",
 		LineType:        WARN,
 	},
 	{

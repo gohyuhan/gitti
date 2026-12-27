@@ -1008,7 +1008,7 @@ var zhHansGlobalKeyBinding = []KeyBindingMappingFormat{
 	},
 	{
 		KeyBindingLine:  "",
-		TitleOrInfoLine: "   即使有弹出窗口也生效的全局快捷键将在末尾标记 `[!!]`",
+		TitleOrInfoLine: "   即使有弹出窗口也生效（输入文字时除外）的全局快捷键将在末尾标记 `[!!]`",
 		LineType:        WARN,
 	},
 	{

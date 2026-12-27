@@ -3,8 +3,11 @@ package nontyping
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/layout"
+	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/utils"
 )
 
 // ------------------------------------
@@ -165,6 +168,21 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 	case ">":
 		return handleNonTypingRightAngleBracketKeyBindingInteraction(m)
 
+	case "ctrl+s":
+		services.GitStageAllChangesService(m)
+		return m, nil
+	case "ctrl+u":
+		services.GitUnstageAllChangesService(m)
+		return m, nil
+	case "ctrl+f":
+		services.GitFetchService(m)
+		return m, nil
+	case "ctrl+g":
+		utils.OpenBrowser(constant.AUTHOR_GITHUB)
+		return m, nil
+	case "ctrl+l":
+		utils.OpenBrowser(constant.AUTHOR_LINKEDIN)
+		return m, nil
 	case "ctrl+a":
 		return handleNonTypingCtrlaKeyBindingInteraction(m)
 	case "ctrl+p":
@@ -179,7 +197,8 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 
 // ------------------------------------
 //
-//	Report whether the key can act on a popup. Every other key belongs to the panels and would
+//	Report whether the key works while a popup is open: the keys that act on popups, and the ones
+//	that the keybinding list marks with [!!]. Every other key belongs to the panels and would
 //	replace the open popup or change the panels behind it.
 //
 // ------------------------------------
@@ -187,6 +206,8 @@ func isPopUpKey(key string) bool {
 	switch key {
 	case "a", "d", "e", "enter", "esc", "space", "backspace", "tab", "shift+tab", "ctrl+p", "<", ">",
 		"up", "k", "down", "j", "left", "h", "right", "l":
+		return true
+	case "ctrl+s", "ctrl+u", "ctrl+g", "ctrl+l":
 		return true
 	}
 	return false

@@ -1009,7 +1009,7 @@ var jaGlobalKeyBinding = []KeyBindingMappingFormat{
 	},
 	{
 		KeyBindingLine:  "",
-		TitleOrInfoLine: " ポップアップがあっても適用されるグローバルキー操作は末尾に `[!!]` が付きます",
+		TitleOrInfoLine: " ポップアップがあっても適用される（入力中を除く）グローバルキー操作は末尾に `[!!]` が付きます",
 		LineType:        WARN,
 	},
 	{
