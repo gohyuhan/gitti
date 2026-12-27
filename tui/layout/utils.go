@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
+	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	branchComponent "github.com/gohyuhan/gitti/tui/component/branch"
 	commitlogComponent "github.com/gohyuhan/gitti/tui/component/commitlog"
@@ -183,6 +184,11 @@ func UpdateDetailComponentViewportContentAndState(m *types.GittiModel, updateDat
 	m.DetailPanelViewport.SetContent(utils.ExpandTabs(updateData.ContentLine))
 	m.DetailPanelViewportOGStringArray = updateData.OgLineDiff1
 	m.DetailPanelTwoViewportOGStringArray = updateData.OgLineDiff2
+	m.ShownDiffSource = updateData.DiffSource
+	if m.IsShownDiffSourceOutdated {
+		m.ShownDiffSource = git.DiffSource{}
+		m.IsShownDiffSourceOutdated = false
+	}
 
 	if needToScrollToBottom {
 		m.DetailPanelViewport.GotoBottom()
@@ -559,6 +565,7 @@ func SetLineEditingCursorViewportContent(m *types.GittiModel, detailPanelViewpor
 // ------------------------------------
 func DetailComponentReinit(m *types.GittiModel) {
 	m.DetailPanelViewport.SetContent(style.NewStyle.Render(i18n.LANGUAGEMAPPING.Loading))
+	m.ShownDiffSource = git.DiffSource{}
 	m.ShowDetailPanelTwo.Store(false)
 	m.DetailPanelViewportOffset = 0
 	m.DetailPanelViewport.SetXOffset(0)

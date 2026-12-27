@@ -34,6 +34,7 @@ type GitDaemon struct {
 	remotes                             refresher
 	worktrees                           refresher
 	isFetchRequested                    atomic.Bool
+	hasMoreThanIndexChanged             bool // since the last refresh; only the event loop uses it
 	isFetchRequestedByUser              atomic.Bool
 	watcherTimer                        *time.Timer
 	gitFilesActiveTimer                 *time.Timer
@@ -244,13 +245,21 @@ func (gd *GitDaemon) Start() {
 			select {
 			case event := <-gd.watcher.Events:
 				if gd.isRelevantEvent(event) {
+					if !isIndexFile(event.Name) {
+						gd.hasMoreThanIndexChanged = true
+					}
 					gd.resetDebounce()
 				}
 			case err := <-gd.watcher.Errors:
 				lipgloss.Println("Watcher error:", err)
 
 			case <-gd.watcherTimer.C:
-				gd.gitLatestInfoFetch(false)
+				if gd.hasMoreThanIndexChanged {
+					gd.hasMoreThanIndexChanged = false
+					gd.gitLatestInfoFetch(false)
+				} else {
+					gd.files.request()
+				}
 			case <-gd.gitFilesActiveTimer.C:
 				// reset first to avoid losing ticks, then run work in background
 				gd.gitFilesActiveTimer.Reset(gd.gitFilesActiveRefreshDur)
@@ -363,6 +372,20 @@ func (gd *GitDaemon) isRelevantEvent(event fsnotify.Event) bool {
 	}
 
 	return false
+}
+
+// ------------------------------------
+//
+//	Report whether path is the index of a repository, worktree or submodule. Staging changes only
+//	the index, and nothing but the changed files depends on it.
+//
+// ------------------------------------
+func isIndexFile(path string) bool {
+	if filepath.Base(path) != "index" {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(filepath.Dir(path), "HEAD"))
+	return err == nil
 }
 
 // ------------------------------------

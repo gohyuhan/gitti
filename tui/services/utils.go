@@ -44,6 +44,9 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 	// If `reinit` is true (context switch), we bypass this check to cancel the active fetch
 	// and start the new one immediately.
 	if !reinit && m.IsDetailComponentPanelInfoFetchProcessing.Load() {
+		// neither the shown diff nor the one being fetched is sure to include the change that caused this call
+		m.ShownDiffSource = git.DiffSource{}
+		m.IsShownDiffSourceOutdated = true
 		return
 	}
 
@@ -67,6 +70,8 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 	// the selected item too: file and log refreshes rebuild these lists while the fetch runs
 	selectedItem := detailPanelSelectedItem(m, theCurrentSelectedComponent, currentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing, currentCommitLogOrRefLogComponentShowing)
 
+	shownDiffSource := m.ShownDiffSource
+
 	go func(ctx context.Context) {
 		defer cancel()
 
@@ -88,6 +93,14 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 		// superseded before it got its turn: skip the work instead of fetching for a stale selection
 		if ctx.Err() != nil {
 			return
+		}
+
+		var diffSource git.DiffSource
+		if file, ok := selectedItem.(files.GitModifiedFilesItem); ok && theCurrentSelectedComponent == constant.ModifiedFilesComponentPanel {
+			diffSource = m.GitOperations.GitFiles.DiffSource(git.FileStatus(file))
+			if !reinit && shownDiffSource.IsCurrent(diffSource) {
+				return
+			}
 		}
 
 		var contentLine string
@@ -115,6 +128,10 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 			}
 		case constant.ModifiedFilesComponentPanel:
 			contentLine, contentLine2, ogDiffLine1, ogDiffLine2, setForDetailComponentTwo = generateBothModifiedFileDetailPanelContent(ctx, m, selectedItem)
+			if ogDiffLine1 == nil || (setForDetailComponentTwo && ogDiffLine2 == nil) {
+				// a diff that failed is tried again at the next refresh
+				diffSource = git.DiffSource{}
+			}
 		case constant.CommitLogOrRefLogComponentPanel:
 			contentLine = generateCommitLogOrRefLogDetailPanelContent(ctx, m, currentCommitLogOrRefLogComponentShowing, selectedItem)
 		case constant.CommitFilesComponentPanel:
@@ -140,6 +157,7 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 				OgLineDiff1:              ogDiffLine1,
 				OgLineDiff2:              ogDiffLine2,
 				SetForDetailComponentTwo: setForDetailComponentTwo,
+				DiffSource:               diffSource,
 			}
 			m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
 				Event: constant.DETAIL_COMPONENT_PANEL_LAYOUT_STATE_UPDATED_EVENT,

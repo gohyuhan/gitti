@@ -95,6 +95,8 @@ type GittiModel struct {
 	LineEditingIndexCursorViewport                            viewport.Model
 	LineEditingIndexCursorTwoViewport                         viewport.Model
 	DetailPanelViewportOGStringArray                          []string
+	IsShownDiffSourceOutdated                                 bool           // a refresh was skipped while the detail panel was being fetched
+	ShownDiffSource                                           git.DiffSource // of the diff in the detail panel, zero when it shows anything else
 	DetailPanelTwoViewportOGStringArray                       []string
 	CherryPickedCommitInfo                                    CherryPickedCommitInfo
 	PendingBranchRename                                       RenamedBranchInfo

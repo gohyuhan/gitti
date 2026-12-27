@@ -8,6 +8,7 @@ import (
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -15,21 +16,13 @@ import (
 
 // ------------------------------------
 //
-//	GitModifiedFilesItem holds the file path, index status, work-tree status, and
-//	conflict flag for one modified file entry. GitModifiedFilesItemDelegate renders
+//	GitModifiedFilesItem is one modified file. GitModifiedFilesItemDelegate renders
 //	each row with color-coded index/work-tree status characters and a truncated path.
 //
 // ------------------------------------
 type (
 	GitModifiedFilesItemDelegate struct{}
-	GitModifiedFilesItem         struct {
-		FilePathname    string
-		OldFilePathname string
-		NewFilePathname string
-		IndexState      string
-		WorkTree        string
-		HasConflict     bool
-	}
+	GitModifiedFilesItem         git.FileStatus
 )
 
 func (i GitModifiedFilesItem) FilterValue() string {

@@ -21,6 +21,7 @@ type DetailPanelStateAndLayoutUpdateEventDataStructure struct {
 	OgLineDiff1              []string
 	OgLineDiff2              []string
 	SetForDetailComponentTwo bool
+	DiffSource               git.DiffSource // zero when the content is not the diff of a changed file
 }
 
 type MergeResultEventDataStructure struct {

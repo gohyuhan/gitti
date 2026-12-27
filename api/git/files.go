@@ -24,6 +24,7 @@ type FileStatus struct {
 	IndexState      string
 	WorkTree        string
 	HasConflict     bool
+	Versions        string // modes and blob hashes of the file in the last commit and the index, "" when untracked
 }
 
 type GitFiles struct {
@@ -108,7 +109,7 @@ func (gf *GitFiles) RefreshFilesStatus() error {
 	gf.statusRefreshMu.Lock()
 	defer gf.statusRefreshMu.Unlock()
 	// -z keeps paths unquoted (spaces, non-ASCII) and NUL-terminates each entry
-	gitArgs := []string{"status", "--porcelain", "-z", "--untracked-files=all"}
+	gitArgs := []string{"status", "--porcelain=v2", "-z", "--untracked-files=all"}
 
 	var cmd *exec.Cmd
 	if gf.repoPath == "" {
@@ -122,40 +123,10 @@ func (gf *GitFiles) RefreshFilesStatus() error {
 		return err
 	}
 
-	files := strings.Split(strings.TrimSuffix(string(gitOutput), "\x00"), "\x00")
-
-	modifiedFilesStatus := []FileStatus{}
-	modifiedFilesPositionHashmap := make(map[string]int)
-
-	for fieldIndex := 0; fieldIndex < len(files); fieldIndex++ {
-		file := files[fieldIndex]
-		if len(file) < 3 {
-			continue
-		}
-
-		indexState := string(file[0])
-		worktree := string(file[1])
-		newFilePathName := file[3:]
-		oldFilePathName := ""
-		filePathName := QuoteFilePathName(newFilePathName)
-		isRenameOrCopy := indexState == "R" || indexState == "C" || worktree == "R" || worktree == "C"
-		if isRenameOrCopy && fieldIndex+1 < len(files) {
-			// with -z the original path is the next entry
-			fieldIndex++
-			oldFilePathName = files[fieldIndex]
-			filePathName = QuoteFilePathName(oldFilePathName) + " -> " + filePathName
-		}
-		hasConflict := isFilesInConflictState(indexState, worktree)
-
-		modifiedFilesPositionHashmap[newFilePathName] = len(modifiedFilesStatus)
-		modifiedFilesStatus = append(modifiedFilesStatus, FileStatus{
-			FilePathname:    filePathName,
-			OldFilePathname: oldFilePathName,
-			NewFilePathname: newFilePathName,
-			IndexState:      indexState,
-			WorkTree:        worktree,
-			HasConflict:     hasConflict,
-		})
+	modifiedFilesStatus := parseFilesStatus(string(gitOutput))
+	modifiedFilesPositionHashmap := make(map[string]int, len(modifiedFilesStatus))
+	for index, file := range modifiedFilesStatus {
+		modifiedFilesPositionHashmap[file.NewFilePathname] = index
 	}
 
 	gf.statusMu.Lock()
@@ -163,6 +134,53 @@ func (gf *GitFiles) RefreshFilesStatus() error {
 	gf.filesStatus = modifiedFilesStatus
 	gf.statusMu.Unlock()
 	return nil
+}
+
+// ------------------------------------
+//
+//	Parse the output of git status --porcelain=v2 -z. Its entries are
+//
+//	  1 XY sub mH mI mW hH hI path                    a changed file
+//	  2 XY sub mH mI mW hH hI score path NUL oldPath  a renamed or copied file
+//	  u XY sub m1 m2 m3 mW h1 h2 h3 path              a file in conflict
+//	  ? path                                          an untracked file
+//
+// ------------------------------------
+func parseFilesStatus(output string) []FileStatus {
+	filesStatus := []FileStatus{}
+	entries := strings.Split(strings.TrimSuffix(output, "\x00"), "\x00")
+	for index := 0; index < len(entries); index++ {
+		kind, rest, _ := strings.Cut(entries[index], " ")
+		fieldsBeforePath, ok := map[string]int{"1": 7, "2": 8, "u": 9, "?": 0}[kind]
+		if !ok {
+			// a header line
+			continue
+		}
+		fields := strings.SplitN(rest, " ", fieldsBeforePath+1)
+		if len(fields) != fieldsBeforePath+1 {
+			continue
+		}
+		file := FileStatus{NewFilePathname: fields[fieldsBeforePath], IndexState: "?", WorkTree: "?"}
+		if kind != "?" {
+			// "." means unchanged
+			states := strings.ReplaceAll(fields[0], ".", " ")
+			if len(states) != 2 {
+				continue
+			}
+			file.IndexState, file.WorkTree = states[:1], states[1:]
+			file.Versions = strings.Join(fields[1:fieldsBeforePath], " ")
+		}
+		file.FilePathname = QuoteFilePathName(file.NewFilePathname)
+		if kind == "2" && index+1 < len(entries) {
+			// with -z the original path is the next entry
+			index++
+			file.OldFilePathname = entries[index]
+			file.FilePathname = QuoteFilePathName(file.OldFilePathname) + " -> " + file.FilePathname
+		}
+		file.HasConflict = isFilesInConflictState(file.IndexState, file.WorkTree)
+		filesStatus = append(filesStatus, file)
+	}
+	return filesStatus
 }
 
 // ------------------------------------
