@@ -6,6 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/services"
 )
@@ -65,5 +68,49 @@ func TestAWorktreeThatIsGoneChangesNothing(t *testing.T) {
 	app.settle()
 	if app.model.RepoPath != home || !strings.Contains(app.screen(), "fail to switch to the worktree") {
 		t.Fatalf("gitti is in %q:\n%s", app.model.RepoPath, app.screen())
+	}
+}
+
+// Two switches can end in any order: the last choice of the user counts.
+func TestTheLastChosenWorktreeWins(t *testing.T) {
+	folders := map[string]string{}
+	app := newTestApp(t, func(app *testApp) {
+		for _, name := range []string{"one", "two"} {
+			folders[name] = filepath.Join(t.TempDir(), name)
+			app.git("worktree", "add", "-q", "-b", "branch-"+name, folders[name])
+		}
+	})
+	t.Chdir(app.model.RepoPath)
+
+	services.SwitchWorktreeService(app.model, folders["one"])
+	readOne := <-app.tuiChan
+	services.SwitchWorktreeService(app.model, folders["two"])
+	app.send((<-app.tuiChan).(tea.Msg))
+	app.settle()
+	app.press("c")
+	popUp := app.model.PopUp
+	app.send(readOne.(tea.Msg))
+	app.settle()
+
+	folder, _ := os.Getwd()
+	branch, err := executor.GittiCmdExecutor.RunGitCmd([]string{"branch", "--show-current"}, false).Output()
+	if filepath.Base(app.model.RepoPath) != "two" || filepath.Base(folder) != "two" || err != nil || strings.TrimSpace(string(branch)) != "branch-two" {
+		t.Fatalf("gitti shows %q, works in %q and git is on %q", app.model.RepoPath, folder, branch)
+	}
+	if popUp == nil || app.model.PopUp != popUp {
+		t.Fatal("the commit popup was closed")
+	}
+
+	// a failure of the older switch is no news either
+	services.SwitchWorktreeService(app.model, filepath.Join(t.TempDir(), "gone"))
+	readGone := <-app.tuiChan
+	services.SwitchWorktreeService(app.model, folders["one"])
+	app.send(readGone.(tea.Msg))
+	if strings.Contains(app.screen(), "fail to switch") {
+		t.Fatal("the failure of the older switch is shown")
+	}
+	app.settle()
+	if filepath.Base(app.model.RepoPath) != "one" {
+		t.Fatalf("gitti shows %q", app.model.RepoPath)
 	}
 }

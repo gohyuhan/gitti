@@ -54,6 +54,7 @@ type CommitFilesReadEventDataStructure struct {
 
 // WorktreeReadEventDataStructure is what git says about the worktree to switch to
 type WorktreeReadEventDataStructure struct {
+	Sequence             uint64 // WorktreeSwitchSequence of the request
 	Paths                api.GitRepoPath
 	CommitRequireSigning bool
 	TagRequireSigning    bool

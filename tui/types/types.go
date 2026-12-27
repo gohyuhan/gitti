@@ -68,6 +68,7 @@ type GittiModel struct {
 	PopUpParts                                                []PopUpPart
 	PopUpPlace                                                Place
 	CopyPopupSequence                                         uint64
+	WorktreeSwitchSequence                                    uint64 // counts the requests to switch, only the last one counts
 	CopyInProgress                                            bool
 	IgnoreInProgress                                          bool
 	GitOperations                                             *api.GitOperations

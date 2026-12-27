@@ -83,8 +83,9 @@ func UnlockWorktreeService(m *types.GittiModel, worktreePath string) {
 //
 // ------------------------------------
 func SwitchWorktreeService(m *types.GittiModel, worktreePath string) {
+	m.WorktreeSwitchSequence++
+	read := types.WorktreeReadEventDataStructure{Sequence: m.WorktreeSwitchSequence}
 	go func() {
-		read := types.WorktreeReadEventDataStructure{}
 		read.Paths, read.Err = api.GetGitPathInfo(worktreePath)
 		if read.Err == nil {
 			read.CommitRequireSigning, read.TagRequireSigning, read.PushRequireSigning = api.CheckSigningRequiredOperation(read.Paths.TopLevelRepoPath)
@@ -97,10 +98,14 @@ func SwitchWorktreeService(m *types.GittiModel, worktreePath string) {
 //
 //	Let the running session work in the worktree that was read. Git runs in the current folder, so
 //	the current folder, the command executor, the git operations, the state of the model and the
-//	daemon all move to it, and everything is fetched again. After a failure nothing changes.
+//	daemon all move to it, and everything is fetched again. After a failure nothing changes, and
+//	neither when the user has chosen another worktree in the meantime.
 //
 // ------------------------------------
 func FinishWorktreeSwitch(m *types.GittiModel, read types.WorktreeReadEventDataStructure) {
+	if read.Sequence != m.WorktreeSwitchSequence {
+		return
+	}
 	err := read.Err
 	if err == nil {
 		err = os.Chdir(read.Paths.TopLevelRepoPath)
