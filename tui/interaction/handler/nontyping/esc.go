@@ -5,10 +5,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/component/commitfiles"
 	"github.com/gohyuhan/gitti/tui/constant"
-	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	confirmPopUp "github.com/gohyuhan/gitti/tui/popup/confirm"
 	failurePopUp "github.com/gohyuhan/gitti/tui/popup/failure"
-	stashPopUp "github.com/gohyuhan/gitti/tui/popup/stash"
+	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -26,78 +25,8 @@ import (
 func handleNonTypingEscKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
 	if m.ShowPopUp.Load() {
 		switch m.PopUpType {
-		case constant.GitRemotePushPopUp:
-			services.GitRemotePushCancelService(m)
-			m.PopUpModel = nil
-		case constant.GitPullOutputPopUp:
-			services.GitPullCancelService(m)
-			m.PopUpModel = nil
-		case constant.PushTagOutputPopUp:
-			services.GitPushTagCancelService(m)
-			m.PopUpModel = nil
-		case constant.FetchTagOutputPopUp:
-			services.GitFetchTagCancelService(m)
-			m.PopUpModel = nil
-		case constant.DeleteTagOutputPopUp:
-			services.DeleteTagCancelService(m)
-			m.PopUpModel = nil
-		case constant.GitRebaseOutputPopUp:
-			services.GitRebaseCancelService(m)
-			m.PopUpModel = nil
-		case constant.BranchMergeOutputPopUp:
-			services.GitMergeCancelService(m)
-			m.PopUpModel = nil
-		case constant.InteractiveRebaseFixupSquashOutputPopUp:
-			services.InteractiveRebaseFixupSquashCancelService(m)
-			m.PopUpModel = nil
-		case constant.InteractiveRebaseRewordOutputPopUp:
-			services.InteractiveRebaseRewordCancelService(m)
-			m.PopUpModel = nil
-		case constant.InteractiveRebaseDropOutputPopUp:
-			services.InteractiveRebaseDropCancelService(m)
-			m.PopUpModel = nil
-		case constant.WorktreeAddNewWorktreeOutputPopUp:
-			services.AddNewWorktreeCancelService(m)
-			m.PopUpModel = nil
-		case constant.SwitchBranchOutputPopUp:
-			// Block ESC during branch switching - operation must complete
-			popUp, ok := m.PopUpModel.(*branchPopUp.SwitchBranchOutputPopUpModel)
-			if ok && !popUp.IsProcessing.Load() {
-				// only close when done processing
-				m.ShowPopUp.Store(false)
-				m.IsTyping.Store(false)
-				m.PopUpType = constant.NoPopUp
-				m.PopUpModel = nil
-			}
-		case constant.GitStashOperationOutputPopUp:
-			// Block ESC during stash operation - operation must complete
-			popUp, ok := m.PopUpModel.(*stashPopUp.GitStashOperationOutputPopUpModel)
-			if ok && !popUp.IsProcessing.Load() {
-				// only close when done processing
-				m.ShowPopUp.Store(false)
-				m.IsTyping.Store(false)
-				m.PopUpType = constant.NoPopUp
-				m.PopUpModel = nil
-			}
-		case constant.GitDeleteBranchOutputPopUp:
-			popUp, ok := m.PopUpModel.(*branchPopUp.GitDeleteBranchOutputPopUpModel)
-			if ok && !popUp.IsProcessing.Load() {
-				// only close when done processing
-				m.ShowPopUp.Store(false)
-				m.IsTyping.Store(false)
-				m.PopUpType = constant.NoPopUp
-				m.PopUpModel = nil
-			}
-		case constant.CreateBranchBasedOnRemoteOutputPopUp:
-			// Block ESC during create new branch based on remote operation - operation must complete
-			popUp, ok := m.PopUpModel.(*branchPopUp.CreateBranchBasedOnRemoteOutputPopUpModel)
-			if ok && !popUp.IsProcessing.Load() {
-				// only close when done processing
-				m.ShowPopUp.Store(false)
-				m.IsTyping.Store(false)
-				m.PopUpType = constant.NoPopUp
-				m.PopUpModel = nil
-			}
+		case constant.OutputPopUp:
+			outputPopUp.Close(m)
 		case constant.GitOperationFailedPopUp:
 			failurePopUp.Close(m)
 		case constant.ConfirmPopUp:

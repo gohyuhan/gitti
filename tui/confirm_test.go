@@ -46,7 +46,7 @@ func TestInteractiveRebaseDropAsksFirst(t *testing.T) {
 	}
 
 	app.press("enter", "enter")
-	app.wantPopUp(constant.InteractiveRebaseDropOutputPopUp)
+	app.wantPopUp(constant.OutputPopUp)
 	app.waitFor("dropped commits", func() bool { return app.git("log", "--format=%s") == "first commit" })
 }
 

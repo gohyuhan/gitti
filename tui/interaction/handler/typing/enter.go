@@ -120,20 +120,7 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 			validBranchName, _ := api.IsBranchNameValid(popUp.RemoteBranchNameInput.Value())
 			remoteOrigin := popUp.RemoteOrigin
 			if utf8.RuneCountInString(validBranchName) > 0 {
-				branchPopUp.InitCreateBranchBasedOnRemoteOutputPopUpModel(m)
-				popUp, ok := m.PopUpModel.(*branchPopUp.CreateBranchBasedOnRemoteOutputPopUpModel)
-				if ok {
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
-					m.PopUpType = constant.CreateBranchBasedOnRemoteOutputPopUp
-					popUp.IsProcessing.Store(true)
-					services.CreateNewBranchBasedOnRemoteService(m, remoteOrigin, validBranchName, git.NEWBRANCHBASEDONREMOTEUSERINPUT)
-					return m, popUp.Spinner.Tick
-				} else {
-					m.ShowPopUp.Store(false)
-					m.IsTyping.Store(false)
-					m.PopUpType = constant.NoPopUp
-				}
+				return m, services.CreateNewBranchBasedOnRemoteService(m, remoteOrigin, validBranchName)
 			}
 		}
 
@@ -143,21 +130,8 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 			selectedRemoteBranch := popUp.RemoteBranchOptionList.SelectedItem()
 			if selectedRemoteBranch != nil {
 				branchName := selectedRemoteBranch.(branchPopUp.RemoteBranchItem).BranchName
-				if utf8.RuneCountInString(branchName) > 0 {
-					branchPopUp.InitCreateBranchBasedOnRemoteOutputPopUpModel(m)
-					outputPopUp, ok := m.PopUpModel.(*branchPopUp.CreateBranchBasedOnRemoteOutputPopUpModel)
-					if ok {
-						m.ShowPopUp.Store(true)
-						m.IsTyping.Store(false)
-						m.PopUpType = constant.CreateBranchBasedOnRemoteOutputPopUp
-						outputPopUp.IsProcessing.Store(true)
-						services.CreateNewBranchBasedOnRemoteService(m, "", branchName, git.NEWBRANCHBASEDONREMOTEUSERSELECT)
-						return m, outputPopUp.Spinner.Tick
-					} else {
-						m.ShowPopUp.Store(false)
-						m.IsTyping.Store(false)
-						m.PopUpType = constant.NoPopUp
-					}
+				if remote, branch, isRemoteBranch := strings.Cut(branchName, "/"); isRemoteBranch {
+					return m, services.CreateNewBranchBasedOnRemoteService(m, remote, branch)
 				}
 			}
 		}
@@ -169,25 +143,11 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 			validBranchName, _ := api.IsBranchNameValid(popUp.BranchNameInput.Value())
 			remoteOrigin := popUp.Remote
 			if utf8.RuneCountInString(validBranchName) > 0 {
-				rebasePopUp.InitGitRebaseOutputPopUpModel(m)
-				popUp, ok := m.PopUpModel.(*rebasePopUp.GitRebaseOutputPopUpModel)
-				if ok {
-					if m.GitCommitRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
-						gitArgs := m.GitOperations.GitRebase.GitRebaseWithSigning(remoteOrigin, validBranchName)
-						return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.GIT_REBASE_WITH_SIGNING_OPS)
-					} else {
-						m.ShowPopUp.Store(true)
-						m.IsTyping.Store(false)
-						m.PopUpType = constant.GitRebaseOutputPopUp
-						popUp.IsProcessing.Store(true)
-						services.GitRebaseService(m, remoteOrigin, validBranchName)
-						return m, popUp.Spinner.Tick
-					}
-				} else {
-					m.ShowPopUp.Store(false)
-					m.IsTyping.Store(false)
-					m.PopUpType = constant.NoPopUp
+				if m.GitCommitRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
+					gitArgs := m.GitOperations.GitRebase.GitRebaseWithSigning(remoteOrigin, validBranchName)
+					return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.GIT_REBASE_WITH_SIGNING_OPS)
 				}
+				return m, services.GitRebaseService(m, remoteOrigin, validBranchName)
 			}
 		}
 	case constant.WorktreeAddNewWorktreePopUp:
@@ -197,20 +157,7 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 			newWorktreeName := popUp.WorktreeNameTextInput.Value()
 			checkoutWorktreeBranchName := popUp.WorktreeBranchNameTextInput.Value()
 			if utf8.RuneCountInString(newWorktreeName) > 0 {
-				worktreePopUp.InitWorktreeAddNewWorktreeOutputPopUpModel(m)
-				popUp, ok := m.PopUpModel.(*worktreePopUp.WorktreeAddNewWorktreeOutputPopUpModel)
-				if ok {
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
-					m.PopUpType = constant.WorktreeAddNewWorktreeOutputPopUp
-					popUp.IsProcessing.Store(true)
-					services.AddNewWorktreeService(m, newWorktreeName, checkoutWorktreeBranchName)
-					return m, popUp.Spinner.Tick
-				} else {
-					m.ShowPopUp.Store(false)
-					m.IsTyping.Store(false)
-					m.PopUpType = constant.NoPopUp
-				}
+				return m, services.AddNewWorktreeService(m, newWorktreeName, checkoutWorktreeBranchName)
 			}
 		}
 	case constant.WorktreeLockReasonInputPopUp:

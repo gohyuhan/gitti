@@ -1,16 +1,13 @@
 package branch
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"strings"
 	"sync/atomic"
 
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textinput"
-	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
@@ -64,28 +61,6 @@ func (p *ChooseSwitchBranchTypePopUpModel) FocusedList() *list.Model { return &p
 
 // ------------------------------------
 //
-//	SwitchBranchOutputPopUpModel holds the scrollable output viewport and dot
-//	spinner for the branch-switch progress popup, the target branch name, the
-//	switch type, and atomic flags (IsProcessing, HasError, ProcessSuccess).
-//
-// ------------------------------------
-type SwitchBranchOutputPopUpModel struct {
-	BranchName                 string // the branch name of the branch it was switching to
-	SwitchType                 string
-	IsTag                      bool
-	SwitchBranchOutputViewport viewport.Model // to log out the output from git operation
-	Spinner                    spinner.Model  // spinner for showing processing state
-	IsProcessing               atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError                   atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess             atomic.Bool    // has the process sucessfuly executed
-}
-
-func (p *SwitchBranchOutputPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.SwitchBranchOutputViewport
-}
-
-// ------------------------------------
-//
 //	GitDeleteBranchConfirmPromptPopUpModel holds the target branch name for the
 //	deletion confirmation prompt popup.
 //
@@ -93,25 +68,6 @@ func (p *SwitchBranchOutputPopUpModel) FocusedViewport() *viewport.Model {
 type GitDeleteBranchConfirmPromptPopUpModel struct {
 	BranchName          string
 	CommitsOnlyOnBranch int // lost with the branch; 0 until they are counted
-}
-
-// ------------------------------------
-//
-//	GitDeleteBranchOutputPopUpModel holds the scrollable output viewport and dot
-//	spinner for the branch-deletion progress popup, plus atomic flags
-//	(IsProcessing, HasError, ProcessSuccess).
-//
-// ------------------------------------
-type GitDeleteBranchOutputPopUpModel struct {
-	BranchDeleteOutputViewport viewport.Model
-	Spinner                    spinner.Model
-	IsProcessing               atomic.Bool // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError                   atomic.Bool // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess             atomic.Bool // has the process sucessfuly executed
-}
-
-func (p *GitDeleteBranchOutputPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.BranchDeleteOutputViewport
 }
 
 // ------------------------------------
@@ -135,25 +91,6 @@ type GitNewBranchTypeOptionItem struct {
 type CreateBranchBasedOnRemotePopUpModel struct {
 	RemoteOrigin          string // remote origin name
 	RemoteBranchNameInput textinput.Model
-}
-
-// ------------------------------------
-//
-//	CreateBranchBasedOnRemoteOutputPopUpModel holds the scrollable output viewport
-//	and dot spinner for the create-branch-from-remote progress popup, plus atomic
-//	flags (IsProcessing, HasError, ProcessSuccess).
-//
-// ------------------------------------
-type CreateBranchBasedOnRemoteOutputPopUpModel struct {
-	CreateBranchBasedOnRemoteOutputViewport viewport.Model // to log out the output from git operation
-	Spinner                                 spinner.Model  // spinner for showing processing state
-	IsProcessing                            atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError                                atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess                          atomic.Bool    // has the process sucessfuly executed
-}
-
-func (p *CreateBranchBasedOnRemoteOutputPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.CreateBranchBasedOnRemoteOutputViewport
 }
 
 func (i GitNewBranchTypeOptionItem) FilterValue() string {
@@ -309,26 +246,4 @@ func (d GitMergeBranchOptionItemDelegate) Render(w io.Writer, m list.Model, inde
 	str = utils.TruncateString(str, componentWidth)
 
 	fmt.Fprint(w, fn(str))
-}
-
-// ------------------------------------
-//
-//	BranchMergeOutputPopUpModel holds the scrollable output viewport and dot
-//	spinner for the git merge progress popup, plus atomic flags (IsProcessing,
-//	HasError, ProcessSuccess, IsCancelled) and a CancelFunc to abort the merge.
-//
-// ------------------------------------
-type BranchMergeOutputPopUpModel struct {
-	BranchMergeOutputViewport viewport.Model // to log out the output from git operation
-	Spinner                   spinner.Model  // spinner for showing processing state
-	IsProcessing              atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError                  atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess            atomic.Bool    // has the process sucessfuly executed
-	IsCancelled               atomic.Bool    // flag to indicate if the operation was cancelled by user
-	// CancelFunc is used to cancel the git merge operation
-	CancelFunc context.CancelFunc
-}
-
-func (p *BranchMergeOutputPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.BranchMergeOutputViewport
 }

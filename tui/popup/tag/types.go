@@ -1,14 +1,9 @@
 package tag
 
 import (
-	"context"
-	"sync/atomic"
-
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textarea"
 	"charm.land/bubbles/v2/textinput"
-	"charm.land/bubbles/v2/viewport"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -72,30 +67,6 @@ type ChooseRemoteForDeleteRemoteTagPopUpModel struct {
 }
 
 func (p *ChooseRemoteForDeleteRemoteTagPopUpModel) FocusedList() *list.Model { return &p.RemoteList }
-
-// ------------------------------------
-//
-//	DeleteTagOutputPopUpModel holds the output viewport and spinner for the tag
-//	deletion operation. Atomic flags IsProcessing, IsCancelled, HasError, and
-//	ProcessSuccess drive spinner visibility and border color. CancelFunc aborts
-//	the in-flight git operation.
-//
-// ------------------------------------
-type DeleteTagOutputPopUpModel struct {
-	TagName                 string
-	DeleteTagOutputViewport viewport.Model // to log out the output from git operation
-	Spinner                 spinner.Model  // spinner for showing processing state
-	IsProcessing            atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError                atomic.Bool    // indicate if git delete tag exitcode is not 0 (meaning have error)
-	ProcessSuccess          atomic.Bool    // has the process sucessfuly executed
-	IsCancelled             atomic.Bool    // flag to indicate if the operation was cancelled by user
-	// CancelFunc is used to cancel the git delete tag operation
-	CancelFunc context.CancelFunc
-}
-
-func (p *DeleteTagOutputPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.DeleteTagOutputViewport
-}
 
 // ------------------------------------
 //
@@ -172,27 +143,6 @@ func (i PushTagOptionItem) OptionDescription() string { return i.Info }
 
 // ------------------------------------
 //
-//	PushTagOutputPopUpModel holds the output viewport and spinner for the tag
-//	push operation. Atomic flags IsProcessing, IsCancelled, HasError, and
-//	ProcessSuccess drive spinner visibility and border color. CancelFunc aborts
-//	the in-flight git push.
-//
-// ------------------------------------
-type PushTagOutputPopUpModel struct {
-	PushTagOutputViewport viewport.Model // to log out the output from git operation
-	Spinner               spinner.Model  // spinner for showing processing state
-	IsProcessing          atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError              atomic.Bool    // indicate if git delete tag exitcode is not 0 (meaning have error)
-	ProcessSuccess        atomic.Bool    // has the process sucessfuly executed
-	IsCancelled           atomic.Bool    // flag to indicate if the operation was cancelled by user
-	// CancelFunc is used to cancel the git delete tag operation
-	CancelFunc context.CancelFunc
-}
-
-func (p *PushTagOutputPopUpModel) FocusedViewport() *viewport.Model { return &p.PushTagOutputViewport }
-
-// ------------------------------------
-//
 //	ChooseFetchTagOptionPopUpModel holds the target remote name and the option
 //	list for the fetch tag popup (fetch, fetch-overwrite, fetch-prune, mirror).
 //
@@ -222,29 +172,6 @@ func (i FetchTagOptionItem) FilterValue() string {
 
 func (i FetchTagOptionItem) OptionName() string        { return i.Name }
 func (i FetchTagOptionItem) OptionDescription() string { return i.Info }
-
-// ------------------------------------
-//
-//	FetchTagOutputPopUpModel holds the output viewport and spinner for the tag
-//	fetch operation. Atomic flags IsProcessing, IsCancelled, HasError, and
-//	ProcessSuccess drive spinner visibility and border color. CancelFunc aborts
-//	the in-flight git fetch.
-//
-// ------------------------------------
-type FetchTagOutputPopUpModel struct {
-	FetchTagOutputViewport viewport.Model // to log out the output from git operation
-	Spinner                spinner.Model  // spinner for showing processing state
-	IsProcessing           atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError               atomic.Bool    // indicate if git delete tag exitcode is not 0 (meaning have error)
-	ProcessSuccess         atomic.Bool    // has the process sucessfuly executed
-	IsCancelled            atomic.Bool    // flag to indicate if the operation was cancelled by user
-	// CancelFunc is used to cancel the git delete tag operation
-	CancelFunc context.CancelFunc
-}
-
-func (p *FetchTagOutputPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.FetchTagOutputViewport
-}
 
 // ------------------------------------
 //

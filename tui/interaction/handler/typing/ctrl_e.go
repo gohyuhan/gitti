@@ -4,6 +4,9 @@ import (
 	"context"
 	"unicode/utf8"
 
+	"github.com/gohyuhan/gitti/i18n"
+	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
@@ -86,34 +89,15 @@ func handleTypingCtrleKeyBindingInteraction(m *types.GittiModel) (*types.GittiMo
 			fixupSquashCommitDescription := popUp.DescriptionTextAreaInput.Value()
 
 			if utf8.RuneCountInString(fixupSquashCommitMessage) > 0 && len(ogRetrievedCommitsList) > 1 && len(sortedSelectedCommits) > 1 {
-				// Switch to output popup before starting execution so errors/progress are visible immediately.
-				interactiverebasePopUp.InitInteractiveRebaseFixupSquashOutputPopUpModel(m)
-				popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseFixupSquashOutputPopUpModel)
-				if !ok {
-					return m, nil
-				}
-				m.PopUpType = constant.InteractiveRebaseFixupSquashOutputPopUp
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(false)
 				if m.GitCommitRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
-					// Signing path returns prepared exec command; tea.ExecProcess handles terminal suspension.
 					executor, cleanupCallbackFunc, fixupSquashErr := m.GitOperations.GitInteractiveRebase.GitInteractiveRebaseFixupSquashWithSigning(context.TODO(), ogRetrievedCommitsList, sortedSelectedCommits, fixupSquashCommitMessage, fixupSquashCommitDescription)
 					if fixupSquashErr != nil {
-						popUp.HasError.Store(true)
-						popUp.FixupSquashOutputViewport.SetContent(fixupSquashErr.Error())
+						outputPopUp.OpenFailed(m, i18n.LANGUAGEMAPPING.InteractiveRebaseFixupSquashOutputPopUpTitle, []string{fixupSquashErr.Error()})
 						return m, nil
 					}
 					return utils.SuspendGittiUIForGitOperationRequireSigningWithExecAndCleanUp(m, executor, cleanupCallbackFunc, logging.INTERACTIVE_REBASE_FIXUP_SQUASH)
-				} else {
-					if ok {
-						popUp.IsProcessing.Store(true)
-						// Non-signing path runs async service with cancellable context.
-						services.InteractiveRebaseFixupSquashService(m, ogRetrievedCommitsList, sortedSelectedCommits, fixupSquashCommitMessage, fixupSquashCommitDescription)
-
-						// Start spinner ticking
-						return m, popUp.Spinner.Tick
-					}
 				}
+				return m, services.InteractiveRebaseFixupSquashService(m, ogRetrievedCommitsList, sortedSelectedCommits, fixupSquashCommitMessage, fixupSquashCommitDescription)
 			}
 		}
 	case constant.InteractiveRebaseRewordCommitPopUp:
@@ -125,34 +109,15 @@ func handleTypingCtrleKeyBindingInteraction(m *types.GittiModel) (*types.GittiMo
 			rewordCommitDescription := popUp.DescriptionTextAreaInput.Value()
 
 			if utf8.RuneCountInString(rewordCommitMessage) > 0 && len(ogRetrievedCommitsList) > 0 {
-				// Switch to output popup before starting execution so errors/progress are visible immediately.
-				interactiverebasePopUp.InitInteractiveRebaseRewordOutputPopUpModel(m)
-				popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseRewordOutputPopUpModel)
-				if !ok {
-					return m, nil
-				}
-				m.PopUpType = constant.InteractiveRebaseRewordOutputPopUp
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(false)
 				if m.GitCommitRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
-					// Signing path returns prepared exec command; tea.ExecProcess handles terminal suspension.
 					executor, cleanupCallbackFunc, rewordErr := m.GitOperations.GitInteractiveRebase.GitInteractiveRebaseRewordWithSigning(context.TODO(), ogRetrievedCommitsList, selectedCommit, rewordCommitMessage, rewordCommitDescription)
 					if rewordErr != nil {
-						popUp.HasError.Store(true)
-						popUp.RewordOutputViewport.SetContent(rewordErr.Error())
+						outputPopUp.OpenFailed(m, i18n.LANGUAGEMAPPING.InteractiveRebaseRewordOutputPopUpTitle, []string{rewordErr.Error()})
 						return m, nil
 					}
 					return utils.SuspendGittiUIForGitOperationRequireSigningWithExecAndCleanUp(m, executor, cleanupCallbackFunc, logging.INTERACTIVE_REBASE_REWORD)
-				} else {
-					if ok {
-						popUp.IsProcessing.Store(true)
-						// Non-signing path runs async service with cancellable context.
-						services.InteractiveRebaseRewordService(m, ogRetrievedCommitsList, selectedCommit, rewordCommitMessage, rewordCommitDescription)
-
-						// Start spinner ticking
-						return m, popUp.Spinner.Tick
-					}
 				}
+				return m, services.InteractiveRebaseRewordService(m, ogRetrievedCommitsList, selectedCommit, rewordCommitMessage, rewordCommitDescription)
 			}
 		}
 	}

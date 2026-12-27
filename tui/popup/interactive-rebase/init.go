@@ -5,7 +5,6 @@ import (
 	"unicode/utf8"
 
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textarea"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
@@ -224,38 +223,6 @@ func constructInteractiveRebaseFixupSquashCommitMessageAndDescription(sortedSele
 	return message, description.String()
 }
 
-// ------------------------------------
-//
-//	Initialize the fixup/squash rebase output popup with a scrollable viewport
-//	and a spinner. All atomic state flags (IsProcessing, IsCancelled, HasError,
-//	ProcessSuccess) are reset to false.
-//
-// ------------------------------------
-func InitInteractiveRebaseFixupSquashOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpGitRebaseOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxGitRebaseOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &InteractiveRebaseFixupSquashOutputPopUpModel{
-		FixupSquashOutputViewport: vp,
-		Spinner:                   s,
-	}
-
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.IsCancelled.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-
-	m.PopUpModel = popUpModel
-}
-
 // *************************************************************************************
 //
 //	INTERACTIVE REBASE - REWORD
@@ -362,38 +329,6 @@ func InitInteractiveRebaseRewordCommitPopUp(m *types.GittiModel, originalRetriev
 	m.PopUpModel = popUpModel
 }
 
-// ------------------------------------
-//
-//	Initialize the reword rebase output popup with a scrollable viewport and
-//	a spinner. All atomic state flags (IsProcessing, IsCancelled, HasError,
-//	ProcessSuccess) are reset to false.
-//
-// ------------------------------------
-func InitInteractiveRebaseRewordOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpGitRebaseOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxGitRebaseOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &InteractiveRebaseRewordOutputPopUpModel{
-		RewordOutputViewport: vp,
-		Spinner:              s,
-	}
-
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.IsCancelled.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-
-	m.PopUpModel = popUpModel
-}
-
 // *************************************************************************************
 //
 //	INTERACTIVE REBASE - DROP
@@ -457,38 +392,6 @@ func InitInteractiveRebaseDropSelectionPopUpModel(m *types.GittiModel) {
 			Data:  data,
 		}
 	}()
-
-	m.PopUpModel = popUpModel
-}
-
-// ------------------------------------
-//
-//	Initialize the drop rebase output popup with a scrollable viewport and
-//	a spinner. All atomic state flags (IsProcessing, IsCancelled, HasError,
-//	ProcessSuccess) are reset to false.
-//
-// ------------------------------------
-func InitInteractiveRebaseDropOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpGitRebaseOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxGitRebaseOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &InteractiveRebaseDropOutputPopUpModel{
-		DropOutputViewport: vp,
-		Spinner:            s,
-	}
-
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.IsCancelled.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
 
 	m.PopUpModel = popUpModel
 }

@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
+
 	"charm.land/bubbles/v2/list"
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/api/git"
@@ -139,25 +141,15 @@ func TestTagEnter_SelectCheckoutTagOption(t *testing.T) {
 		t.Errorf("expected IsTag to be true")
 	}
 
-	// Press enter on switch type option -> transitions to SwitchBranchOutputPopUp
+	// Press enter on switch type option -> transitions to OutputPopUp
 	editTrackedFile(t, tempDir)
 	switchPopUp.SwitchTypeOptionList.Select(0)
 	resModel, cmd := handleNonTypingEnterKeyBindingInteraction(resModel)
-	if resModel.PopUpType != constant.SwitchBranchOutputPopUp {
-		t.Fatalf("expected PopUpType to be %s, got %s", constant.SwitchBranchOutputPopUp, resModel.PopUpType)
+	if resModel.PopUpType != constant.OutputPopUp {
+		t.Fatalf("expected PopUpType to be %s, got %s", constant.OutputPopUp, resModel.PopUpType)
 	}
-	outputPopUp, ok := resModel.PopUpModel.(*branchPopUp.SwitchBranchOutputPopUpModel)
-	if !ok {
-		t.Fatalf("expected PopUpModel to be *branchPopUp.SwitchBranchOutputPopUpModel")
-	}
-	if outputPopUp.BranchName != "v2.0.0" {
-		t.Errorf("expected BranchName 'v2.0.0', got '%s'", outputPopUp.BranchName)
-	}
-	if !outputPopUp.IsTag {
-		t.Errorf("expected IsTag to be true")
-	}
-	if !outputPopUp.IsProcessing.Load() {
-		t.Errorf("expected IsProcessing to be true")
+	if popUp, ok := resModel.PopUpModel.(*outputPopUp.PopUp); !ok || popUp.State != outputPopUp.Running || !strings.Contains(popUp.Title, "v2.0.0") {
+		t.Fatalf("the popup is %+v", resModel.PopUpModel)
 	}
 	if cmd == nil {
 		t.Errorf("expected spinner tick cmd to be returned")
@@ -170,10 +162,10 @@ func TestTagEnter_SelectCheckoutTagOption(t *testing.T) {
 		if !ok {
 			t.Fatalf("expected GittiTuiUpdateMsg, got %T", msg)
 		}
-		if updateMsg.Event != constant.GIT_SWITCH_BRANCH_RESULT_EVENT {
-			t.Errorf("expected event %s, got %s", constant.GIT_SWITCH_BRANCH_RESULT_EVENT, updateMsg.Event)
+		if updateMsg.Event != constant.GIT_OPERATION_RESULT_EVENT {
+			t.Errorf("expected event %s, got %s", constant.GIT_OPERATION_RESULT_EVENT, updateMsg.Event)
 		}
-		data, ok := updateMsg.Data.(types.GitSwitchBranchResultEventDataStructure)
+		data, ok := updateMsg.Data.(outputPopUp.Result)
 		if !ok || !data.Success {
 			t.Errorf("expected switch branch to succeed, got %v", updateMsg.Data)
 		}
@@ -241,25 +233,15 @@ func TestTagEnter_SelectCheckoutTagOption_WithChanges(t *testing.T) {
 		t.Errorf("expected IsTag to be true")
 	}
 
-	// Press enter on second switch type option (switch with changes) -> transitions to SwitchBranchOutputPopUp
+	// Press enter on second switch type option (switch with changes) -> transitions to OutputPopUp
 	editTrackedFile(t, tempDir)
 	switchPopUp.SwitchTypeOptionList.Select(1)
 	resModel, cmd := handleNonTypingEnterKeyBindingInteraction(resModel)
-	if resModel.PopUpType != constant.SwitchBranchOutputPopUp {
-		t.Fatalf("expected PopUpType to be %s, got %s", constant.SwitchBranchOutputPopUp, resModel.PopUpType)
+	if resModel.PopUpType != constant.OutputPopUp {
+		t.Fatalf("expected PopUpType to be %s, got %s", constant.OutputPopUp, resModel.PopUpType)
 	}
-	outputPopUp, ok := resModel.PopUpModel.(*branchPopUp.SwitchBranchOutputPopUpModel)
-	if !ok {
-		t.Fatalf("expected PopUpModel to be *branchPopUp.SwitchBranchOutputPopUpModel")
-	}
-	if outputPopUp.BranchName != "v2.0.0" {
-		t.Errorf("expected BranchName 'v2.0.0', got '%s'", outputPopUp.BranchName)
-	}
-	if !outputPopUp.IsTag {
-		t.Errorf("expected IsTag to be true")
-	}
-	if !outputPopUp.IsProcessing.Load() {
-		t.Errorf("expected IsProcessing to be true")
+	if popUp, ok := resModel.PopUpModel.(*outputPopUp.PopUp); !ok || popUp.State != outputPopUp.Running || !strings.Contains(popUp.Title, "v2.0.0") {
+		t.Fatalf("the popup is %+v", resModel.PopUpModel)
 	}
 	if cmd == nil {
 		t.Errorf("expected spinner tick cmd to be returned")
@@ -272,10 +254,10 @@ func TestTagEnter_SelectCheckoutTagOption_WithChanges(t *testing.T) {
 		if !ok {
 			t.Fatalf("expected GittiTuiUpdateMsg, got %T", msg)
 		}
-		if updateMsg.Event != constant.GIT_SWITCH_BRANCH_RESULT_EVENT {
-			t.Errorf("expected event %s, got %s", constant.GIT_SWITCH_BRANCH_RESULT_EVENT, updateMsg.Event)
+		if updateMsg.Event != constant.GIT_OPERATION_RESULT_EVENT {
+			t.Errorf("expected event %s, got %s", constant.GIT_OPERATION_RESULT_EVENT, updateMsg.Event)
 		}
-		data, ok := updateMsg.Data.(types.GitSwitchBranchResultEventDataStructure)
+		data, ok := updateMsg.Data.(outputPopUp.Result)
 		if !ok || !data.Success {
 			t.Errorf("expected switch branch to succeed, got %v", updateMsg.Data)
 		}

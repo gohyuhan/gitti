@@ -1,14 +1,11 @@
 package interactiverebase
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"strings"
-	"sync/atomic"
 
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textarea"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
@@ -239,29 +236,6 @@ type InteractiveRebaseFixupSquashCommitPopUpModel struct {
 	OriginalRetrievedCommitList []git.CommitInfo
 }
 
-// ------------------------------------
-//
-//	InteractiveRebaseFixupSquashOutputPopUpModel holds the output viewport,
-//	spinner, and atomic state flags (IsProcessing, HasError, ProcessSuccess,
-//	IsCancelled) for the fixup/squash rebase output popup. CancelFunc allows
-//	the in-progress git rebase operation to be cancelled by the user.
-//
-// ------------------------------------
-type InteractiveRebaseFixupSquashOutputPopUpModel struct {
-	FixupSquashOutputViewport viewport.Model // to log out the output from git operation
-	Spinner                   spinner.Model  // spinner for showing processing state
-	IsProcessing              atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError                  atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess            atomic.Bool    // has the process sucessfuly executed
-	IsCancelled               atomic.Bool    // flag to indicate if the operation was cancelled by user
-	// CancelFunc is used to cancel the git rebase operation
-	CancelFunc context.CancelFunc
-}
-
-func (p *InteractiveRebaseFixupSquashOutputPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.FixupSquashOutputViewport
-}
-
 // *************************************************************************************
 //
 //	INTERACTIVE REBASE - REWORD
@@ -396,29 +370,6 @@ type InteractiveRebaseRewordCommitPopUpModel struct {
 	OriginalRetrievedCommitList []git.CommitInfo
 }
 
-// ------------------------------------
-//
-//	InteractiveRebaseRewordOutputPopUpModel holds the output viewport, spinner,
-//	and atomic state flags (IsProcessing, IsCancelled, HasError, ProcessSuccess)
-//	for the reword rebase output popup. CancelFunc allows the in-progress git
-//	rebase operation to be cancelled by the user.
-//
-// ------------------------------------
-type InteractiveRebaseRewordOutputPopUpModel struct {
-	RewordOutputViewport viewport.Model // to log out the output from git operation
-	Spinner              spinner.Model  // spinner for showing processing state
-	IsProcessing         atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError             atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess       atomic.Bool    // has the process sucessfuly executed
-	IsCancelled          atomic.Bool    // flag to indicate if the operation was cancelled by user
-	// CancelFunc is used to cancel the git rebase operation
-	CancelFunc context.CancelFunc
-}
-
-func (p *InteractiveRebaseRewordOutputPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.RewordOutputViewport
-}
-
 // *************************************************************************************
 //                           INTERACTIVE REBASE - DROP
 // *************************************************************************************
@@ -542,27 +493,4 @@ func (d InteractiveRebaseDropSelectionDelegate) Render(w io.Writer, m list.Model
 	}
 
 	fmt.Fprint(w, fn(str))
-}
-
-// ------------------------------------
-//
-//	InteractiveRebaseDropOutputPopUpModel holds the output viewport, spinner,
-//	and atomic state flags (IsProcessing, IsCancelled, HasError, ProcessSuccess)
-//	for the drop rebase output popup. CancelFunc allows the in-progress git
-//	rebase operation to be cancelled by the user.
-//
-// ------------------------------------
-type InteractiveRebaseDropOutputPopUpModel struct {
-	DropOutputViewport viewport.Model // to log out the output from git operation
-	Spinner            spinner.Model  // spinner for showing processing state
-	IsProcessing       atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError           atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess     atomic.Bool    // has the process sucessfuly executed
-	IsCancelled        atomic.Bool    // flag to indicate if the operation was cancelled by user
-	// CancelFunc is used to cancel the git rebase operation
-	CancelFunc context.CancelFunc
-}
-
-func (p *InteractiveRebaseDropOutputPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.DropOutputViewport
 }

@@ -4,8 +4,9 @@ import (
 	"strings"
 	"testing"
 
+	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
+
 	"github.com/gohyuhan/gitti/tui/constant"
-	stashPopUp "github.com/gohyuhan/gitti/tui/popup/stash"
 )
 
 func TestStashRunsAfterTheMessage(t *testing.T) {
@@ -24,8 +25,8 @@ func TestStashRunsAfterTheMessage(t *testing.T) {
 				t.Fatalf("the popup does not say what is stashed:\n%s", app.screen())
 			}
 			app.press("w", "i", "p", "enter")
-			app.wantPopUp(constant.GitStashOperationOutputPopUp)
-			app.waitFor("result of the stash", app.model.PopUpModel.(*stashPopUp.GitStashOperationOutputPopUpModel).ProcessSuccess.Load)
+			app.wantPopUp(constant.OutputPopUp)
+			app.waitFor("result of the stash", func() bool { return app.model.PopUpModel.(*outputPopUp.PopUp).State == outputPopUp.Succeeded })
 
 			if status := app.git("status", "--porcelain"); status != test.wantStatus {
 				t.Errorf("the status is %q, want %q", status, test.wantStatus)

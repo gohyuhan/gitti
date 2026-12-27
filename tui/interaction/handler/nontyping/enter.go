@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 
+	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
@@ -230,10 +232,7 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 					}
 					return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.GIT_PUSH_WITH_SIGNING_OPS)
 				}
-				m.PopUpType = constant.GitRemotePushPopUp
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(false)
-				return services.InitGitRemotePushPopUpModelAndStartGitRemotePushService(m, popUp.Target, pushOption.PushType)
+				return m, services.GitRemotePushService(m, popUp.Target, pushOption.PushType)
 			}
 
 		case constant.ChooseNewBranchTypePopUp:
@@ -286,19 +285,8 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				if selectedSwitchItem == nil {
 					return m, nil
 				}
-				m.PopUpType = constant.SwitchBranchOutputPopUp
-				m.ShowPopUp.Store(true)
-				m.IsTyping.Store(false)
 				selectedOption := selectedSwitchItem.(branchPopUp.GitSwitchBranchTypeOptionItem)
-				branchName := popUp.BranchName
-				isTag := popUp.IsTag
-				branchPopUp.InitSwitchBranchOutputPopUpModel(m, branchName, selectedOption.SwitchBranchType, isTag)
-				popUp, ok := m.PopUpModel.(*branchPopUp.SwitchBranchOutputPopUpModel)
-				if ok {
-					popUp.IsProcessing.Store(true) // set it directly first
-					services.GitSwitchBranchService(m, branchName, selectedOption.SwitchBranchType)
-					return m, popUp.Spinner.Tick
-				}
+				return m, services.GitSwitchBranchService(m, popUp.BranchName, selectedOption.SwitchBranchType, popUp.IsTag)
 			}
 
 		case constant.ChooseGitPullTypePopUp:
@@ -313,19 +301,8 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				if m.GitCommitRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
 					gitArgs := m.GitOperations.GitPull.GitPullWithSigning(selectedOption.PullType)
 					return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.GIT_PULL_WITH_SIGNING_OPS)
-				} else {
-					m.PopUpType = constant.GitPullOutputPopUp
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
-					pullPopUp.InitGitPullOutputPopUpModel(m)
-					popUp, ok := m.PopUpModel.(*pullPopUp.GitPullOutputPopUpModel)
-					if ok {
-						popUp.IsProcessing.Store(true) // set it directly first
-						// start the git pull service
-						services.GitPullService(m, selectedOption.PullType)
-						return m, popUp.Spinner.Tick
-					}
 				}
+				return m, services.GitPullService(m, selectedOption.PullType)
 			}
 		case constant.GitDiscardTypeOptionPopUp:
 			popUp, ok := m.PopUpModel.(*discardPopUp.GitDiscardTypeOptionPopUpModel)
@@ -389,18 +366,8 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 			}
 		case constant.GitDeleteBranchConfirmPromptPopUp:
 			popUp, ok := m.PopUpModel.(*branchPopUp.GitDeleteBranchConfirmPromptPopUpModel)
-			branchName := popUp.BranchName
 			if ok {
-				branchPopUp.InitGitDeleteBranchOutputPopUpModel(m)
-				popUp, ok := m.PopUpModel.(*branchPopUp.GitDeleteBranchOutputPopUpModel)
-				if ok {
-					popUp.IsProcessing.Store(true)
-					m.PopUpType = constant.GitDeleteBranchOutputPopUp
-					services.GitDeleteBranchService(m, branchName)
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
-					return m, popUp.Spinner.Tick
-				}
+				return m, services.GitDeleteBranchService(m, popUp.BranchName)
 			}
 		case constant.GitResetLatestCommitTypeOptionPopUp:
 			popUp, ok := m.PopUpModel.(*commitPopUp.GitResetLatestCommitTypeOptionPopUpModel)
@@ -563,17 +530,7 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 					deleteType := selectedDeleteType.(tagPopUp.DeleteTagOptionItem).DeleteTagType
 					switch deleteType {
 					case git.TAGDELETELOCAL:
-						m.ShowPopUp.Store(true)
-						m.IsTyping.Store(false)
-						m.PopUpType = constant.DeleteTagOutputPopUp
-						tagPopUp.InitDeleteTagOutputPopUpModel(m, popUp.TagName)
-						services.DeleteTagService(m, "", popUp.TagName, git.TAGDELETELOCAL)
-
-						// to return the tick for the spinner
-						tagOutputPopUp, ok := m.PopUpModel.(*tagPopUp.DeleteTagOutputPopUpModel)
-						if ok {
-							return m, tagOutputPopUp.Spinner.Tick
-						}
+						return m, services.DeleteTagService(m, "", popUp.TagName, git.TAGDELETELOCAL)
 					case git.TAGDELETEREMOTE:
 						// first we need to check if there are any origin for this repo
 						// if not we prompt the user to add a new remote origin
@@ -587,17 +544,8 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 								if m.GitPushRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
 									gitArgs := m.GitOperations.GitTag.GitDeleteRemoteTagWithSigning(remotes[0].Name, popUp.TagName)
 									return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.TAG_REMOTE_DELETE_WITH_SIGNING_OPS)
-								} else {
-									m.PopUpType = constant.DeleteTagOutputPopUp
-									tagPopUp.InitDeleteTagOutputPopUpModel(m, popUp.TagName)
-									services.DeleteTagService(m, remotes[0].Name, popUp.TagName, git.TAGDELETEREMOTE)
-
-									// to return the tick for the spinner
-									tagOutputPopUp, ok := m.PopUpModel.(*tagPopUp.DeleteTagOutputPopUpModel)
-									if ok {
-										return m, tagOutputPopUp.Spinner.Tick
-									}
 								}
+								return m, services.DeleteTagService(m, remotes[0].Name, popUp.TagName, git.TAGDELETEREMOTE)
 							} else if len(remotes) > 1 {
 								m.PopUpType = constant.ChooseRemoteForDeleteRemoteTagPopUp
 								tagPopUp.InitChooseRemoteForDeleteRemoteTagPopUpModel(m, remotes, popUp.TagName, deleteType)
@@ -612,22 +560,11 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				selectedRemote := popUp.RemoteList.SelectedItem()
 				if selectedRemote != nil {
 					remote := selectedRemote.(tagPopUp.GitRemoteForDeleteRemoteTagItem)
-					m.PopUpType = constant.DeleteTagOutputPopUp
 					if m.GitPushRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
 						gitArgs := m.GitOperations.GitTag.GitDeleteRemoteTagWithSigning(remote.Name, popUp.TagName)
 						return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.TAG_REMOTE_DELETE_WITH_SIGNING_OPS)
-					} else {
-						tagPopUp.InitDeleteTagOutputPopUpModel(m, popUp.TagName)
-						m.ShowPopUp.Store(true)
-						m.IsTyping.Store(false)
-						services.DeleteTagService(m, remote.Name, popUp.TagName, git.TAGDELETEREMOTE)
-
-						// to return the tick for the spinner
-						tagOutputPopUp, ok := m.PopUpModel.(*tagPopUp.DeleteTagOutputPopUpModel)
-						if ok {
-							return m, tagOutputPopUp.Spinner.Tick
-						}
 					}
+					return m, services.DeleteTagService(m, remote.Name, popUp.TagName, git.TAGDELETEREMOTE)
 				}
 			}
 		case constant.ChoosePushTagOptionPopUp:
@@ -637,18 +574,11 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				originName := popUp.RemoteName
 				tagName := popUp.TagName
 				if selectedPushType != nil {
-					m.PopUpType = constant.PushTagOutputPopUp
 					if m.GitPushRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
 						gitArgs := m.GitOperations.GitTag.GitPushTagWithSigning(originName, tagName, selectedPushType.(tagPopUp.PushTagOptionItem).PushTagType)
 						return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.TAG_PUSH_WITH_SIGNING_OPS)
-					} else {
-						tagPopUp.InitPushTagOutputPopUpModel(m)
-						popUp, ok := m.PopUpModel.(*tagPopUp.PushTagOutputPopUpModel)
-						if ok {
-							services.GitPushTagService(m, originName, tagName, selectedPushType.(tagPopUp.PushTagOptionItem).PushTagType)
-							return m, popUp.Spinner.Tick
-						}
 					}
+					return m, services.GitPushTagService(m, originName, tagName, selectedPushType.(tagPopUp.PushTagOptionItem).PushTagType)
 				} else {
 					m.ShowPopUp.Store(false)
 					m.IsTyping.Store(false)
@@ -663,13 +593,7 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				selectedFetchType := popUp.FetchOptionList.SelectedItem()
 				originName := popUp.RemoteName
 				if selectedFetchType != nil {
-					m.PopUpType = constant.FetchTagOutputPopUp
-					tagPopUp.InitFetchTagOutputPopUpModel(m)
-					popUp, ok := m.PopUpModel.(*tagPopUp.FetchTagOutputPopUpModel)
-					if ok {
-						services.GitFetchTagService(m, originName, selectedFetchType.(tagPopUp.FetchTagOptionItem).FetchTagType)
-						return m, popUp.Spinner.Tick
-					}
+					return m, services.GitFetchTagService(m, originName, selectedFetchType.(tagPopUp.FetchTagOptionItem).FetchTagType)
 				} else {
 					m.ShowPopUp.Store(false)
 					m.IsTyping.Store(false)
@@ -757,17 +681,8 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				if m.GitCommitRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
 					gitArgs := m.GitOperations.GitBranch.GitMergeWithSigning(branchesNames)
 					return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.GIT_MERGE_WITH_SIGNING_OPS)
-				} else {
-					m.ShowPopUp.Store(true)
-					m.IsTyping.Store(false)
-					m.PopUpType = constant.BranchMergeOutputPopUp
-					branchPopUp.InitBranchMergeOutputPopUpModel(m)
-					popUp, ok := m.PopUpModel.(*branchPopUp.BranchMergeOutputPopUpModel)
-					if ok {
-						services.GitMergeService(m, branchesNames)
-						return m, popUp.Spinner.Tick
-					}
 				}
+				return m, services.GitMergeService(m, branchesNames)
 			}
 		case constant.InteractiveRebaseOptionPopUp:
 			popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseOptionPopUpModel)
@@ -859,30 +774,13 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 //
 // ------------------------------------
 func startInteractiveRebaseDrop(m *types.GittiModel, ogRetrievedCommitsList []git.CommitInfo, sortedSelectedCommits []git.CommitInfo) (*types.GittiModel, tea.Cmd) {
-	// Switch to output popup before starting execution so errors/progress are visible immediately.
-	interactiverebasePopUp.InitInteractiveRebaseDropOutputPopUpModel(m)
-	popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseDropOutputPopUpModel)
-	if !ok {
-		return m, nil
-	}
-	m.PopUpType = constant.InteractiveRebaseDropOutputPopUp
-	m.ShowPopUp.Store(true)
-	m.IsTyping.Store(false)
 	if m.GitCommitRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
-		// Signing path returns prepared exec command; tea.ExecProcess handles terminal suspension.
 		executor, cleanupCallbackFunc, dropErr := m.GitOperations.GitInteractiveRebase.GitInteractiveRebaseDropWithSigning(context.TODO(), ogRetrievedCommitsList, sortedSelectedCommits)
 		if dropErr != nil {
-			popUp.HasError.Store(true)
-			popUp.DropOutputViewport.SetContent(dropErr.Error())
+			outputPopUp.OpenFailed(m, i18n.LANGUAGEMAPPING.InteractiveRebaseDropOutputPopUpTitle, []string{dropErr.Error()})
 			return m, nil
 		}
 		return utils.SuspendGittiUIForGitOperationRequireSigningWithExecAndCleanUp(m, executor, cleanupCallbackFunc, logging.INTERACTIVE_REBASE_DROP)
-	} else {
-		popUp.IsProcessing.Store(true)
-		// Non-signing path runs async service with cancellable context.
-		services.InteractiveRebaseDropService(m, ogRetrievedCommitsList, sortedSelectedCommits)
-
-		// Start spinner ticking
-		return m, popUp.Spinner.Tick
 	}
+	return m, services.InteractiveRebaseDropService(m, ogRetrievedCommitsList, sortedSelectedCommits)
 }

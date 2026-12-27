@@ -112,55 +112,6 @@ func RenderInteractiveRebaseFixupSquashCommitPopUp(m *types.GittiModel) string {
 	return ""
 }
 
-// ------------------------------------
-//
-//	Render the fixup/squash rebase output popup, showing a scrollable viewport
-//	of rebase command output. Displays a spinner while the rebase is in progress,
-//	and colors the viewport border red on error or green on success.
-//
-// ------------------------------------
-func RenderInteractiveRebaseFixupSquashOutputPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseFixupSquashOutputPopUpModel)
-	if ok {
-		popUpWidth := min(constant.MaxInteractiveRebaseFixupSquashOutputPopUpWidth, int(float64(m.Width)*0.8))
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseFixupSquashOutputPopUpTitle)
-		logViewPortStyle := style.PanelBorderStyle.
-			Width(popUpWidth - 2).
-			Height(constant.PopUpInteractiveRebaseFixupSquashOutputviewportHeight + 2)
-		if popUp.HasError.Load() {
-			logViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorError)
-		} else if popUp.ProcessSuccess.Load() {
-			logViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorGreenSoft)
-		}
-		popUp.FixupSquashOutputViewport.SetWidth(popUpWidth - 4)
-		popUp.FixupSquashOutputViewport.SetYOffset(popUp.FixupSquashOutputViewport.YOffset())
-		logViewPort := logViewPortStyle.Render(popUp.FixupSquashOutputViewport.View())
-
-		var content string
-		// Show spinner above viewport when processing
-		if popUp.IsProcessing.Load() {
-			processingText := style.SpinnerStyle.Render(popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.InteractiveRebaseFixupSquashing)
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				"",
-				processingText,
-				logViewPort,
-			)
-		} else {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				logViewPort,
-			)
-		}
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
-}
-
 // *************************************************************************************
 //
 //	INTERACTIVE REBASE - REWORD
@@ -232,55 +183,6 @@ func RenderInteractiveRebaseRewordCommitPopUp(m *types.GittiModel) string {
 	return ""
 }
 
-// ------------------------------------
-//
-//	Render the reword rebase output popup, showing a scrollable viewport of
-//	rebase command output. Displays a spinner while the rebase is in progress,
-//	and colors the viewport border red on error or green on success.
-//
-// ------------------------------------
-func RenderInteractiveRebaseRewordOutputPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseRewordOutputPopUpModel)
-	if ok {
-		popUpWidth := min(constant.MaxInteractiveRebaseRewordOutputPopUpWidth, int(float64(m.Width)*0.8))
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseRewordOutputPopUpTitle)
-		logViewPortStyle := style.PanelBorderStyle.
-			Width(popUpWidth - 2).
-			Height(constant.PopUpInteractiveRebaseRewordOutputviewportHeight + 2)
-		if popUp.HasError.Load() {
-			logViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorError)
-		} else if popUp.ProcessSuccess.Load() {
-			logViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorGreenSoft)
-		}
-		popUp.RewordOutputViewport.SetWidth(popUpWidth - 4)
-		popUp.RewordOutputViewport.SetYOffset(popUp.RewordOutputViewport.YOffset())
-		logViewPort := logViewPortStyle.Render(popUp.RewordOutputViewport.View())
-
-		var content string
-		// Show spinner above viewport when processing
-		if popUp.IsProcessing.Load() {
-			processingText := style.SpinnerStyle.Render(popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.InteractiveRebaseRewording)
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				"",
-				processingText,
-				logViewPort,
-			)
-		} else {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				logViewPort,
-			)
-		}
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
-}
-
 // *************************************************************************************
 //
 //	INTERACTIVE REBASE - DROP
@@ -322,54 +224,6 @@ func RenderInteractiveRebaseDropSelectionPopUp(m *types.GittiModel) string {
 			)
 		}
 
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
-}
-
-// ------------------------------------
-//
-//	Render the drop output popup with a log viewport, spinner during processing,
-//	and border color reflecting success/error state
-//
-// ------------------------------------
-func RenderInteractiveRebaseDropOutputPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseDropOutputPopUpModel)
-	if ok {
-		popUpWidth := min(constant.MaxInteractiveRebaseDropOutputPopUpWidth, int(float64(m.Width)*0.8))
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.InteractiveRebaseDropOutputPopUpTitle)
-		logViewPortStyle := style.PanelBorderStyle.
-			Width(popUpWidth - 2).
-			Height(constant.PopUpInteractiveRebaseDropOutputviewportHeight + 2)
-		if popUp.HasError.Load() {
-			logViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorError)
-		} else if popUp.ProcessSuccess.Load() {
-			logViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorGreenSoft)
-		}
-		popUp.DropOutputViewport.SetWidth(popUpWidth - 4)
-		popUp.DropOutputViewport.SetYOffset(popUp.DropOutputViewport.YOffset())
-		logViewPort := logViewPortStyle.Render(popUp.DropOutputViewport.View())
-
-		var content string
-		// Show spinner above viewport when processing
-		if popUp.IsProcessing.Load() {
-			processingText := style.SpinnerStyle.Render(popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.InteractiveRebaseDropping)
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				"",
-				processingText,
-				logViewPort,
-			)
-		} else {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				logViewPort,
-			)
-		}
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
 	return ""

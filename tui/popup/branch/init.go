@@ -2,9 +2,7 @@ package branch
 
 import (
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textinput"
-	"charm.land/bubbles/v2/viewport"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
@@ -167,38 +165,6 @@ func InitChooseSwitchBranchTypePopUpModel(m *types.GittiModel, branchName string
 
 // ------------------------------------
 //
-//	Initialize the switch-branch output popup model with a soft-wrap viewport,
-//	a dot spinner, and all atomic state flags reset to false. The target branch
-//	name and switch type are stored for use in the render function.
-//
-// ------------------------------------
-func InitSwitchBranchOutputPopUpModel(m *types.GittiModel, branchName string, switchType string, isTag bool) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpSwitchBranchOutputViewPortHeight)
-	vp.SetWidth(min(constant.MaxSwitchBranchOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &SwitchBranchOutputPopUpModel{
-		BranchName:                 branchName,
-		SwitchType:                 switchType,
-		IsTag:                      isTag,
-		SwitchBranchOutputViewport: vp,
-		Spinner:                    s,
-	}
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-	m.PopUpModel = popUpModel
-}
-
-// ------------------------------------
-//
 //	Initialize the branch-deletion confirmation popup model, storing the target
 //	branch name so the render function can display the localized confirmation.
 //
@@ -207,36 +173,6 @@ func InitGitDeleteBranchConfirmPromptPopUpModel(m *types.GittiModel, branchName 
 	popUpModel := &GitDeleteBranchConfirmPromptPopUpModel{
 		BranchName: branchName,
 	}
-	m.PopUpModel = popUpModel
-}
-
-// ------------------------------------
-//
-//	Initialize the branch-deletion output popup model with a soft-wrap viewport,
-//	a dot spinner, and all atomic state flags (IsProcessing, HasError,
-//	ProcessSuccess) reset to false.
-//
-// ------------------------------------
-func InitGitDeleteBranchOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpGitDeleteBranchOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxGitDeleteBranchOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &GitDeleteBranchOutputPopUpModel{
-		BranchDeleteOutputViewport: vp,
-		Spinner:                    s,
-	}
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-
 	m.PopUpModel = popUpModel
 }
 
@@ -259,36 +195,6 @@ func InitCreateBranchBasedOnRemotePopUpModel(m *types.GittiModel, remoteOrigin s
 		RemoteOrigin:          remoteOrigin,
 		RemoteBranchNameInput: remoteBranchNameInput,
 	}
-
-	m.PopUpModel = popUpModel
-}
-
-// ------------------------------------
-//
-//	Initialize the create-branch-from-remote output popup model with a
-//	soft-wrap viewport, a dot spinner, and all atomic state flags (IsProcessing,
-//	HasError, ProcessSuccess) reset to false.
-//
-// ------------------------------------
-func InitCreateBranchBasedOnRemoteOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpCreateBranchBasedOnRemoteOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxCreateBranchBasedOnRemoteOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &CreateBranchBasedOnRemoteOutputPopUpModel{
-		CreateBranchBasedOnRemoteOutputViewport: vp,
-		Spinner:                                 s,
-	}
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
 
 	m.PopUpModel = popUpModel
 }
@@ -380,37 +286,5 @@ func InitChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
 	}
 	popUpModel.BranchOptionSectionSelected.Store(true)
 	popUpModel.SelectedBranchSectionSelected.Store(false)
-	m.PopUpModel = popUpModel
-}
-
-// ------------------------------------
-//
-//	Initialize the branch merge output popup model with a scrollable viewport
-//	and a spinner. All atomic state flags (IsProcessing, IsCancelled, HasError,
-//	ProcessSuccess) are reset to false.
-//
-// ------------------------------------
-func InitBranchMergeOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpBranchMergeOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxBranchMergeOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &BranchMergeOutputPopUpModel{
-		BranchMergeOutputViewport: vp,
-		Spinner:                   s,
-	}
-
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.IsCancelled.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-
 	m.PopUpModel = popUpModel
 }

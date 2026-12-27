@@ -402,9 +402,6 @@ var zH_HANT = LanguageMapping{
 		"[enter] 新增遠端",
 		"[esc] 取消 / 關閉",
 	},
-	KeyBindingForGitRemotePushPopUp: []string{
-		"[esc] 取消 / 關閉",
-	},
 	KeyBindingForChooseRemotePopUp: []string{
 		"[enter] 選擇遠端倉庫",
 		"[↑/↓] 上下移動",
@@ -435,9 +432,6 @@ var zH_HANT = LanguageMapping{
 		"[enter] 添加工作樹",
 		"[esc] 取消 / 關閉",
 	},
-	KeyBindingForWorktreeAddNewWorktreeOutputPopUp: []string{
-		"[esc] 關閉",
-	},
 	KeyBindingForWorktreeLockReasonInputPopUp: []string{
 		"[enter] 鎖定工作樹",
 		"[esc] 取消 / 關閉",
@@ -451,16 +445,18 @@ var zH_HANT = LanguageMapping{
 		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
-	KeyBindingForSwitchBranchOutputPopUp: []string{
-		"[esc] 關閉",
-	},
 	KeyBindingForChooseGitPullTypePopUp: []string{
 		"[enter] 選擇 Git pull 選項",
 		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
-	KeyBindingForGitPullOutputPopUp: []string{
-		"[esc] 取消 / 關閉",
+	KeyBindingForOutputPopUp: []string{
+		"[↑/↓] 捲動",
+		"[esc] 關閉",
+	},
+	KeyBindingForCancellableOutputPopUp: []string{
+		"[↑/↓] 捲動",
+		"[esc] 取消",
 	},
 	KeyBindingForGitOperationFailedPopUp: []string{
 		"[↑/↓] 捲動",
@@ -492,15 +488,9 @@ var zH_HANT = LanguageMapping{
 		"[enter] 繼續簽出",
 		"[esc] 取消 / 關閉",
 	},
-	KeyBindingForGitStashOperationOutputPopUp: []string{
-		"[esc] 關閉",
-	},
 	KeyBindingForGitStashConfirmPromptPopUp: []string{
 		"[enter] 繼續",
 		"[esc] 取消 / 關閉",
-	},
-	KeyBindingForGitDeleteBranchOutputPopUp: []string{
-		"[esc] 關閉",
 	},
 	KeyBindingForGitDeleteBranchConfirmPromptPopUp: []string{
 		"[enter] 繼續",
@@ -509,9 +499,6 @@ var zH_HANT = LanguageMapping{
 	KeyBindingForCreateBranchBasedOnRemotePopUp: []string{
 		"[enter] 繼續建立基於遠端的分支",
 		"[esc] 取消並關閉",
-	},
-	KeyBindingForCreateBranchBasedOnRemoteOutputPopUp: []string{
-		"[esc] 關閉",
 	},
 	KeyBindingForGitResetLatestCommitTypeOptionPopUp: []string{
 		"[enter] 選擇重置選項",
@@ -589,23 +576,14 @@ var zH_HANT = LanguageMapping{
 		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
-	KeyBindingForDeleteTagOutputPopUp: []string{
-		"[esc] 取消 / 關閉",
-	},
 	KeyBindingForChoosePushTagOptionPopUp: []string{
 		"[enter] 選擇推送標籤選項",
 		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
-	KeyBindingForPushTagOutputPopUp: []string{
-		"[esc] 取消 / 關閉",
-	},
 	KeyBindingForChooseFetchTagOptionPopUp: []string{
 		"[enter] 選擇獲取標籤選項",
 		"[↑/↓] 上下移動",
-		"[esc] 取消 / 關閉",
-	},
-	KeyBindingForFetchTagOutputPopUp: []string{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForRemoveRemoteConfirmationPopUp: []string{
@@ -637,9 +615,6 @@ var zH_HANT = LanguageMapping{
 		"[enter] 變基",
 		"[esc] 取消 / 關閉",
 	},
-	KeyBindingForGitRebaseOutputPopUp: []string{
-		"[esc] 取消 / 關閉",
-	},
 	KeyBindingForChooseRemoteBranchOptionPopUp: []string{
 		"[enter] 選擇遠端分支選項",
 		"[type <char>] 過濾分支名稱",
@@ -651,9 +626,6 @@ var zH_HANT = LanguageMapping{
 		"[space] 選擇 / 取消選擇分支",
 		"[enter] 合併",
 		"[↑/↓] 上下移動",
-		"[esc] 取消 / 關閉",
-	},
-	KeyBindingForBranchMergeOutputPopUp: []string{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForBlamePopUpFilePathSelection: []string{
@@ -686,9 +658,6 @@ var zH_HANT = LanguageMapping{
 		"[ctrl+e] fixup / squash",
 		"[esc] 取消 / 關閉",
 	},
-	KeyBindingForInteractiveRebaseFixupSquashOutputPopUp: []string{
-		"[esc] 取消 / 關閉",
-	},
 	KeyBindingForInteractiveRebaseRewordSelectionPopUp: []string{
 		"[enter] 進行 reword",
 		"[↑/↓] 上下移動",
@@ -700,16 +669,10 @@ var zH_HANT = LanguageMapping{
 		"[ctrl+e] reword",
 		"[esc] 取消 / 關閉",
 	},
-	KeyBindingForInteractiveRebaseRewordOutputPopUp: []string{
-		"[esc] 取消 / 關閉",
-	},
 	KeyBindingForInteractiveRebaseDropSelectionPopUp: []string{
 		"[space] 選取 / 取消選取提交",
 		"[enter] 進行 drop",
 		"[↑/↓] 上下移動",
-		"[esc] 取消 / 關閉",
-	},
-	KeyBindingForInteractiveRebaseDropOutputPopUp: []string{
 		"[esc] 取消 / 關閉",
 	},
 	GlobalKeyBinding:                                               zhHantGlobalKeyBinding,

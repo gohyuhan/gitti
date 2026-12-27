@@ -99,59 +99,6 @@ func RenderChooseSwitchBranchTypePopUp(m *types.GittiModel) string {
 
 // ------------------------------------
 //
-//	Render the switch-branch output popup, showing a scrollable viewport of
-//	command output. When switching-with-changes, conflicts can occur, so output
-//	is always displayed. Shows a spinner while processing, and colors the viewport
-//	border red on error or green on success.
-//
-// ------------------------------------
-func RenderSwitchBranchOutputPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*SwitchBranchOutputPopUpModel)
-	if ok {
-		popUpWidth := min(constant.MaxSwitchBranchOutputPopUpWidth, int(float64(m.Width)*0.8))
-		title := style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.SwitchBranchSwitchingToPopUpTitle, popUp.BranchName))
-		logViewPortStyle := style.PanelBorderStyle.
-			Width(popUpWidth - 2).
-			Height(constant.PopUpSwitchBranchOutputViewPortHeight + 2)
-		if popUp.HasError.Load() {
-			logViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorError)
-		} else if popUp.ProcessSuccess.Load() {
-			logViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorGreenSoft)
-		}
-		popUp.SwitchBranchOutputViewport.SetWidth(popUpWidth - 4)
-		popUp.SwitchBranchOutputViewport.SetYOffset(popUp.SwitchBranchOutputViewport.YOffset())
-		logViewPort := logViewPortStyle.Render(popUp.SwitchBranchOutputViewport.View())
-
-		var content string
-		// Show spinner above viewport when processing
-		if popUp.IsProcessing.Load() {
-			processingText := style.SpinnerStyle.Render(popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.SwitchBranchPopUpSwitchProcessing)
-			if popUp.SwitchType == git.SWITCHBRANCHWITHCHANGES {
-				processingText = style.SpinnerStyle.Render(popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.SwitchBranchPopUpSwitchWithChangesProcessing)
-			}
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				"",
-				processingText,
-				logViewPort,
-			)
-		} else {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				logViewPort,
-			)
-		}
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
-}
-
-// ------------------------------------
-//
 //	Render the branch-deletion confirmation popup, showing the localized prompt
 //	with the target branch name highlighted in yellow.
 //
@@ -169,54 +116,6 @@ func RenderGitDeleteBranchConfirmPromptPopUp(m *types.GittiModel) string {
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(deleteConfirmationPrompt)
 	}
 
-	return ""
-}
-
-// ------------------------------------
-//
-//	Render the branch-deletion output popup, showing command output in a
-//	viewport with a spinner while processing. Colors the border red on error
-//	or green on success.
-//
-// ------------------------------------
-func RenderGitDeleteBranchOutputPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*GitDeleteBranchOutputPopUpModel)
-	if ok {
-		popUpWidth := min(constant.MaxGitDeleteBranchOutputPopUpWidth, int(float64(m.Width)*0.8))
-
-		outputViewPortStyle := style.PanelBorderStyle.
-			Width(popUpWidth - 2).
-			Height(constant.PopUpGitDeleteBranchOutputViewportHeight + 2)
-		if popUp.HasError.Load() {
-			outputViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorError)
-		} else if popUp.ProcessSuccess.Load() {
-			outputViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorGreenSoft)
-		}
-		popUp.BranchDeleteOutputViewport.SetWidth(popUpWidth - 4)
-		popUp.BranchDeleteOutputViewport.SetYOffset(popUp.BranchDeleteOutputViewport.YOffset())
-		outputViewPort := outputViewPortStyle.Render(popUp.BranchDeleteOutputViewport.View())
-
-		var content string
-		if popUp.IsProcessing.Load() {
-			processingText := popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.DeletingBranch
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				i18n.LANGUAGEMAPPING.GitDeleteBranchTitle,
-				processingText,
-				outputViewPort,
-			)
-
-		} else {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				i18n.LANGUAGEMAPPING.GitDeleteBranchTitle,
-				outputViewPort,
-			)
-		}
-		return style.PopUpBorderStyle.Render(content)
-	}
 	return ""
 }
 
@@ -256,54 +155,6 @@ func RenderCreateBranchBasedOnRemotePopUp(m *types.GittiModel) string {
 			)
 		}
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
-}
-
-// ------------------------------------
-//
-//	Render the create-branch-from-remote output popup, showing command output
-//	in a viewport with a spinner while processing. Colors the border red on
-//	error or green on success.
-//
-// ------------------------------------
-func RenderCreateBranchBasedOnRemoteOutputPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*CreateBranchBasedOnRemoteOutputPopUpModel)
-	if ok {
-		popUpWidth := min(constant.MaxCreateBranchBasedOnRemoteOutputPopUpWidth, int(float64(m.Width)*0.8))
-
-		outputViewPortStyle := style.PanelBorderStyle.
-			Width(popUpWidth - 2).
-			Height(constant.PopUpCreateBranchBasedOnRemoteOutputViewportHeight + 2)
-		if popUp.HasError.Load() {
-			outputViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorError)
-		} else if popUp.ProcessSuccess.Load() {
-			outputViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorGreenSoft)
-		}
-		popUp.CreateBranchBasedOnRemoteOutputViewport.SetWidth(popUpWidth - 4)
-		popUp.CreateBranchBasedOnRemoteOutputViewport.SetYOffset(popUp.CreateBranchBasedOnRemoteOutputViewport.YOffset())
-		outputViewPort := outputViewPortStyle.Render(popUp.CreateBranchBasedOnRemoteOutputViewport.View())
-
-		var content string
-		if popUp.IsProcessing.Load() {
-			processingText := popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.CreatingNewBranchBasedOnRemoteProcessing
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				i18n.LANGUAGEMAPPING.CreatingNewBranchBasedOnRemoteTitle,
-				processingText,
-				outputViewPort,
-			)
-
-		} else {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				i18n.LANGUAGEMAPPING.CreatingNewBranchBasedOnRemoteTitle,
-				outputViewPort,
-			)
-		}
-		return style.PopUpBorderStyle.Render(content)
 	}
 	return ""
 }
@@ -368,55 +219,6 @@ func RenderChooseBranchOptionForMergePopUp(m *types.GittiModel) string {
 			selectedBranchOptionTitle,
 			selectedBranchList,
 		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
-}
-
-// ------------------------------------
-//
-//	Render the git merge output popup, showing a scrollable viewport of merge
-//	command output. Displays a spinner while the merge is in progress, and colors
-//	the viewport border red on error or green on success.
-//
-// ------------------------------------
-func RenderBranchMergeOutputPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*BranchMergeOutputPopUpModel)
-	if ok {
-		popUpWidth := min(constant.MaxBranchMergeOutputPopUpWidth, int(float64(m.Width)*0.8))
-		title := style.TitleStyle.Render(i18n.LANGUAGEMAPPING.GitMergeOutputTitle)
-		logViewPortStyle := style.PanelBorderStyle.
-			Width(popUpWidth - 2).
-			Height(constant.PopUpBranchMergeOutputViewportHeight + 2)
-		if popUp.HasError.Load() {
-			logViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorError)
-		} else if popUp.ProcessSuccess.Load() {
-			logViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorGreenSoft)
-		}
-		popUp.BranchMergeOutputViewport.SetWidth(popUpWidth - 4)
-		popUp.BranchMergeOutputViewport.SetYOffset(popUp.BranchMergeOutputViewport.YOffset())
-		logViewPort := logViewPortStyle.Render(popUp.BranchMergeOutputViewport.View())
-
-		var content string
-		// Show spinner above viewport when processing
-		if popUp.IsProcessing.Load() {
-			processingText := style.SpinnerStyle.Render(popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.BranchMerging)
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				"",
-				processingText,
-				logViewPort,
-			)
-		} else {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				title,
-				logViewPort,
-			)
-		}
 		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 	}
 	return ""

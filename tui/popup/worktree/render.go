@@ -36,54 +36,6 @@ func RenderWorktreeAddNewWorktreePopUp(m *types.GittiModel) string {
 
 // ------------------------------------
 //
-//	Render the add-new-worktree output popup: shows the command output viewport
-//	with a spinner and processing label while running, and colors the viewport
-//	border red on error or green on success once finished.
-//
-// ------------------------------------
-func RenderWorktreeAddNewWorktreeOutputPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*WorktreeAddNewWorktreeOutputPopUpModel)
-	if ok {
-		popUpWidth := min(constant.MaxWorktreeAddNewWorktreeOutputPopUpWidth, int(float64(m.Width)*0.8))
-
-		outputViewPortStyle := style.PanelBorderStyle.
-			Width(popUpWidth - 2).
-			Height(constant.PopUpWorktreeAddNewWorktreeOutputViewportHeight + 2)
-		if popUp.HasError.Load() {
-			outputViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorError)
-		} else if popUp.ProcessSuccess.Load() {
-			outputViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorGreenSoft)
-		}
-		popUp.AddNewWorktreeOutputViewport.SetWidth(popUpWidth - 4)
-		popUp.AddNewWorktreeOutputViewport.SetYOffset(popUp.AddNewWorktreeOutputViewport.YOffset())
-		outputViewPort := outputViewPortStyle.Render(popUp.AddNewWorktreeOutputViewport.View())
-
-		var content string
-		if popUp.IsProcessing.Load() {
-			processingText := popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.AddingNewWorktree
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				i18n.LANGUAGEMAPPING.NewWorktreeTitle,
-				processingText,
-				outputViewPort,
-			)
-
-		} else {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				i18n.LANGUAGEMAPPING.NewWorktreeTitle,
-				outputViewPort,
-			)
-		}
-		return style.PopUpBorderStyle.Render(content)
-	}
-	return ""
-}
-
-// ------------------------------------
-//
 //	Render the lock-reason input popup: a title showing the target worktree path
 //	followed by the optional lock-reason input, resized to the current popup width.
 //

@@ -5,20 +5,14 @@ import (
 	"strings"
 	"testing"
 
-	"charm.land/bubbles/v2/viewport"
+	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/layout"
 	"github.com/gohyuhan/gitti/tui/types"
-	"github.com/gohyuhan/gitti/tui/utils"
-
-	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
-	interactiverebasePopUp "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
-	rebasePopUp "github.com/gohyuhan/gitti/tui/popup/rebase"
-	tagPopUp "github.com/gohyuhan/gitti/tui/popup/tag"
-	worktreePopUp "github.com/gohyuhan/gitti/tui/popup/worktree"
 )
 
 // manyCommits makes a repository whose lists and diffs are longer than their panels.
@@ -239,34 +233,19 @@ func TestClickingADetailPanelFocusesIt(t *testing.T) {
 	}
 }
 
-func TestEveryOutputPopUpScrolls(t *testing.T) {
+func TestTheOutputPopUpScrolls(t *testing.T) {
 	app := newTestApp(t)
-	lines := strings.Repeat("output\n", 200)
-	for popUpType, model := range map[string]any{
-		constant.GitDeleteBranchOutputPopUp:           &branchPopUp.GitDeleteBranchOutputPopUpModel{BranchDeleteOutputViewport: viewport.New()},
-		constant.CreateBranchBasedOnRemoteOutputPopUp: &branchPopUp.CreateBranchBasedOnRemoteOutputPopUpModel{CreateBranchBasedOnRemoteOutputViewport: viewport.New()},
-		constant.DeleteTagOutputPopUp:                 &tagPopUp.DeleteTagOutputPopUpModel{DeleteTagOutputViewport: viewport.New()},
-		constant.PushTagOutputPopUp:                   &tagPopUp.PushTagOutputPopUpModel{PushTagOutputViewport: viewport.New()},
-		constant.FetchTagOutputPopUp:                  &tagPopUp.FetchTagOutputPopUpModel{FetchTagOutputViewport: viewport.New()},
-		constant.GitRebaseOutputPopUp:                 &rebasePopUp.GitRebaseOutputPopUpModel{GitRebaseOutputViewport: viewport.New()},
-		constant.InteractiveRebaseRewordOutputPopUp:   &interactiverebasePopUp.InteractiveRebaseRewordOutputPopUpModel{RewordOutputViewport: viewport.New()},
-		constant.InteractiveRebaseDropOutputPopUp:     &interactiverebasePopUp.InteractiveRebaseDropOutputPopUpModel{DropOutputViewport: viewport.New()},
-		constant.WorktreeAddNewWorktreeOutputPopUp:    &worktreePopUp.WorktreeAddNewWorktreeOutputPopUpModel{AddNewWorktreeOutputViewport: viewport.New()},
-	} {
-		utils.RestorePopUp(app.model, types.PopUpState{Type: popUpType, Model: model})
-		vp := model.(types.ViewportPopUp).FocusedViewport()
-		vp.SetWidth(40)
-		vp.SetHeight(8)
-		vp.SetContent(lines)
-		app.press("down")
-		app.wheel(0, 0, tea.MouseWheelDown)
-		if got := vp.YOffset(); got != 2 {
-			t.Errorf("%s scrolled by %d, want 2", popUpType, got)
-		}
-		app.press("G", "g", "pgdown")
-		if got := vp.YOffset(); got != vp.Height() {
-			t.Errorf("%s scrolled by %d after a page, want %d", popUpType, got, vp.Height())
-		}
+	outputPopUp.OpenFailed(app.model, "title", strings.Split(strings.Repeat("output\n", 200), "\n"))
+	vp := app.model.PopUpModel.(types.ViewportPopUp).FocusedViewport()
+	app.screen()
+	app.press("g", "down")
+	app.wheel(0, 0, tea.MouseWheelDown)
+	if got := vp.YOffset(); got != 2 {
+		t.Errorf("scrolled by %d, want 2", got)
+	}
+	app.press("G", "g", "pgdown")
+	if got := vp.YOffset(); got != vp.Height() {
+		t.Errorf("scrolled by %d after a page, want %d", got, vp.Height())
 	}
 }
 

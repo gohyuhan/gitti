@@ -1,12 +1,7 @@
 package push
 
 import (
-	"context"
-	"sync/atomic"
-
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/spinner"
-	"charm.land/bubbles/v2/viewport"
 	"github.com/gohyuhan/gitti/api/git"
 )
 
@@ -45,25 +40,3 @@ func (i GitPushOptionItem) FilterValue() string {
 
 func (i GitPushOptionItem) OptionName() string        { return i.Name }
 func (i GitPushOptionItem) OptionDescription() string { return i.Info }
-
-// ------------------------------------
-//
-//	GitRemotePushPopUpModel holds the scrollable output viewport and dot spinner
-//	for the git push progress popup, plus atomic flags (IsProcessing, HasError,
-//	ProcessSuccess, IsCancelled) and a CancelFunc to abort the push operation.
-//
-// ------------------------------------
-type GitRemotePushPopUpModel struct {
-	GitRemotePushOutputViewport viewport.Model // to log out the output from git operation
-	Spinner                     spinner.Model  // spinner for showing processing state
-	IsProcessing                atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError                    atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess              atomic.Bool    // has the process sucessfuly executed
-	IsCancelled                 atomic.Bool    // flag to indicate if the operation was cancelled by user
-	// CancelFunc is used to cancel the git push operation
-	CancelFunc context.CancelFunc
-}
-
-func (p *GitRemotePushPopUpModel) FocusedViewport() *viewport.Model {
-	return &p.GitRemotePushOutputViewport
-}

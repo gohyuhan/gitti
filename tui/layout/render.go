@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
+
 	"charm.land/bubbles/v2/list"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -16,8 +18,6 @@ import (
 	worktreeComponent "github.com/gohyuhan/gitti/tui/component/worktree"
 	"github.com/gohyuhan/gitti/tui/constant"
 	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
-	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
-	stashPopUp "github.com/gohyuhan/gitti/tui/popup/stash"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -322,8 +322,6 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForAmendCommitPopUp
 		case constant.AddRemotePromptPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForAddRemotePromptPopUp
-		case constant.GitRemotePushPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitRemotePushPopUp
 		case constant.ChooseRemotePopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseRemotePopUp
 		case constant.ChoosePushTypePopUp:
@@ -336,26 +334,14 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateNewBranchPopUp
 		case constant.WorktreeAddNewWorktreePopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForWorktreeAddNewWorktreePopUp
-		case constant.WorktreeAddNewWorktreeOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForWorktreeAddNewWorktreeOutputPopUp
 		case constant.WorktreeLockReasonInputPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForWorktreeLockReasonInputPopUp
 		case constant.WorktreeRemoveWorktreeConfirmationPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForWorktreeRemoveConfirmationPopUp
 		case constant.ChooseSwitchBranchTypePopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseSwitchBranchTypePopUp
-		case constant.SwitchBranchOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseSwitchBranchTypePopUp
-			popUp, ok := m.PopUpModel.(*branchPopUp.SwitchBranchOutputPopUpModel)
-			if ok {
-				if popUp.IsProcessing.Load() {
-					keys = []string{"..."} // nothing can be done during switching, only force quit gitti is possible
-				}
-			}
 		case constant.ChooseGitPullTypePopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseGitPullTypePopUp
-		case constant.GitPullOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitPullOutputPopUp
 		case constant.GitStashMessagePopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitStashMessagePopUp
 		case constant.KeybindingAndFeatureInstructionsPopUp:
@@ -368,42 +354,26 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardConfirmPromptPopUp
 		case constant.GitCheckoutCommitFileConfirmPromptPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitCheckoutCommitFileConfirmPromptPopUp
-		case constant.GitStashOperationOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitStashOperationOutputPopUp
-			popUp, ok := m.PopUpModel.(*stashPopUp.GitStashOperationOutputPopUpModel)
-			if ok {
-				if popUp.IsProcessing.Load() {
-					keys = []string{"..."} // nothing can be done during stash operation, only force quit gitti is possible
-				}
-			}
 		case constant.GitOperationFailedPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitOperationFailedPopUp
+		case constant.OutputPopUp:
+			keys = i18n.LANGUAGEMAPPING.KeyBindingForOutputPopUp
+			if popUp, ok := m.PopUpModel.(*outputPopUp.PopUp); ok && popUp.State == outputPopUp.Running {
+				keys = i18n.LANGUAGEMAPPING.KeyBindingForCancellableOutputPopUp
+				if !popUp.CanCancel {
+					keys = []string{"..."}
+				}
+			}
 		case constant.ConfirmPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForConfirmPopUp
 		case constant.GitStashConfirmPromptPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitStashConfirmPromptPopUp
 		case constant.GitDeleteBranchConfirmPromptPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDeleteBranchConfirmPromptPopUp
-		case constant.GitDeleteBranchOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDeleteBranchOutputPopUp
-			popUp, ok := m.PopUpModel.(*branchPopUp.GitDeleteBranchOutputPopUpModel)
-			if ok {
-				if popUp.IsProcessing.Load() {
-					keys = []string{"..."} // nothing can be done during stash operation, only force quit gitti is possible
-				}
-			}
 		case constant.CreateBranchBasedOnRemotePopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateBranchBasedOnRemotePopUp
 		case constant.ChooseRemoteBranchOptionPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseRemoteBranchOptionPopUp
-		case constant.CreateBranchBasedOnRemoteOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateBranchBasedOnRemoteOutputPopUp
-			popUp, ok := m.PopUpModel.(*branchPopUp.CreateBranchBasedOnRemoteOutputPopUpModel)
-			if ok {
-				if popUp.IsProcessing.Load() {
-					keys = []string{"..."} // nothing can be done during stash operation, only force quit gitti is possible
-				}
-			}
 		case constant.GitResetLatestCommitTypeOptionPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitResetLatestCommitTypeOptionPopUp
 		case constant.GitResetLatestCommitConfirmPromptPopUp:
@@ -432,16 +402,10 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseDeleteTagOptionPopUp
 		case constant.ChooseRemoteForDeleteRemoteTagPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseRemoteForDeleteRemoteTagPopUp
-		case constant.DeleteTagOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForDeleteTagOutputPopUp
 		case constant.ChoosePushTagOptionPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForChoosePushTagOptionPopUp
-		case constant.PushTagOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForPushTagOutputPopUp
 		case constant.ChooseFetchTagOptionPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseFetchTagOptionPopUp
-		case constant.FetchTagOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForFetchTagOutputPopUp
 		case constant.RemoveRemoteConfirmationPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForRemoveRemoteConfirmationPopUp
 		case constant.RemoteAsTrackingUpstreamConfirmationPopUp:
@@ -456,12 +420,8 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickFromRefLogApplyConfirmationPopUp
 		case constant.GitRebaseBranchInputPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitRebaseBranchInputPopUp
-		case constant.GitRebaseOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitRebaseOutputPopUp
 		case constant.ChooseBranchOptionForMergePopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseBranchOptionForMergePopUp
-		case constant.BranchMergeOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForBranchMergeOutputPopUp
 		case constant.BlamePopUp:
 			popUp, ok := m.PopUpModel.(*blamePopUp.BlamePopUpModel)
 			if ok {
@@ -477,18 +437,12 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp
 		case constant.InteractiveRebaseFixupSquashCommitPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseFixupSquashCommitPopUp
-		case constant.InteractiveRebaseFixupSquashOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseFixupSquashOutputPopUp
 		case constant.InteractiveRebaseRewordSelectionPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseRewordSelectionPopUp
 		case constant.InteractiveRebaseRewordCommitPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseRewordCommitPopUp
-		case constant.InteractiveRebaseRewordOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseRewordOutputPopUp
 		case constant.InteractiveRebaseDropSelectionPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseDropSelectionPopUp
-		case constant.InteractiveRebaseDropOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseDropOutputPopUp
 		}
 	} else {
 		//-----------------------------

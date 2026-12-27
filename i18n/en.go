@@ -401,9 +401,6 @@ var eN = LanguageMapping{
 		"[enter] add remote",
 		"[esc] cancel / close",
 	},
-	KeyBindingForGitRemotePushPopUp: []string{
-		"[esc] cancel / close",
-	},
 	KeyBindingForChooseRemotePopUp: []string{
 		"[enter] select remote",
 		"[↑/↓] move up and down",
@@ -434,9 +431,6 @@ var eN = LanguageMapping{
 		"[enter] add worktree",
 		"[esc] cancel / close",
 	},
-	KeyBindingForWorktreeAddNewWorktreeOutputPopUp: []string{
-		"[esc] close",
-	},
 	KeyBindingForWorktreeLockReasonInputPopUp: []string{
 		"[enter] lock worktree",
 		"[esc] cancel / close",
@@ -450,16 +444,18 @@ var eN = LanguageMapping{
 		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
-	KeyBindingForSwitchBranchOutputPopUp: []string{
-		"[esc] close",
-	},
 	KeyBindingForChooseGitPullTypePopUp: []string{
 		"[enter] select git pull option",
 		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
-	KeyBindingForGitPullOutputPopUp: []string{
-		"[esc] cancel / close",
+	KeyBindingForOutputPopUp: []string{
+		"[↑/↓] scroll",
+		"[esc] close",
+	},
+	KeyBindingForCancellableOutputPopUp: []string{
+		"[↑/↓] scroll",
+		"[esc] cancel",
 	},
 	KeyBindingForGitOperationFailedPopUp: []string{
 		"[↑/↓] scroll",
@@ -491,15 +487,9 @@ var eN = LanguageMapping{
 		"[enter] proceed with checkout",
 		"[esc] cancel / close",
 	},
-	KeyBindingForGitStashOperationOutputPopUp: []string{
-		"[esc] close",
-	},
 	KeyBindingForGitStashConfirmPromptPopUp: []string{
 		"[enter] proceed",
 		"[esc] cancel / close",
-	},
-	KeyBindingForGitDeleteBranchOutputPopUp: []string{
-		"[esc] close",
 	},
 	KeyBindingForGitDeleteBranchConfirmPromptPopUp: []string{
 		"[enter] proceed",
@@ -508,9 +498,6 @@ var eN = LanguageMapping{
 	KeyBindingForCreateBranchBasedOnRemotePopUp: []string{
 		"[enter] proceed to create remote based branch",
 		"[esc] cancel and close",
-	},
-	KeyBindingForCreateBranchBasedOnRemoteOutputPopUp: []string{
-		"[esc] close",
 	},
 	KeyBindingForGitResetLatestCommitTypeOptionPopUp: []string{
 		"[enter] select reset option",
@@ -588,23 +575,14 @@ var eN = LanguageMapping{
 		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
-	KeyBindingForDeleteTagOutputPopUp: []string{
-		"[esc] cancel / close",
-	},
 	KeyBindingForChoosePushTagOptionPopUp: []string{
 		"[enter] select push tag option",
 		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
-	KeyBindingForPushTagOutputPopUp: []string{
-		"[esc] cancel / close",
-	},
 	KeyBindingForChooseFetchTagOptionPopUp: []string{
 		"[enter] select fetch tag option",
 		"[↑/↓] move up and down",
-		"[esc] cancel / close",
-	},
-	KeyBindingForFetchTagOutputPopUp: []string{
 		"[esc] cancel / close",
 	},
 	KeyBindingForRemoveRemoteConfirmationPopUp: []string{
@@ -636,9 +614,6 @@ var eN = LanguageMapping{
 		"[enter] rebase",
 		"[esc] cancel / close",
 	},
-	KeyBindingForGitRebaseOutputPopUp: []string{
-		"[esc] cancel / close",
-	},
 	KeyBindingForChooseRemoteBranchOptionPopUp: []string{
 		"[enter] select remote branch option",
 		"[type <char>] branch name filter",
@@ -650,9 +625,6 @@ var eN = LanguageMapping{
 		"[space] select / unselect branch",
 		"[enter] merge",
 		"[↑/↓] move up and down",
-		"[esc] cancel / close",
-	},
-	KeyBindingForBranchMergeOutputPopUp: []string{
 		"[esc] cancel / close",
 	},
 	KeyBindingForBlamePopUpFilePathSelection: []string{
@@ -685,9 +657,6 @@ var eN = LanguageMapping{
 		"[ctrl+e] fixup / squash",
 		"[esc] cancel / close",
 	},
-	KeyBindingForInteractiveRebaseFixupSquashOutputPopUp: []string{
-		"[esc] cancel / close",
-	},
 	KeyBindingForInteractiveRebaseRewordSelectionPopUp: []string{
 		"[enter] proceed to reword",
 		"[↑/↓] move up and down",
@@ -699,16 +668,10 @@ var eN = LanguageMapping{
 		"[ctrl+e] reword",
 		"[esc] cancel / close",
 	},
-	KeyBindingForInteractiveRebaseRewordOutputPopUp: []string{
-		"[esc] cancel / close",
-	},
 	KeyBindingForInteractiveRebaseDropSelectionPopUp: []string{
 		"[space] select / deselect commit",
 		"[enter] proceed to drop",
 		"[↑/↓] move up and down",
-		"[esc] cancel / close",
-	},
-	KeyBindingForInteractiveRebaseDropOutputPopUp: []string{
 		"[esc] cancel / close",
 	},
 	GlobalKeyBinding:                                               enGlobalKeyBinding,

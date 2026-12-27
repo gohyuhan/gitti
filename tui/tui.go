@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 
+	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
+
 	failurePopUp "github.com/gohyuhan/gitti/tui/popup/failure"
 
 	"github.com/gohyuhan/gitti/api"
@@ -26,10 +28,6 @@ import (
 	"github.com/gohyuhan/gitti/tui/layout"
 	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
-	pullPopUp "github.com/gohyuhan/gitti/tui/popup/pull"
-	pushPopUp "github.com/gohyuhan/gitti/tui/popup/push"
-	rebasePopUp "github.com/gohyuhan/gitti/tui/popup/rebase"
-	tagPopUp "github.com/gohyuhan/gitti/tui/popup/tag"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -147,10 +145,9 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			commitPopUp.UpdatePopUpCommitOutputViewPort(m)
 		case git.GIT_AMEND_COMMIT_OUTPUT_UPDATE:
 			commitPopUp.UpdatePopUpAmendCommitOutputViewPort(m)
-		case git.GIT_REMOTE_PUSH_OUTPUT_UPDATE:
-			pushPopUp.UpdatePopUpGitRemotePushOutputViewport(m)
-		case git.GIT_PULL_OUTPUT_UPDATE:
-			pullPopUp.UpdatePopUpGitPullOutputViewport(m)
+		case git.GIT_REMOTE_PUSH_OUTPUT_UPDATE, git.GIT_PULL_OUTPUT_UPDATE, git.GIT_REBASE_OUTPUT_UPDATE,
+			git.GIT_TAG_PUSH_OUTPUT_UPDATE, git.GIT_TAG_FETCH_OUTPUT_UPDATE:
+			outputPopUp.UpdateOutput(m)
 		case git.GIT_REMOTE_SYNC_STATUS_AND_UPSTREAM_UPDATE:
 			gAM.updateGitRemoteStatusSyncLineStringAndUpStream()
 		case git.GIT_EDIT_LINE_DETAILS_AND_FILES_UPDATE:
@@ -163,12 +160,6 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.CurrentSelectedComponent == constant.LogComponentPanel || m.DetailPanelParentComponent == constant.LogComponentPanel {
 				services.FetchDetailComponentPanelInfoService(m, true)
 			}
-		case git.GIT_TAG_PUSH_OUTPUT_UPDATE:
-			tagPopUp.UpdatePushTagOutputViewPort(m)
-		case git.GIT_TAG_FETCH_OUTPUT_UPDATE:
-			tagPopUp.UpdateFetchTagOutputViewPort(m)
-		case git.GIT_REBASE_OUTPUT_UPDATE:
-			rebasePopUp.UpdatePopUpGitRebaseOutputViewport(m)
 		}
 		return gAM, nil
 	case types.EditorFinishedMsg:

@@ -179,20 +179,18 @@ type LanguageMapping struct {
 	KeyBindingForCommitPopUp                                   []string
 	KeyBindingForAmendCommitPopUp                              []string
 	KeyBindingForAddRemotePromptPopUp                          []string
-	KeyBindingForGitRemotePushPopUp                            []string
 	KeyBindingForChooseRemotePopUp                             []string
 	KeyBindingForChoosePushTypePopUp                           []string
 	KeyBindingForChooseCopyValuePopUp                          []string
 	KeyBindingForChooseNewBranchTypePopUp                      []string
 	KeyBindingForCreateNewBranchPopUp                          []string
 	KeyBindingForWorktreeAddNewWorktreePopUp                   []string
-	KeyBindingForWorktreeAddNewWorktreeOutputPopUp             []string
 	KeyBindingForWorktreeLockReasonInputPopUp                  []string
 	KeyBindingForWorktreeRemoveConfirmationPopUp               []string
 	KeyBindingForChooseSwitchBranchTypePopUp                   []string
-	KeyBindingForSwitchBranchOutputPopUp                       []string
 	KeyBindingForChooseGitPullTypePopUp                        []string
-	KeyBindingForGitPullOutputPopUp                            []string
+	KeyBindingForOutputPopUp                                   []string
+	KeyBindingForCancellableOutputPopUp                        []string
 	KeyBindingForGitOperationFailedPopUp                       []string
 	KeyBindingForConfirmPopUp                                  []string
 	KeyBindingForGitStashMessagePopUp                          []string
@@ -200,12 +198,9 @@ type LanguageMapping struct {
 	KeyBindingForGitResolveConflictOptionPopUp                 []string
 	KeyBindingForGitDiscardConfirmPromptPopUp                  []string
 	KeyBindingForGitCheckoutCommitFileConfirmPromptPopUp       []string
-	KeyBindingForGitStashOperationOutputPopUp                  []string
 	KeyBindingForGitStashConfirmPromptPopUp                    []string
-	KeyBindingForGitDeleteBranchOutputPopUp                    []string
 	KeyBindingForGitDeleteBranchConfirmPromptPopUp             []string
 	KeyBindingForCreateBranchBasedOnRemotePopUp                []string
-	KeyBindingForCreateBranchBasedOnRemoteOutputPopUp          []string
 	KeyBindingForGitResetLatestCommitTypeOptionPopUp           []string
 	KeyBindingForGitResetLatestCommitConfirmPromptPopUp        []string
 	KeyBindingForGitResetToSelectedCommitTypeOptionPopUp       []string
@@ -221,11 +216,8 @@ type LanguageMapping struct {
 	KeyBindingForChooseTagActionPopUp                          []string
 	KeyBindingForChooseDeleteTagOptionPopUp                    []string
 	KeyBindingForChooseRemoteForDeleteRemoteTagPopUp           []string
-	KeyBindingForDeleteTagOutputPopUp                          []string
 	KeyBindingForChoosePushTagOptionPopUp                      []string
-	KeyBindingForPushTagOutputPopUp                            []string
 	KeyBindingForChooseFetchTagOptionPopUp                     []string
-	KeyBindingForFetchTagOutputPopUp                           []string
 	KeyBindingForRemoveRemoteConfirmationPopUp                 []string
 	KeyBindingForRemoteAsTrackingUpstreamConfirmationPopUp     []string
 	KeyBindingForEditRemotePromptPopUp                         []string
@@ -233,21 +225,16 @@ type LanguageMapping struct {
 	KeyBindingForGitRevertConfirmationPopUp                    []string
 	KeyBindingForGitCherryPickFromRefLogApplyConfirmationPopUp []string
 	KeyBindingForGitRebaseBranchInputPopUp                     []string
-	KeyBindingForGitRebaseOutputPopUp                          []string
 	KeyBindingForChooseRemoteBranchOptionPopUp                 []string
 	KeyBindingForChooseBranchOptionForMergePopUp               []string
-	KeyBindingForBranchMergeOutputPopUp                        []string
 	KeyBindingForBlamePopUpFilePathSelection                   []string
 	KeyBindingForBlamePopUpBlameView                           []string
 	KeyBindingForInteractiveRebaseOptionPopUp                  []string
 	KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp    []string
 	KeyBindingForInteractiveRebaseFixupSquashCommitPopUp       []string
-	KeyBindingForInteractiveRebaseFixupSquashOutputPopUp       []string
 	KeyBindingForInteractiveRebaseRewordSelectionPopUp         []string
 	KeyBindingForInteractiveRebaseRewordCommitPopUp            []string
-	KeyBindingForInteractiveRebaseRewordOutputPopUp            []string
 	KeyBindingForInteractiveRebaseDropSelectionPopUp           []string
-	KeyBindingForInteractiveRebaseDropOutputPopUp              []string
 	// -----------------
 	//  For Pop Up
 	// -----------------

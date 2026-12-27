@@ -89,28 +89,6 @@ func UpdateInteractiveRebaseFixupSquashFetchedCommitInfoList(m *types.GittiModel
 	}
 }
 
-// ------------------------------------
-//
-//	Handle the async fixup/squash rebase result event. Clears IsProcessing and
-//	sets ProcessSuccess on success or HasError on failure. Loads the output lines
-//	into the viewport. No-ops if the popup was cancelled.
-//
-// ------------------------------------
-func UpdateInteractiveRebaseFixupSquashResultEvent(m *types.GittiModel, updateData types.InteractiveRebaseFixupSquashResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseFixupSquashOutputPopUpModel)
-	if ok && !popUp.IsCancelled.Load() {
-		popUp.FixupSquashOutputViewport.SetContentLines(updateData.Result)
-		popUp.IsProcessing.Store(false)
-		if updateData.Success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(true)
-			popUp.HasError.Store(false)
-		} else if !updateData.Success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(false)
-			popUp.HasError.Store(true)
-		}
-	}
-}
-
 // *************************************************************************************
 //
 //	INTERACTIVE REBASE - REWORD
@@ -138,28 +116,6 @@ func UpdateInteractiveRebaseRewordFetchedCommitInfoList(m *types.GittiModel, upd
 	}
 }
 
-// ------------------------------------
-//
-//	Handle the async reword rebase result event. Clears IsProcessing and
-//	sets ProcessSuccess on success or HasError on failure. Loads the output
-//	lines into the viewport. No-ops if the popup was cancelled.
-//
-// ------------------------------------
-func UpdateInteractiveRebaseRewordResultEvent(m *types.GittiModel, updateData types.InteractiveRebaseRewordResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseRewordOutputPopUpModel)
-	if ok && !popUp.IsCancelled.Load() {
-		popUp.RewordOutputViewport.SetContentLines(updateData.Result)
-		popUp.IsProcessing.Store(false)
-		if updateData.Success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(true)
-			popUp.HasError.Store(false)
-		} else if !updateData.Success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(false)
-			popUp.HasError.Store(true)
-		}
-	}
-}
-
 // *************************************************************************************
 //
 //	INTERACTIVE REBASE - DROP
@@ -181,27 +137,6 @@ func UpdateInteractiveRebaseDropFetchedCommitInfoList(m *types.GittiModel, updat
 			// the counter set at init points at the list before it was copied into the popup model,
 			// rebind it to the stored list so it shows x/N right away instead of 0/0
 			popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList, popUp.CommitList.Width())
-		}
-	}
-}
-
-// ------------------------------------
-//
-//	Applies the drop result to the output popup: sets success/error flags and
-//	populates the log viewport; no-ops if the operation was cancelled
-//
-// ------------------------------------
-func UpdateInteractiveRebaseDropResultEvent(m *types.GittiModel, updateData types.InteractiveRebaseDropResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseDropOutputPopUpModel)
-	if ok && !popUp.IsCancelled.Load() {
-		popUp.DropOutputViewport.SetContentLines(updateData.Result)
-		popUp.IsProcessing.Store(false)
-		if updateData.Success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(true)
-			popUp.HasError.Store(false)
-		} else if !updateData.Success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(false)
-			popUp.HasError.Store(true)
 		}
 	}
 }
