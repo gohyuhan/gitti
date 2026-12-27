@@ -399,23 +399,23 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForChooseRemotePopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select remote",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForChoosePushTypePopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select push option and push",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForChooseCopyValuePopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] copy selected value",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForChooseNewBranchTypePopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select create new branch option",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForCreateNewBranchPopUp: []string{
@@ -440,16 +440,16 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForChooseSwitchBranchTypePopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select switch branch option",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForSwitchBranchOutputPopUp: []string{
 		"[esc] close",
 	},
 	KeyBindingForChooseGitPullTypePopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select git pull option",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitPullOutputPopUp: []string{
@@ -468,13 +468,13 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitDiscardTypeOptionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select discard option",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitResolveConflictOptionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select resolve option",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitDiscardConfirmPromptPopUp: []string{
@@ -507,8 +507,8 @@ var eN = LanguageMapping{
 		"[esc] close",
 	},
 	KeyBindingForGitResetLatestCommitTypeOptionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select reset option",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitResetLatestCommitConfirmPromptPopUp: []string{
@@ -516,8 +516,8 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitResetToSelectedCommitTypeOptionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select reset option",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitResetToSelectedCommitConfirmPromptPopUp: []string{
@@ -525,8 +525,8 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitCherryPickOptionSelectionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select cherry pick option",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitCherryPickPopUp: []string{
@@ -568,34 +568,34 @@ var eN = LanguageMapping{
 		"[esc] close",
 	},
 	KeyBindingForChooseTagActionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select tag action",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForChooseDeleteTagOptionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select delete tag option",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForChooseRemoteForDeleteRemoteTagPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select remote for delete remote tag",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForDeleteTagOutputPopUp: []string{
 		"[esc] cancel / close",
 	},
 	KeyBindingForChoosePushTagOptionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select push tag option",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForPushTagOutputPopUp: []string{
 		"[esc] cancel / close",
 	},
 	KeyBindingForChooseFetchTagOptionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select fetch tag option",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForFetchTagOutputPopUp: []string{
@@ -614,8 +614,8 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitRevertParentOptionSelectionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select parent commit to revert to",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForGitRevertConfirmationPopUp: []string{
@@ -634,25 +634,25 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForChooseRemoteBranchOptionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select remote branch option",
 		"[type <char>] branch name filter",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForChooseBranchOptionForMergePopUp: []string{
-		"[↑/↓] move up and down",
 		"[tab/shift+tab] navigate between selection section",
 		"[space] select / unselect branch",
 		"[enter] merge",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForBranchMergeOutputPopUp: []string{
 		"[esc] cancel / close",
 	},
 	KeyBindingForBlamePopUpFilePathSelection: []string{
-		"[↑/↓] move up and down",
 		"[enter] view blame",
 		"[type <char>] file path filter",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForBlamePopUpBlameView: []string{
@@ -661,16 +661,16 @@ var eN = LanguageMapping{
 		"[esc] back to file selection",
 	},
 	KeyBindingForInteractiveRebaseOptionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] select rebase option",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[←/→] move left and right",
 		"[</>] change panel",
 		"[space] select/unselect",
 		"[enter] proceed to commit",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForInteractiveRebaseFixupSquashCommitPopUp: []string{
@@ -683,8 +683,8 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForInteractiveRebaseRewordSelectionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[enter] proceed to reword",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForInteractiveRebaseRewordCommitPopUp: []string{
@@ -697,9 +697,9 @@ var eN = LanguageMapping{
 		"[esc] cancel / close",
 	},
 	KeyBindingForInteractiveRebaseDropSelectionPopUp: []string{
-		"[↑/↓] move up and down",
 		"[space] select / deselect commit",
 		"[enter] proceed to drop",
+		"[↑/↓] move up and down",
 		"[esc] cancel / close",
 	},
 	KeyBindingForInteractiveRebaseDropOutputPopUp: []string{

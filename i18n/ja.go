@@ -400,23 +400,23 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChooseRemotePopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] リモートを選択",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChoosePushTypePopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] プッシュオプションを選択してプッシュ",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChooseCopyValuePopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] 選択した値をコピー",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChooseNewBranchTypePopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] 新しいブランチ作成オプションを選択",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForCreateNewBranchPopUp: []string{
@@ -441,16 +441,16 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChooseSwitchBranchTypePopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] ブランチ切り替えオプションを選択",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForSwitchBranchOutputPopUp: []string{
 		"[esc] 閉じる",
 	},
 	KeyBindingForChooseGitPullTypePopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] Git pull オプションを選択",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitPullOutputPopUp: []string{
@@ -469,13 +469,13 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitDiscardTypeOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 破棄オプションを選択",
+		"[↑/↓] 上下移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitResolveConflictOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 解決オプションを選択",
+		"[↑/↓] 上下移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitDiscardConfirmPromptPopUp: []string{
@@ -508,8 +508,8 @@ var jA = LanguageMapping{
 		"[esc] 閉じる",
 	},
 	KeyBindingForGitResetLatestCommitTypeOptionPopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] リセットオプションを選択",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitResetLatestCommitConfirmPromptPopUp: []string{
@@ -517,8 +517,8 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitResetToSelectedCommitTypeOptionPopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] リセットオプションを選択",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitResetToSelectedCommitConfirmPromptPopUp: []string{
@@ -526,8 +526,8 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitCherryPickOptionSelectionPopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] チェリーピックオプションを選択",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitCherryPickPopUp: []string{
@@ -569,34 +569,34 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChooseTagActionPopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] タグアクションを選択",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChooseDeleteTagOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 削除タグオプションを選択",
+		"[↑/↓] 上下移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChooseRemoteForDeleteRemoteTagPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] リモートタグ削除のリモートを選択",
+		"[↑/↓] 上下移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForDeleteTagOutputPopUp: []string{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChoosePushTagOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] プッシュタグオプションを選択",
+		"[↑/↓] 上下移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForPushTagOutputPopUp: []string{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChooseFetchTagOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] タグフェッチオプションを選択",
+		"[↑/↓] 上下移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForFetchTagOutputPopUp: []string{
@@ -615,8 +615,8 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitRevertParentOptionSelectionPopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] リバート先の親コミットを選択",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForGitRevertConfirmationPopUp: []string{
@@ -635,25 +635,25 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChooseRemoteBranchOptionPopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] リモートブランチオプションを選択",
 		"[type <char>] ブランチ名を絞り込み",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForChooseBranchOptionForMergePopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[tab/shift+tab] 選択セクション間を切り替え",
 		"[space] ブランチの選択 / 選択解除",
 		"[enter] マージ",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForBranchMergeOutputPopUp: []string{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForBlamePopUpFilePathSelection: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] blame を表示",
 		"[type <char>] ファイルパスを絞り込み",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForBlamePopUpBlameView: []string{
@@ -662,16 +662,16 @@ var jA = LanguageMapping{
 		"[esc] ファイル選択に戻る",
 	},
 	KeyBindingForInteractiveRebaseOptionPopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] リベースオプションを選択",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[←/→] 左右に移動",
 		"[</>] パネルを切り替え",
 		"[space] 選択/選択解除",
 		"[enter] コミットに進む",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForInteractiveRebaseFixupSquashCommitPopUp: []string{
@@ -684,8 +684,8 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForInteractiveRebaseRewordSelectionPopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[enter] reword へ進む",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForInteractiveRebaseRewordCommitPopUp: []string{
@@ -698,9 +698,9 @@ var jA = LanguageMapping{
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForInteractiveRebaseDropSelectionPopUp: []string{
-		"[↑/↓] 上下に移動",
 		"[space] コミットを選択 / 選択解除",
 		"[enter] drop へ進む",
+		"[↑/↓] 上下に移動",
 		"[esc] キャンセル / 閉じる",
 	},
 	KeyBindingForInteractiveRebaseDropOutputPopUp: []string{

@@ -55,6 +55,12 @@ func TestTheHintLineShowsTheMostUsefulKeysAt80Columns(t *testing.T) {
 	if line := hintLine(app); !strings.Contains(line, "[esc]") {
 		t.Errorf("the popup hint %q does not show the way out", line)
 	}
+	app.press("esc")
+	app.selectPanel(constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel)
+	app.press("n")
+	if line := hintLine(app); !strings.Contains(line, "[enter]") || !strings.Contains(line, "[esc]") {
+		t.Errorf("the new-branch options show %q, want enter and esc", line)
+	}
 }
 
 func TestThePausedOperationKeysAreShownFirst(t *testing.T) {

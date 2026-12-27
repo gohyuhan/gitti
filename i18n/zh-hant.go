@@ -400,23 +400,23 @@ var zH_HANT = LanguageMapping{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForChooseRemotePopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇遠端倉庫",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForChoosePushTypePopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇推送選項並推送",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForChooseCopyValuePopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 複製所選內容",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForChooseNewBranchTypePopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇建立新分支選項",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForCreateNewBranchPopUp: []string{
@@ -441,16 +441,16 @@ var zH_HANT = LanguageMapping{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForChooseSwitchBranchTypePopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇切換分支選項",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForSwitchBranchOutputPopUp: []string{
 		"[esc] 關閉",
 	},
 	KeyBindingForChooseGitPullTypePopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇 Git pull 選項",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForGitPullOutputPopUp: []string{
@@ -469,13 +469,13 @@ var zH_HANT = LanguageMapping{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForGitDiscardTypeOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇捨棄選項",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForGitResolveConflictOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇解決選項",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForGitDiscardConfirmPromptPopUp: []string{
@@ -508,8 +508,8 @@ var zH_HANT = LanguageMapping{
 		"[esc] 關閉",
 	},
 	KeyBindingForGitResetLatestCommitTypeOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇重置選項",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForGitResetLatestCommitConfirmPromptPopUp: []string{
@@ -517,8 +517,8 @@ var zH_HANT = LanguageMapping{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForGitResetToSelectedCommitTypeOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇重置選項",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForGitResetToSelectedCommitConfirmPromptPopUp: []string{
@@ -526,8 +526,8 @@ var zH_HANT = LanguageMapping{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForGitCherryPickOptionSelectionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇揀選選項",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForGitCherryPickPopUp: []string{
@@ -569,34 +569,34 @@ var zH_HANT = LanguageMapping{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForChooseTagActionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇標籤操作",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForChooseDeleteTagOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇刪除標籤選項",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForChooseRemoteForDeleteRemoteTagPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇用於刪除遠端標籤的遠端",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForDeleteTagOutputPopUp: []string{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForChoosePushTagOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇推送標籤選項",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForPushTagOutputPopUp: []string{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForChooseFetchTagOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇獲取標籤選項",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForFetchTagOutputPopUp: []string{
@@ -615,8 +615,8 @@ var zH_HANT = LanguageMapping{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForGitRevertParentOptionSelectionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇要還原到的父提交",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForGitRevertConfirmationPopUp: []string{
@@ -635,25 +635,25 @@ var zH_HANT = LanguageMapping{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForChooseRemoteBranchOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇遠端分支選項",
 		"[type <char>] 過濾分支名稱",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForChooseBranchOptionForMergePopUp: []string{
-		"[↑/↓] 上下移動",
 		"[tab/shift+tab] 在選擇區域之間切換",
 		"[space] 選擇 / 取消選擇分支",
 		"[enter] 合併",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForBranchMergeOutputPopUp: []string{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForBlamePopUpFilePathSelection: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 檢視 blame",
 		"[type <char>] 過濾檔案路徑",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForBlamePopUpBlameView: []string{
@@ -662,16 +662,16 @@ var zH_HANT = LanguageMapping{
 		"[esc] 返回檔案選擇",
 	},
 	KeyBindingForInteractiveRebaseOptionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 選擇變基選項",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[←/→] 左右移動",
 		"[</>] 切換面板",
 		"[space] 選擇/取消選擇",
 		"[enter] 繼續提交",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForInteractiveRebaseFixupSquashCommitPopUp: []string{
@@ -684,8 +684,8 @@ var zH_HANT = LanguageMapping{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForInteractiveRebaseRewordSelectionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[enter] 進行 reword",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForInteractiveRebaseRewordCommitPopUp: []string{
@@ -698,9 +698,9 @@ var zH_HANT = LanguageMapping{
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForInteractiveRebaseDropSelectionPopUp: []string{
-		"[↑/↓] 上下移動",
 		"[space] 選取 / 取消選取提交",
 		"[enter] 進行 drop",
+		"[↑/↓] 上下移動",
 		"[esc] 取消 / 關閉",
 	},
 	KeyBindingForInteractiveRebaseDropOutputPopUp: []string{
