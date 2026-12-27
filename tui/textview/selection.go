@@ -199,12 +199,11 @@ func highlightSelection(m *types.GittiModel, text *viewport.Model, lines []strin
 		if !isWholeLines(selection) {
 			start, end = max(0, left-row.Column), min(end, right-row.Column)
 		}
-		selectionStyle := style.SelectedTextStyle
 		if selection.State == types.SelectionCopied && !m.Motion.CopiedTime.IsZero() {
-			selectionStyle = style.GlowStyle
-			start += motion.CopiedGlowStart(m, end-start)
+			lines[i] = motion.GlowCopied(m, lines[i], start, end)
+			continue
 		}
-		lines[i] = Highlight(lines[i], start, end, selectionStyle)
+		lines[i] = Highlight(lines[i], start, end, style.SelectedTextStyle)
 	}
 }
 

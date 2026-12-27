@@ -58,7 +58,7 @@ func NewGittiAppModel(tuiUpdateChannel chan interface{}, repoPath string, repoNa
 //
 // ------------------------------------
 func (gAM *GittiAppModel) Init() tea.Cmd {
-	return nil
+	return tea.Batch(tea.RequestBackgroundColor, tea.RequestForegroundColor)
 }
 
 // ------------------------------------
@@ -94,6 +94,10 @@ func (gAM *GittiAppModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			reflogComponent.InitGitRefLogList(m)
 			stashComponent.InitStashList(m)
 		}
+	case tea.BackgroundColorMsg:
+		m.Motion.Background = msg.Color
+	case tea.ForegroundColorMsg:
+		m.Motion.Foreground = msg.Color
 	case tea.KeyPressMsg:
 		selectedBranchBeforeInput := m.CurrentRepoBranchesInfoList.SelectedItem()
 		model, cmd := interaction.GittiKeyInteraction(msg, m)

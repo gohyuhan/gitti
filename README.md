@@ -270,7 +270,7 @@ Animations:
 | `force-push` | force push | a meteor hits |
 | `pull` | pull, fetch of tags | commit hashes rain down |
 | `merge` | merge | two strands become one |
-| `rebase` | rebase, fixup and squash | a wave rolls over the screen |
+| `rebase` | rebase, fixup and squash | a wave rolls over |
 | `reset` | reset, revert, abort | time runs back |
 | `switch` | switch to a branch or a tag | the stars fly past |
 | `create` | new branch, tag or worktree | a branch grows and blooms |
@@ -280,7 +280,7 @@ Animations:
 | `stage` | stage, unstage | a glow over the files |
 | `copy` | copied text | a glow over the text |
 
-An animation is played after the action succeeded. It never blocks a key.
+An animation is played after the action succeeded, inside the open popup or the selected panel. It never blocks a key.
 
 Only turn on `--override-signing-ui-suspend` if signing needs no passphrase or another tool enters it for you.
 

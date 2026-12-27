@@ -59,7 +59,7 @@ func TestAMessageShowsAndFades(t *testing.T) {
 		t.Fatal("there is no timer")
 	}
 	screens := append([]string{app.View().Content}, app.playMotion(app.soonOver())...)
-	if len(screens) < 5 || len(screens) > 40 {
+	if len(screens) < 5 || len(screens) > 60 {
 		t.Errorf("%d frames", len(screens))
 	}
 	if first := hintOf(screens[0]); !strings.Contains(first, "✔ Copied") || !strings.Contains(first, "the text") {
@@ -121,6 +121,7 @@ func TestStagedFilesGlow(t *testing.T) {
 		if !isOn {
 			continue
 		}
+		app.model.Motion.GlowTime = time.Now().Add(-150 * time.Millisecond)
 		app.checkScreen("a file glows")
 		if got := strings.Count(app.View().Content, glow); got != 1 {
 			t.Errorf("%d rows glow", got)

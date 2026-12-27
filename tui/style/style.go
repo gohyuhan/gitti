@@ -54,7 +54,6 @@ var (
 	StashMessageStyle                              = NewStyle.Foreground(ColorYellowSoft)
 	StashFilePathStyle                             = NewStyle.Foreground(ColorCyanSoft)
 	SelectedTextStyle                              = NewStyle.Reverse(true)
-	GlowStyle                                      = NewStyle.Foreground(lipgloss.Color("#1A1B26")).Background(ColorGreenSoft)
 	SearchMatchStyle                               = NewStyle.Foreground(ColorYellowWarm).Underline(true)
 	CurrentSearchMatchStyle                        = NewStyle.Foreground(lipgloss.Color("#1A1B26")).Background(ColorYellowWarm)
 	ErrorStyle                                     = NewStyle.Foreground(ColorError)

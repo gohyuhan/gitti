@@ -3,6 +3,8 @@ package commit
 import (
 	"strings"
 
+	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/motion"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -76,6 +78,7 @@ func UpdateGitCommitResultEvent(m *types.GittiModel, data types.GitCommitResultE
 		popUp.ProcessSuccess.Store(true)
 		popUp.MessageTextInput.Reset()
 		popUp.DescriptionTextAreaInput.Reset()
+		motion.Play(m, types.Effect{Animation: settings.AnimationCommit, PopUp: popUp})
 		return
 	}
 
@@ -102,6 +105,7 @@ func UpdateGitAmendCommitResultEvent(m *types.GittiModel, data types.GitAmendCom
 		popUp.ProcessSuccess.Store(true)
 		popUp.MessageTextInput.Reset()
 		popUp.DescriptionTextAreaInput.Reset()
+		motion.Play(m, types.Effect{Animation: settings.AnimationCommit, PopUp: popUp})
 		return
 	}
 

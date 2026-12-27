@@ -138,8 +138,8 @@ func withGlowingFiles(m *types.GittiModel, view string, width int) string {
 	first, last := files.Paginator.GetSliceBounds(len(files.Items()))
 	for i, item := range files.Items()[first:last] {
 		file := item.(filesComponent.GitModifiedFilesItem)
-		if start, isGlowing := motion.FileGlowStart(m, file.NewFilePathname, width); isGlowing && i < len(lines) {
-			lines[i] = textview.Highlight(ansi.Truncate(lines[i]+strings.Repeat(" ", width), width, ""), start, width, style.GlowStyle)
+		if i < len(lines) {
+			lines[i] = motion.GlowFile(m, file.NewFilePathname, lines[i], width)
 		}
 	}
 	return strings.Join(lines, "\n")

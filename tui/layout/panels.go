@@ -46,6 +46,24 @@ func PanelList(m *types.GittiModel, component string) (*list.Model, *int) {
 
 // ------------------------------------
 //
+//	Return the place that the running animation stays in: its popup or its panel
+//
+// ------------------------------------
+func effectPlace(m *types.GittiModel) types.Place {
+	switch effect := m.Motion.Effect; {
+	case effect.PopUp != nil:
+		return m.PopUpPlace
+	case effect.Component == constant.DetailComponentPanel:
+		return m.Places.Details
+	case effect.Component == constant.LogComponentPanel:
+		return m.Places.Log
+	default:
+		return m.Places.Left[indexOfPanel(effect.Component)]
+	}
+}
+
+// ------------------------------------
+//
 //	Return the middle of the selected row of the list panel with the focus, or the zero Point
 //
 // ------------------------------------

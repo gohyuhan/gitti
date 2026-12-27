@@ -26,7 +26,7 @@ func showGitOperation(m *types.GittiModel, popUp *outputPopUp.PopUp, operation f
 		if success && popUp.Animation != "" {
 			m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
 				Event: constant.ANIMATION_EVENT,
-				Data:  types.Effect{Animation: popUp.Animation},
+				Data:  types.Effect{Animation: popUp.Animation, PopUp: popUp},
 			}
 		}
 	}()

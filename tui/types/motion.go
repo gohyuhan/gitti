@@ -1,6 +1,7 @@
 package types
 
 import (
+	"image/color"
 	"time"
 
 	"charm.land/bubbles/v2/list"
@@ -23,13 +24,18 @@ type Motion struct {
 
 	Effect Effect
 
+	// the colors of the terminal, or nil when it does not tell them
+	Background, Foreground color.Color
+
 	NextTick time.Time
 }
 
-// Effect is the animation that is played for a git action
+// Effect is the animation that is played for a git action, inside of its popup or else of a panel
 type Effect struct {
 	Animation string // a name from settings
-	Origin    Point
+	PopUp     PopUp  // the popup that shows the result, or nil
+	Component string // the panel of the action, or "" for the selected one
+	Origin    Point  // on the screen, or the zero Point for the middle
 	Start     time.Time
 }
 

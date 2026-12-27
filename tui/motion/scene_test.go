@@ -1,0 +1,106 @@
+package motion
+
+import (
+	"math"
+	"strings"
+	"testing"
+	"time"
+
+	"charm.land/lipgloss/v2"
+
+	"github.com/gohyuhan/gitti/tui/types"
+)
+
+var sceneSizes = [][2]int{{1, 1}, {35, 2}, {35, 9}, {101, 13}, {170, 50}}
+
+func sceneAt(name string, size [2]int, t float64) *scene {
+	s := newScene(size[0], size[1])
+	s.x, s.y, s.seed, s.strength = s.width/2, s.height/2, 7, strengthAt(t)
+	effects[name].draw(s, t)
+	return s
+}
+
+// strongest returns the strength of the brightest pixel or character.
+func (s *scene) strongest() float64 {
+	strongest := 0.0
+	for _, lights := range [][]light{s.pixels, s.glyphLights} {
+		for _, l := range lights {
+			strongest = max(strongest, l.strength*s.strength)
+		}
+	}
+	return strongest
+}
+
+func TestEffectsComeAndGoSoftly(t *testing.T) {
+	for name, effect := range effects {
+		frame := float64(frameDuration) / float64(effect.duration)
+		for _, size := range sceneSizes {
+			for _, at := range []float64{0.1 * frame, 1 - 0.5*frame} {
+				if strength := sceneAt(name, size, at).strongest(); strength > 0.05 {
+					t.Errorf("%s in %v at %.3f: a pixel has the strength %.2f", name, size, at, strength)
+				}
+			}
+		}
+	}
+}
+
+func TestEffectsDoNotJumpBetweenFrames(t *testing.T) {
+	black := rgb{}
+	for name, effect := range effects {
+		size, frame := [2]int{101, 13}, float64(frameDuration)/float64(effect.duration)
+		before, most, bright := sceneAt(name, size, 0), 0.0, 0.0
+		when := 0.0
+		for at := frame; at < 1+frame; at += frame {
+			now, changed, sum := sceneAt(name, size, min(at, 1)), 0.0, 0.0
+			for i := range now.pixels {
+				a, b := black.mix(before.pixels[i].rgb, before.strength*before.pixels[i].strength), black.mix(now.pixels[i].rgb, now.strength*now.pixels[i].strength)
+				changed += math.Abs(a.r-b.r) + math.Abs(a.g-b.g) + math.Abs(a.b-b.b)
+				sum += b.r + b.g + b.b
+			}
+			pixels := 3 * 255 * float64(len(now.pixels))
+			if changed/pixels > most {
+				most, when = changed/pixels, at
+			}
+			bright = max(bright, sum/pixels)
+			before = now
+		}
+		t.Logf("%-10s changes at most %.3f of the light in a frame at %.2f, is at most %.3f bright", name, most, when, bright)
+		if most > 0.09 {
+			t.Errorf("%s: %.3f of the light changes in one frame", name, most)
+		}
+	}
+}
+
+func TestEffectsStayInRange(t *testing.T) {
+	for name := range effects {
+		for _, size := range sceneSizes {
+			for at := 0.0; at <= 1; at += 0.02 {
+				for i, l := range sceneAt(name, size, at).pixels {
+					for _, value := range []float64{l.r / 255, l.g / 255, l.b / 255, l.strength} {
+						if math.IsNaN(value) || value < 0 || value > 1.0001 {
+							t.Fatalf("%s in %v at %.2f: pixel %d is %+v", name, size, at, i, l)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestTextShinesThrough(t *testing.T) {
+	m := &types.GittiModel{Width: 12, Height: 4}
+	m.Motion.Background, m.Motion.Foreground = lipgloss.Color("#000000"), lipgloss.Color("#FFFFFF")
+	screen := "╭──────────╮\n│hello 語語│\n│          │\n╰──────────╯"
+	m.Motion.Effect = types.Effect{Animation: "rebase"}
+	for age := time.Duration(0); age < effects["rebase"].duration; age += 40 * time.Millisecond {
+		m.Motion.Effect.Start = time.Now().Add(-age)
+		canvas := lipgloss.NewCanvas(12, 4).Compose(lipgloss.NewLayer(DrawEffect(m, screen, types.Place{Width: 12, Height: 4})))
+		text := strings.Builder{}
+		for x := 1; x < 11; x++ {
+			text.WriteString(canvas.CellAt(x, 1).Content)
+		}
+		if got := text.String(); got != "hello 語語" && got != "hello▀語語" && got != "hello▄語語" {
+			t.Fatalf("after %v the text is %q", age, got)
+		}
+	}
+}

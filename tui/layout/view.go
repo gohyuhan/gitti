@@ -23,7 +23,7 @@ func GittiMainPageView(m *types.GittiModel) string {
 	if m.Width < constant.MinWidth || m.Height < constant.MinHeight {
 		return ansi.Truncate(i18n.LANGUAGEMAPPING.WindowTooSmall, m.Width, "")
 	}
-	return motion.DrawEffect(m, stillView(m))
+	return motion.DrawEffect(m, stillView(m), effectPlace(m))
 }
 
 func stillView(m *types.GittiModel) string {

@@ -51,7 +51,7 @@ func runAnimatedGitOperation(m *types.GittiModel, animation string, operation fu
 }
 
 func animatedAfter(m *types.GittiModel, animation string, operation func() error) func() error {
-	played := types.Effect{Animation: animation}
+	played := types.Effect{Animation: animation, Component: m.CurrentSelectedComponent}
 	if animation == settings.AnimationDelete {
 		played.Origin = layout.SelectedRowCenter(m) // the row is gone when the operation ends
 	}

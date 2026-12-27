@@ -2,7 +2,6 @@ package helper
 
 import (
 	"github.com/gohyuhan/gitti/api/git"
-	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/layout"
 	"github.com/gohyuhan/gitti/tui/motion"
@@ -53,17 +52,9 @@ func GittiTuiUpdateEventHelper(m *types.GittiModel, msg types.GittiTuiUpdateMsg)
 	case constant.GIT_ADD_REMOTE_RESULT_EVENT:
 		remotePopUp.UpdateAddRemoteResultEvent(m, updateMsg.Data.(types.GitAddRemoteResultEventDataStructure))
 	case constant.GIT_COMMIT_RESULT_EVENT:
-		result := updateMsg.Data.(types.GitCommitResultEventDataStructure)
-		commitPopUp.UpdateGitCommitResultEvent(m, result)
-		if result.Success {
-			motion.Play(m, types.Effect{Animation: settings.AnimationCommit})
-		}
+		commitPopUp.UpdateGitCommitResultEvent(m, updateMsg.Data.(types.GitCommitResultEventDataStructure))
 	case constant.GIT_AMEND_COMMIT_RESULT_EVENT:
-		result := updateMsg.Data.(types.GitAmendCommitResultEventDataStructure)
-		commitPopUp.UpdateGitAmendCommitResultEvent(m, result)
-		if result.Success {
-			motion.Play(m, types.Effect{Animation: settings.AnimationCommit})
-		}
+		commitPopUp.UpdateGitAmendCommitResultEvent(m, updateMsg.Data.(types.GitAmendCommitResultEventDataStructure))
 	case constant.INTERACTIVE_REBASE_FIXUP_SQUASH_FETCH_COMMITS_INFO_EVENT:
 		interactiverebasePopUp.UpdateInteractiveRebaseFixupSquashFetchedCommitInfoList(m, updateMsg.Data.(types.InteractiveRebaseFetchCommitInfoListEventDataStructure))
 	case constant.INTERACTIVE_REBASE_REWORD_FETCH_COMMITS_INFO_EVENT:

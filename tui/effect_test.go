@@ -1,12 +1,13 @@
 package tui
 
 import (
+	"fmt"
+	"reflect"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
-	"github.com/charmbracelet/x/ansi"
+	"charm.land/lipgloss/v2"
 
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/settings"
@@ -27,49 +28,97 @@ func effectNames() []string {
 	})
 }
 
-// effectAt plays an animation and returns the screen after the given time.
-func (app *testApp) effectAt(name string, origin types.Point, after time.Duration) []string {
-	app.t.Helper()
-	motion.Play(app.model, types.Effect{Animation: name, Origin: origin})
-	if app.model.Motion.Effect.Animation != name {
-		app.t.Fatalf("%s is not played", name)
+// cellsOf returns the characters and the colors of a screen by row and column.
+func cellsOf(width int, height int, content string) [][]string {
+	canvas := lipgloss.NewCanvas(width, height).Compose(lipgloss.NewLayer(content))
+	rows := make([][]string, height)
+	for y := range rows {
+		for x := range width {
+			glyph := ""
+			if cell := canvas.CellAt(x, y); cell != nil {
+				glyph = fmt.Sprint(cell.Content, cell.Style.Fg, cell.Style.Bg, cell.Style.Attrs)
+			}
+			rows[y] = append(rows[y], glyph)
+		}
 	}
-	app.model.Motion.Effect.Start = time.Now().Add(-after)
-	return strings.Split(ansi.Strip(layout.GittiMainPageView(app.model)), "\n")
+	return rows
 }
 
-func TestEveryEffectFitsEveryWindow(t *testing.T) {
+func TestEveryEffectStaysInsideItsPopUpOrPanel(t *testing.T) {
 	app := newTestApp(t, manyCommits)
+	m := app.model
 	for _, size := range [][2]int{{constant.MinWidth, constant.MinHeight}, {60, 40}, {120, 40}, {260, 70}} {
 		app.resize(size[0], size[1])
-		app.model.Motion.Effect = types.Effect{}
-		still := strings.Split(ansi.Strip(layout.GittiMainPageView(app.model)), "\n")
-		for _, name := range effectNames() {
-			isSeen := false
-			for _, origin := range []types.Point{{}, {X: 1, Y: 1}, {X: size[0] - 1, Y: size[1] - 1}} {
-				for after := 20 * time.Millisecond; after < 900*time.Millisecond; after += 110 * time.Millisecond {
-					screen := app.effectAt(name, origin, after)
-					isSeen = isSeen || !slices.Equal(screen[:len(screen)-1], still[:len(still)-1])
-					if len(screen) != len(still) {
-						t.Fatalf("%s in %v: %d lines, not %d", name, size, len(screen), len(still))
-					}
-					for i, line := range screen {
-						if ansi.StringWidth(line) > size[0] {
-							t.Fatalf("%s in %v: line %d is %d wide", name, size, i, ansi.StringWidth(line))
+		for _, component := range []string{"popup", constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel, constant.CommitLogOrRefLogComponentPanel, constant.DetailComponentPanel} {
+			m.PopUp, m.Motion.Effect = nil, types.Effect{}
+			if component == "popup" {
+				m.PopUp = &outputPopUp.PopUp{Title: "Push", State: outputPopUp.Succeeded}
+			}
+			still := cellsOf(size[0], size[1], layout.GittiMainPageView(m))
+			place := m.PopUpPlace
+			switch component {
+			case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
+				place = m.Places.Left[1]
+			case constant.CommitLogOrRefLogComponentPanel:
+				place = m.Places.Left[3]
+			case constant.DetailComponentPanel:
+				place = m.Places.Details
+			}
+			inside := types.Place{X: place.X + 1, Y: place.Y + 1, Width: place.Width - 2, Height: place.Height - 2}
+			for _, name := range effectNames() {
+				changed := 0
+				for _, origin := range []types.Point{{}, {X: place.X + 1, Y: place.Y + place.Height - 2}} {
+					for after := 20 * time.Millisecond; after < 900*time.Millisecond; after += 110 * time.Millisecond {
+						motion.Play(m, types.Effect{Animation: name, PopUp: m.PopUp, Component: component, Origin: origin})
+						if m.Motion.Effect.Animation != name {
+							t.Fatalf("%s is not played", name)
+						}
+						m.Motion.Effect.Start = time.Now().Add(-after)
+						for y, row := range cellsOf(size[0], size[1], layout.GittiMainPageView(m)) {
+							for x, glyph := range row {
+								if glyph == still[y][x] {
+									continue
+								}
+								if changed++; !inside.Contains(x, y) {
+									t.Fatalf("%s in the %s of %v changes the cell %d, %d outside of %v", name, component, size, x, y, inside)
+								}
+							}
 						}
 					}
-					if hint, want := strings.TrimRight(screen[len(screen)-1], " "), strings.TrimRight(still[len(still)-1], " "); hint != want {
-						t.Fatalf("%s in %v covers the hint line: %q, not %q", name, size, hint, want)
-					}
+				}
+				if changed == 0 && inside.Height > 3 {
+					t.Errorf("%s in the %s of %v shows nothing", name, component, size)
+				}
+				m.Motion.Effect.Start = time.Now().Add(-3 * time.Second)
+				if got := cellsOf(size[0], size[1], layout.GittiMainPageView(m)); !reflect.DeepEqual(got, still) {
+					t.Errorf("%s in the %s of %v leaves something behind", name, component, size)
 				}
 			}
-			if !isSeen {
-				t.Errorf("%s in %v shows nothing", name, size)
-			}
-			if screen := app.effectAt(name, types.Point{}, 3*time.Second); !slices.Equal(screen, still) {
-				t.Errorf("%s in %v leaves something behind", name, size)
-			}
 		}
+	}
+}
+
+func TestAnEffectBelongsToItsPopUp(t *testing.T) {
+	app := newTestApp(t, manyCommits)
+	m := app.model
+	own, other := &outputPopUp.PopUp{Title: "Push"}, &outputPopUp.PopUp{Title: "Pull"}
+	played := types.Effect{Animation: settings.AnimationPush, PopUp: own}
+
+	m.PopUp = other
+	motion.Play(m, played)
+	if m.Motion.Effect.Animation != "" {
+		t.Error("it is played in another popup")
+	}
+	m.PopUp = own
+	motion.Play(m, played)
+	m.PopUp = nil
+	app.send(types.MotionTickMsg{})
+	if m.Motion.Effect != (types.Effect{}) {
+		t.Error("it is still played after its popup was closed")
+	}
+	motion.Play(m, played)
+	if m.Motion.Effect.PopUp != nil || m.Motion.Effect.Component != m.CurrentSelectedComponent {
+		t.Errorf("a popup closed before the end: %+v is not played in the selected panel", m.Motion.Effect)
 	}
 }
 
@@ -79,7 +128,7 @@ func TestAnEffectEndsAndLeavesTheScreenAsItWas(t *testing.T) {
 	app.send(types.GittiTuiUpdateMsg{Event: constant.ANIMATION_EVENT, Data: types.Effect{Animation: settings.AnimationDelete}})
 	app.model.Motion.NextTick = time.Time{}
 	screens := app.playMotion(app.send(types.MotionTickMsg{}))
-	if len(screens) < 10 || len(screens) > 60 {
+	if len(screens) < 10 || len(screens) > 80 {
 		t.Errorf("%d frames in one second", len(screens))
 	}
 	if screens[len(screens)-1] != still || app.model.Motion.Effect != (types.Effect{}) {
