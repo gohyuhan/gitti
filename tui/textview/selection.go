@@ -10,6 +10,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/gohyuhan/gitti/tui/motion"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -198,7 +199,12 @@ func highlightSelection(m *types.GittiModel, text *viewport.Model, lines []strin
 		if !isWholeLines(selection) {
 			start, end = max(0, left-row.Column), min(end, right-row.Column)
 		}
-		lines[i] = highlight(lines[i], start, end, style.SelectedTextStyle)
+		selectionStyle := style.SelectedTextStyle
+		if selection.State == types.SelectionCopied && !m.Motion.CopiedTime.IsZero() {
+			selectionStyle = style.GlowStyle
+			start += motion.CopiedGlowStart(m, end-start)
+		}
+		lines[i] = Highlight(lines[i], start, end, selectionStyle)
 	}
 }
 
@@ -208,7 +214,7 @@ func highlightSelection(m *types.GittiModel, text *viewport.Model, lines []strin
 //	its two cells is among them.
 //
 // ------------------------------------
-func highlight(line string, start int, end int, highlightStyle lipgloss.Style) string {
+func Highlight(line string, start int, end int, highlightStyle lipgloss.Style) string {
 	if start >= end {
 		return line
 	}

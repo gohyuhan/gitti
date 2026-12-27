@@ -7,6 +7,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/files"
 	"github.com/gohyuhan/gitti/tui/constant"
 	interactiverebasePopUp "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
+	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -24,11 +25,11 @@ func handleNonTypingiKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 				return m, nil
 			}
 			if m.IgnoreInProgress {
-				m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, i18n.LANGUAGEMAPPING.IgnoreInProgress, false)
+				services.Warn(m, logging.IGNORE_FILE_OPS, i18n.LANGUAGEMAPPING.IgnoreInProgress)
 				return m, nil
 			}
 			if item.IndexState != "?" || item.WorkTree != "?" {
-				m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, i18n.LANGUAGEMAPPING.IgnoreTracked, false)
+				services.Warn(m, logging.IGNORE_FILE_OPS, i18n.LANGUAGEMAPPING.IgnoreTracked)
 				return m, nil
 			}
 			gitFiles := m.GitOperations.GitFiles

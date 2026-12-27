@@ -60,6 +60,7 @@ type GittiModel struct {
 	ShowPopUp                                                 atomic.Bool
 	PopUpType                                                 string
 	PopUpModel                                                interface{}
+	Motion                                                    Motion
 	Search                                                    Search
 	Selection                                                 Selection
 	Mouse                                                     Mouse

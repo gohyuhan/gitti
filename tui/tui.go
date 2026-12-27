@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/motion"
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 
 	failurePopUp "github.com/gohyuhan/gitti/tui/popup/failure"
@@ -66,6 +67,11 @@ func (gAM *GittiAppModel) Init() tea.Cmd {
 //
 // ------------------------------------
 func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	model, cmd := gAM.update(msg)
+	return model, tea.Batch(cmd, motion.Next(gAM.model))
+}
+
+func (gAM *GittiAppModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 	m := gAM.model
 	defer layout.Arrange(m)
@@ -172,7 +178,7 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				s.LeftPanelWidthRatio, s.RightPanelWidthRatio = msg.Ratio, 1-msg.Ratio
 			})
 			if err != nil {
-				m.GittiLogger.RegisterNewLog(logging.SAVE_SETTINGS_OPS, "", logging.WARN, err.Error(), false)
+				services.Warn(m, logging.SAVE_SETTINGS_OPS, err.Error())
 			}
 		}
 		return gAM, nil
@@ -202,7 +208,7 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if popUp, ok := m.PopUpModel.(*copypopup.Model); ok && popUp.ID == msg.PopupID {
 				popUp.Resolve(msg.Kind, msg.Value, msg.Err)
 				if msg.Err != nil {
-					m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, "", logging.WARN, fmt.Sprintf(i18n.LANGUAGEMAPPING.CopyLookupFailed, coreutils.EscapeControlCharacters(msg.Err.Error())), false)
+					services.Warn(m, logging.COPY_VALUE_OPS, fmt.Sprintf(i18n.LANGUAGEMAPPING.CopyLookupFailed, coreutils.EscapeControlCharacters(msg.Err.Error())))
 				}
 			}
 		}
@@ -213,7 +219,7 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case types.ClipboardReadMsg:
 		if msg.Err != nil {
 			reason := fmt.Sprintf(i18n.LANGUAGEMAPPING.PasteFailed, coreutils.EscapeControlCharacters(msg.Err.Error()))
-			m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, "", logging.WARN, reason, false)
+			services.Warn(m, logging.COPY_VALUE_OPS, reason)
 			return gAM, nil
 		}
 		if m.PopUpModel != msg.PopUp {
@@ -231,25 +237,25 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		labels := i18n.LANGUAGEMAPPING
 		switch {
 		case errors.Is(msg.Err, git.ErrIgnoreTracked):
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, labels.IgnoreTracked, false)
+			services.Warn(m, logging.IGNORE_FILE_OPS, labels.IgnoreTracked)
 		case errors.Is(msg.Err, git.ErrIgnoreNotUntracked):
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, labels.IgnoreNotUntracked, false)
+			services.Warn(m, logging.IGNORE_FILE_OPS, labels.IgnoreNotUntracked)
 		case msg.Err != nil && msg.Result.Wrote:
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, fmt.Sprintf(labels.IgnoreVerifyFailed, path, coreutils.EscapeControlCharacters(msg.Err.Error())), false)
+			services.Warn(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreVerifyFailed, path, coreutils.EscapeControlCharacters(msg.Err.Error())))
 		case msg.Err != nil:
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, fmt.Sprintf(labels.IgnoreFailed, path, coreutils.EscapeControlCharacters(msg.Err.Error())), false)
+			services.Warn(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreFailed, path, coreutils.EscapeControlCharacters(msg.Err.Error())))
 		case msg.Result.AlreadyPresent:
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreAlreadyPresent, path, git.QuoteFilePathName(msg.Result.IgnorePath)), logging.INFO, "", false)
+			services.Inform(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreAlreadyPresent, path, git.QuoteFilePathName(msg.Result.IgnorePath)))
 			if msg.Result.StillVisible {
-				m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, fmt.Sprintf(labels.IgnoreStillVisible, path), false)
+				services.Warn(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreStillVisible, path))
 			}
 		case msg.Result.StillVisible:
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, fmt.Sprintf(labels.IgnoreStillVisible, path), false)
+			services.Warn(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreStillVisible, path))
 		default:
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreSucceeded, path, git.QuoteFilePathName(msg.Result.IgnorePath)), logging.INFO, "", false)
+			services.Inform(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreSucceeded, path, git.QuoteFilePathName(msg.Result.IgnorePath)))
 		}
 		if msg.RefreshErr != nil {
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, fmt.Sprintf(labels.IgnoreRefreshFailed, coreutils.EscapeControlCharacters(msg.RefreshErr.Error())), false)
+			services.Warn(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreRefreshFailed, coreutils.EscapeControlCharacters(msg.RefreshErr.Error())))
 		} else {
 			needReinit := filesComponent.InitModifiedFilesList(m)
 			if m.CurrentSelectedComponent == constant.ModifiedFilesComponentPanel || m.DetailPanelParentComponent == constant.ModifiedFilesComponentPanel {

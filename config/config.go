@@ -102,6 +102,11 @@ func SetOverrideSigningUISuspend(override string) (string, error) {
 //	Set the ffMerge behaviour (ff or non ff for merge ops) and persist to config
 //
 // ------------------------------------
+func SetAnimation(animation string) (string, error) {
+	return setSwitch(animation, func(s *settings.GittiConfigSettings, isOn bool) { s.Animation = isOn }, i18n.LANGUAGEMAPPING.AnimationEnabled,
+		i18n.LANGUAGEMAPPING.AnimationDisabled, i18n.LANGUAGEMAPPING.AnimationSetError)
+}
+
 func SetFfMerge(ffMerge string) (string, error) {
 	return setSwitch(ffMerge, func(s *settings.GittiConfigSettings, isOn bool) { s.FfMerge = isOn }, i18n.LANGUAGEMAPPING.FfMergeEnabled,
 		i18n.LANGUAGEMAPPING.FfMergeDisabled, i18n.LANGUAGEMAPPING.FfMergeSetError)

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -36,13 +37,22 @@ func (app *testApp) dragText(from string, to string) string {
 	return app.copied(app.send(tea.MouseReleaseMsg{X: toX + ansi.StringWidth(to) - 1, Y: toY, Button: tea.MouseLeft}))
 }
 
+// resultOf runs a command without the timer of an animation that may come with it.
+func resultOf(cmd tea.Cmd) tea.Msg {
+	result := cmd()
+	if batch, ok := result.(tea.BatchMsg); ok {
+		return batch[0]()
+	}
+	return result
+}
+
 // copied returns the text that a command writes to the clipboard, and ends the copy.
 func (app *testApp) copied(cmd tea.Cmd) string {
 	app.t.Helper()
 	if !app.model.CopyInProgress || cmd == nil {
 		return ""
 	}
-	msg, ok := cmd().(types.CopyFinishedMsg)
+	msg, ok := resultOf(cmd).(types.CopyFinishedMsg)
 	if !ok {
 		app.t.Fatal("the command does not copy")
 	}
@@ -65,9 +75,6 @@ func TestDraggingOverADiffCopiesIt(t *testing.T) {
 	app := openDiff(t)
 	if got := app.dragText("one()", "one()"); got != "one()" {
 		t.Fatalf("one word: copied %q", got)
-	}
-	if !strings.Contains(app.View().Content, "\x1b[7mone()") {
-		t.Fatal("the copied text is not highlighted")
 	}
 	if got := app.dragText("two()", "one()"); got != "\tone()\n\ttwo()" {
 		t.Fatalf("two lines: copied %q", got)
@@ -163,7 +170,8 @@ func TestTheTerminalGetsTheTextWithoutAClipboard(t *testing.T) {
 	t.Setenv("SSH_CONNECTION", "")
 	t.Setenv("SSH_TTY", "")
 	app := newTestApp(t, manyCommits)
-	isSent := func(cmd tea.Cmd) bool { return cmd != nil && fmt.Sprint(cmd()) == "the text" }
+	app.model.Motion.NextTick = time.Now().Add(time.Second)
+	isSent := func(cmd tea.Cmd) bool { return cmd != nil && fmt.Sprint(resultOf(cmd)) == "the text" }
 	if isSent(app.send(types.CopyFinishedMsg{Value: "the text"})) {
 		t.Fatal("the text is sent to the terminal though it is in the clipboard")
 	}

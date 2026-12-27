@@ -155,7 +155,7 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				if option.Failed {
 					message = i18n.LANGUAGEMAPPING.CopyUnavailable
 				}
-				m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, "", logging.WARN, message, false)
+				services.Warn(m, logging.COPY_VALUE_OPS, message)
 				return m, nil
 			}
 			cmd, started := services.StartCopy(m, option.Value)

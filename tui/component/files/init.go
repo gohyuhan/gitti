@@ -3,6 +3,7 @@ package files
 import (
 	"charm.land/bubbles/v2/list"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/motion"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -36,6 +37,7 @@ func InitModifiedFilesList(m *types.GittiModel) bool {
 		}
 	}
 
+	glowChangedFiles(m, items)
 	previousModifiedFilesCount := len(m.CurrentRepoModifiedFilesInfoList.Items())
 
 	m.CurrentRepoModifiedFilesInfoList = utils.NewPanelList(&m.CurrentRepoModifiedFilesInfoList, items, GitModifiedFilesItemDelegate{})
@@ -60,4 +62,30 @@ func InitModifiedFilesList(m *types.GittiModel) bool {
 		return false
 	}
 	return true
+}
+
+// ------------------------------------
+//
+//	Let the files glow whose state is no longer the one before the user staged or unstaged them
+//
+// ------------------------------------
+func glowChangedFiles(m *types.GittiModel, items []list.Item) {
+	if !motion.IsStagingRecent(m) {
+		return
+	}
+	before := make(map[string]string, len(m.Motion.FilesBefore))
+	for _, item := range m.Motion.FilesBefore {
+		file := item.(GitModifiedFilesItem)
+		before[file.NewFilePathname] = file.IndexState + file.WorkTree
+	}
+	changed := map[string]bool{}
+	for _, item := range items {
+		file := item.(GitModifiedFilesItem)
+		if state, ok := before[file.NewFilePathname]; ok && state != file.IndexState+file.WorkTree {
+			changed[file.NewFilePathname] = true
+		}
+	}
+	if len(changed) > 0 {
+		motion.GlowFiles(m, changed)
+	}
 }

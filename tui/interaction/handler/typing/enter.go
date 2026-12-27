@@ -76,7 +76,7 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 				case git.RENAMEBRANCH:
 					// recheck: a merge, rebase, am, cherry-pick, revert or notes merge may have started while the popup was open
 					if m.CurrentGitRepoStatus != "" {
-						m.GittiLogger.RegisterNewLog(logging.RENAME_LOCAL_BRANCH_OPS, "", logging.WARN, fmt.Sprintf("Cannot rename branch while %s is in progress", m.CurrentGitRepoStatus), false)
+						services.Warn(m, logging.RENAME_LOCAL_BRANCH_OPS, fmt.Sprintf("Cannot rename branch while %s is in progress", m.CurrentGitRepoStatus))
 						break
 					}
 					// same name: just close the popup

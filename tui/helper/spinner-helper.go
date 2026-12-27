@@ -1,6 +1,7 @@
 package helper
 
 import (
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/constant"
 	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
@@ -17,7 +18,7 @@ import (
 //
 // ------------------------------------
 func UpdateSpinner(m *types.GittiModel, msg tea.Msg, cmds []tea.Cmd) []tea.Cmd {
-	if m.ShowPopUp.Load() {
+	if m.ShowPopUp.Load() && settings.GITTICONFIGSETTINGS.Animation {
 		switch m.PopUpType {
 		case constant.CommitPopUp:
 			if commitPopup, ok := m.PopUpModel.(*commitPopUp.GitCommitPopUpModel); ok && commitPopup.IsProcessing.Load() {

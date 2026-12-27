@@ -28,5 +28,5 @@ const (
 	SelectionPressed                // the button is down and the mouse did not move yet
 	SelectionDragged
 	SelectionByKeys
-	SelectionCopied // stays marked until the next key or click
+	SelectionCopied // is still shown for a moment
 )

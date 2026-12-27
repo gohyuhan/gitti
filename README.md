@@ -256,6 +256,7 @@ Merge and signing:
 
 ```bash
 gitti --ff-merge true                     # Fast-forward merge, no merge commit (default: false)
+gitti --animation false                   # Turn the short animations off (default: true)
 gitti --override-signing-ui-suspend true  # Do not suspend the UI for signing (default: false)
 ```
 

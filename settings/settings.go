@@ -46,6 +46,7 @@ type GittiConfigSettings struct {
 	ShowXLog                        int       `json:"show_x_log"`
 	OverrideSigningUISuspend        bool      `json:"override_signing_ui_suspend"`
 	FfMerge                         bool      `json:"ff_merge"`
+	Animation                       bool      `json:"animation"`
 }
 
 var GittiDefaultConfigSettings = GittiConfigSettings{
@@ -66,6 +67,7 @@ var GittiDefaultConfigSettings = GittiConfigSettings{
 	ShowXLog:                        3,
 	OverrideSigningUISuspend:        false,
 	FfMerge:                         false,
+	Animation:                       true,
 }
 
 // ------------------------------------

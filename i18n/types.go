@@ -60,6 +60,7 @@ type LanguageMapping struct {
 	FlagShowXLog                 string
 	FlagOverrideSigningUISuspend string
 	FlagFfMerge                  string
+	FlagAnimation                string
 	// Run Error
 	FailToGetCWD                string
 	TuiRunFail                  string
@@ -102,6 +103,9 @@ type LanguageMapping struct {
 	FfMergeEnabled                   string
 	FfMergeDisabled                  string
 	FfMergeSetError                  string
+	AnimationEnabled                 string
+	AnimationDisabled                string
+	AnimationSetError                string
 	// Gitti UI text
 	Branches                    string
 	ModifiedFiles               string

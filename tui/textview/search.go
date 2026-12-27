@@ -231,7 +231,7 @@ func highlightMatches(m *types.GittiModel, text *viewport.Model, lines []string)
 		}
 		for _, match := range matchColumns(search.Lines[row.Line], query) {
 			start, end := max(0, match.start-row.Column), min(text.Width(), match.end-row.Column)
-			lines[i] = highlight(lines[i], start, end, matchStyle)
+			lines[i] = Highlight(lines[i], start, end, matchStyle)
 		}
 	}
 }

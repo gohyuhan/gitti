@@ -5,6 +5,7 @@ import (
 
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/motion"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -46,6 +47,7 @@ func runGitOperationFromInput(m *types.GittiModel, popUp types.PopUpState, opera
 //
 // ------------------------------------
 func runStageOperation(m *types.GittiModel, operation func() error) {
+	motion.StageStarted(m)
 	runGitOperation(m, func() error {
 		err := operation()
 		if errors.Is(err, git.ErrGitBusy) {

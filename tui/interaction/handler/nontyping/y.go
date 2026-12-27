@@ -22,6 +22,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/worktree"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
+	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -30,7 +31,7 @@ func handleNonTypingyKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 		return m, nil
 	}
 	if m.CopyInProgress {
-		m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, "", logging.WARN, i18n.LANGUAGEMAPPING.CopyInProgress, false)
+		services.Warn(m, logging.COPY_VALUE_OPS, i18n.LANGUAGEMAPPING.CopyInProgress)
 		return m, nil
 	}
 	labels := i18n.LANGUAGEMAPPING

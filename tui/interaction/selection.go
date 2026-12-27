@@ -50,7 +50,7 @@ func handleSelectionKey(m *types.GittiModel, key string) (cmd tea.Cmd, isUsed bo
 
 // ------------------------------------
 //
-//	Copy the marked text. It stays marked until the next key or click.
+//	Copy the marked text
 //
 // ------------------------------------
 func copySelection(m *types.GittiModel) tea.Cmd {

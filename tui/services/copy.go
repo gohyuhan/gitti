@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/atotto/clipboard"
@@ -21,7 +22,7 @@ func StartCopy(m *types.GittiModel, value string) (tea.Cmd, bool) {
 		return nil, false
 	}
 	if m.CopyInProgress {
-		m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, "", logging.WARN, i18n.LANGUAGEMAPPING.CopyInProgress, false)
+		Warn(m, logging.COPY_VALUE_OPS, i18n.LANGUAGEMAPPING.CopyInProgress)
 		return nil, false
 	}
 	m.CopyInProgress = true
@@ -38,20 +39,21 @@ func StartCopy(m *types.GittiModel, value string) (tea.Cmd, bool) {
 //
 // ------------------------------------
 func FinishCopy(m *types.GittiModel, copied types.CopyFinishedMsg) tea.Cmd {
+	m.Motion.CopiedTime = time.Now()
 	labels := i18n.LANGUAGEMAPPING
 	isRemote := os.Getenv("SSH_CONNECTION") != "" || os.Getenv("SSH_TTY") != ""
 	switch {
 	case isRemote:
-		m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, labels.CopySentToTerminal, logging.INFO, "", false)
+		Inform(m, logging.COPY_VALUE_OPS, labels.CopySentToTerminal)
 	case copied.Err != nil:
 		reason := fmt.Sprintf(labels.CopyFailed, utils.EscapeControlCharacters(copied.Err.Error()))
-		m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, "", logging.WARN, reason+"\n"+labels.CopySentToTerminal, false)
+		Warn(m, logging.COPY_VALUE_OPS, reason+"\n"+labels.CopySentToTerminal)
 	default:
 		result := fmt.Sprintf(labels.CopySucceeded, utils.EscapeControlCharacters(copied.Value))
 		if lines := 1 + strings.Count(copied.Value, "\n"); lines > 1 {
 			result = fmt.Sprintf(labels.CopyLinesSucceeded, lines)
 		}
-		m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, result, logging.INFO, "", false)
+		Inform(m, logging.COPY_VALUE_OPS, result)
 		return nil
 	}
 	return tea.SetClipboard(copied.Value)

@@ -112,6 +112,7 @@ func newRootCommand(repoPath string, runTui func()) *cobra.Command {
 	setNumber("show-x-log", text.FlagShowXLog, config.SetShowXLog)
 	setText("override-signing-ui-suspend", text.FlagOverrideSigningUISuspend, config.SetOverrideSigningUISuspend)
 	setText("ff-merge", text.FlagFfMerge, config.SetFfMerge)
+	setText("animation", text.FlagAnimation, config.SetAnimation)
 
 	root.RunE = func(command *cobra.Command, _ []string) error {
 		var given []string

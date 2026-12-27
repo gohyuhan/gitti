@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
+	"github.com/gohyuhan/gitti/tui/motion"
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
 	"github.com/gohyuhan/gitti/tui/textview"
 
@@ -112,13 +113,38 @@ func renderListPanel(m *types.GittiModel, component string, place types.Place) s
 	}
 	panelList, _ := PanelList(m, component)
 	width := titleWidth(place)
+	view := panelList.View()
+	if component == constant.ModifiedFilesComponentPanel {
+		view = withGlowingFiles(m, view, place.Width-borders)
+	}
 	return drawPanel(m, component, style.Frame{
 		Title:      panelTitle(m, component, width),
 		Footer:     panelFooter(m, component, width),
 		Width:      place.Width,
 		Height:     place.Height,
 		IsSelected: m.CurrentSelectedComponent == component,
-	}, panelList.View())
+	}, view)
+}
+
+// ------------------------------------
+//
+//	Draw the glow over the files that were just staged or unstaged
+//
+// ------------------------------------
+func withGlowingFiles(m *types.GittiModel, view string, width int) string {
+	if m.Motion.GlowingFiles == nil {
+		return view
+	}
+	lines := strings.Split(view, "\n")
+	files := &m.CurrentRepoModifiedFilesInfoList
+	first, last := files.Paginator.GetSliceBounds(len(files.Items()))
+	for i, item := range files.Items()[first:last] {
+		file := item.(filesComponent.GitModifiedFilesItem)
+		if start, isGlowing := motion.FileGlowStart(m, file.NewFilePathname, width); isGlowing && i < len(lines) {
+			lines[i] = textview.Highlight(ansi.Truncate(lines[i]+strings.Repeat(" ", width), width, ""), start, width, style.GlowStyle)
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 // ------------------------------------
@@ -471,13 +497,15 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 		}
 		search = textview.SearchStatus(m, width) + "  "
 	}
-	return m.Drawing.Part("keys", types.DrawingInput{Width: width, Contents: [5]string{strings.Join(keys, "\x00"), search}}, func() string {
-		version := " " + gitticonst.APPVERSION
-		if width < minColumnsWithVersion {
-			version = ""
-		}
-		line := search + fitKeyBindingLine(keys, width-ansi.StringWidth(version+search))
+	right := ""
+	if notice := motion.Notice(m, width*2/3); notice != "" {
+		right = " " + notice
+	} else if width >= minColumnsWithVersion {
+		right = " " + style.NewStyle.Foreground(style.ColorYellowWarm).Render(gitticonst.APPVERSION)
+	}
+	return m.Drawing.Part("keys", types.DrawingInput{Width: width, Contents: [5]string{strings.Join(keys, "\x00"), search, right}}, func() string {
+		line := search + fitKeyBindingLine(keys, width-ansi.StringWidth(right+search))
 		return style.BottomKeyBindingStyle.Width(width).Height(hintRows).
-			Render(line + strings.Repeat(" ", max(0, width-ansi.StringWidth(line)-ansi.StringWidth(version))) + style.NewStyle.Foreground(style.ColorYellowWarm).Render(version))
+			Render(line + strings.Repeat(" ", max(0, width-ansi.StringWidth(line+right))) + right)
 	})
 }

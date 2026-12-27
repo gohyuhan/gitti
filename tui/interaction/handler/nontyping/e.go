@@ -13,6 +13,7 @@ import (
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	commitLogPopUp "github.com/gohyuhan/gitti/tui/popup/commitlog"
 	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
+	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -45,7 +46,7 @@ func handleNonTypingeKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 				if selectedBranch != nil {
 					// renaming in the middle of a merge, rebase, am, cherry-pick, revert or notes merge could break that operation
 					if m.CurrentGitRepoStatus != "" {
-						m.GittiLogger.RegisterNewLog(logging.RENAME_LOCAL_BRANCH_OPS, "", logging.WARN, fmt.Sprintf("Cannot rename branch while %s is in progress", m.CurrentGitRepoStatus), false)
+						services.Warn(m, logging.RENAME_LOCAL_BRANCH_OPS, fmt.Sprintf("Cannot rename branch while %s is in progress", m.CurrentGitRepoStatus))
 						return m, nil
 					}
 					branchItem := selectedBranch.(branch.GitBranchItem)
