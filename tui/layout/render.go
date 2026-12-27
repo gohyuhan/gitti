@@ -2,6 +2,7 @@ package layout
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -316,13 +317,28 @@ func renderLogComponentPanel(width int, height int, m *types.GittiModel) string 
 
 // ------------------------------------
 //
+//	Join the key hints into one line of at most width cells. Hints that do not fit are left
+//	out from the end, except the last one: it is the way to all keys, or out of a popup.
+//
+// ------------------------------------
+func fitKeyBindingLine(keys []string, width int) string {
+	const separator = " | "
+	line := strings.Join(keys, separator)
+	for shown := len(keys) - 2; lipgloss.Width(line) > width && shown >= 0; shown-- {
+		line = strings.Join(append(slices.Clone(keys[:shown]), keys[len(keys)-1]), separator)
+	}
+	return utils.TruncateString(line, width)
+}
+
+// ------------------------------------
+//
 //	Render the keybinding help bar at the bottom of the screen. Shows
-//	context-sensitive key hints for the currently focused panel, with the
-//	app version right-aligned.
+//	context-sensitive key hints for the currently focused panel, the most
+//	useful first, with the app version right-aligned.
 //
 // ------------------------------------
 func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
-	keys := []string{""} // to prevent a misconfiguration on key binding will not crash the program
+	keys := i18n.LANGUAGEMAPPING.KeyBindingForGitStatusComponent // the hints that hold everywhere, for a panel without its own
 
 	if m.ShowPopUp.Load() {
 		//-----------------------------
@@ -640,10 +656,8 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 		}
 	}
 
-	var keyBindingLine string
-	keyBindingLine = strings.Join(keys, "  |  ")
 	processedWidth := width - lipgloss.Width(gitticonst.APPVERSION) - 3
-	keyBindingLine = utils.TruncateString(keyBindingLine, processedWidth)
+	keyBindingLine := fitKeyBindingLine(keys, processedWidth)
 	versionLine := style.NewStyle.Foreground(style.ColorYellowWarm).Render(gitticonst.APPVERSION)
 	parsedKeyBindingLine := style.NewStyle.Width(processedWidth).Align(lipgloss.Left).Render(keyBindingLine)
 
