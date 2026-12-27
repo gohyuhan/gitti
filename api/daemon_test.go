@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fsnotify/fsnotify"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/i18n"
@@ -197,6 +199,38 @@ func TestTheDaemonNoticesWhatEachGitCommandChanges(t *testing.T) {
 			if got := shown[name]; name != "files" && !reflect.DeepEqual(got, want) || name == "files" && reflect.ValueOf(got).Len() != reflect.ValueOf(want).Len() {
 				t.Errorf("after git %v the %s are\n%v\nwant\n%v", step, name, got, want)
 			}
+		}
+	}
+}
+
+func TestTheDaemonKeepsUpWithManyNewFolders(t *testing.T) {
+	r := newDaemonRepo(t)
+	heads := filepath.Join(".git", "refs", "heads")
+	for i := range 300 {
+		if err := os.MkdirAll(filepath.Join(r.dir, heads, fmt.Sprintf("folder%d", i), "sub"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.quiet()
+	r.git("commit", "-q", "--allow-empty", "-m", "after the folders")
+	r.git("branch", "folder299/sub/branch")
+	r.quiet()
+	operations := GITDAEMON.gitOperations.Load()
+	if commits := operations.GitCommitLog.GitCommitLogOutput(); len(commits) != 2 {
+		t.Errorf("the daemon knows %d commits, want 2", len(commits))
+	}
+	if branches := operations.GitBranch.AllBranches(); len(branches) != 1 {
+		t.Errorf("the daemon knows the branches %v, want the one in a new folder", branches)
+	}
+}
+
+func TestLostEventsReadEverythingAgain(t *testing.T) {
+	r := newDaemonRepo(t)
+	GITDAEMON.watcher.Errors <- fsnotify.ErrEventOverflow
+	updates := r.quiet()
+	for _, want := range []string{git.GIT_FILES_STATUS_UPDATE, git.GIT_COMMITLOG_UPDATE, git.GIT_TAG_UPDATE, git.GIT_STASH_UPDATE, git.GIT_REMOTE_UPDATE} {
+		if !slices.Contains(updates, want) {
+			t.Errorf("%s is not sent: %v", want, updates)
 		}
 	}
 }

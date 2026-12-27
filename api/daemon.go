@@ -11,7 +11,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"charm.land/lipgloss/v2"
 	"github.com/fsnotify/fsnotify"
 
 	"github.com/gohyuhan/gitti/api/git"
@@ -36,6 +35,7 @@ type GitDaemon struct {
 	worktrees                           refresher
 	isFetchRequested                    atomic.Bool
 	outdated                            map[*refresher]bool // changed since the last refresh; only the event loop uses it
+	newlyWatched                        chan string         // folders whose changes are watched from now on
 	isFetchRequestedByUser              atomic.Bool
 	watcherTimer                        *time.Timer
 	gitFilesActiveTimer                 *time.Timer
@@ -82,6 +82,7 @@ func InitGitDaemon(absoluteMainGitPath string, updateChannel chan string, gitOpe
 		stopChannel:                         make(chan struct{}),
 		errorLog:                            make([]error, 0),
 		outdated:                            make(map[*refresher]bool),
+		newlyWatched:                        make(chan string),
 		updateChannel:                       updateChannel,
 		daemonReceiverChannel:               daemonReceiverChannel,
 		allowCommitGraphWrite:               allowCommitGraphWrite,
@@ -204,6 +205,29 @@ func (gd *GitDaemon) watchPath() {
 
 // ------------------------------------
 //
+//	Watch a folder that was created after the start, with the folders in it, and report it to the
+//	event loop: git may have written into it before it was watched. This must not run on the event
+//	loop: on Windows, Add waits until all events are read.
+//
+// ------------------------------------
+func (gd *GitDaemon) watchNewFolder(folder string) {
+	filepath.WalkDir(folder, func(path string, d fs.DirEntry, err error) error {
+		if err == nil && d.IsDir() {
+			if gd.isSkippableGitDir(path) {
+				return fs.SkipDir
+			}
+			_ = gd.watcher.Add(path)
+		}
+		return nil
+	})
+	select {
+	case gd.newlyWatched <- folder:
+	case <-gd.stopChannel:
+	}
+}
+
+// ------------------------------------
+//
 //	Report whether path is a metadata dir directly under a git dir root (the
 //	top-level .git or any submodule gitdir under .git/modules/...) that is
 //	noisy/irrelevant to git state and should not be watched. The parent is
@@ -247,13 +271,14 @@ func (gd *GitDaemon) Start() {
 			select {
 			case event := <-gd.watcher.Events:
 				if gd.isRelevantEvent(event) {
-					for _, part := range gd.partsThatDependOn(event.Name) {
-						gd.outdated[part] = true
-					}
-					gd.resetDebounce()
+					gd.markOutdated(event.Name)
 				}
+			case folder := <-gd.newlyWatched:
+				gd.markOutdated(folder)
 			case err := <-gd.watcher.Errors:
-				lipgloss.Println("Watcher error:", err)
+				// changes can have been missed, so everything is read again
+				gd.gittiLogger.RegisterNewLog(logging.WATCH_REPOSITORY_OPS, "", logging.WARN, err.Error(), true)
+				gd.markOutdated(gd.mainGitRepoPath)
 
 			case <-gd.watcherTimer.C:
 				for part := range gd.outdated {
@@ -284,6 +309,18 @@ func (gd *GitDaemon) Start() {
 			}
 		}
 	}()
+}
+
+// ------------------------------------
+//
+//	Refresh the parts that depend on a changed file or folder once the changes have come to rest
+//
+// ------------------------------------
+func (gd *GitDaemon) markOutdated(path string) {
+	for _, part := range gd.partsThatDependOn(path) {
+		gd.outdated[part] = true
+	}
+	gd.resetDebounce()
 }
 
 // ------------------------------------
@@ -351,19 +388,9 @@ func (gd *GitDaemon) isRelevantEvent(event fsnotify.Event) bool {
 		return false
 	}
 
-	// Handle new directories
-	if event.Op&fsnotify.Create == fsnotify.Create {
-		fi, err := os.Stat(event.Name)
-		if err == nil && fi.IsDir() {
-			filepath.WalkDir(event.Name, func(path string, d fs.DirEntry, err error) error {
-				if err == nil && d.IsDir() {
-					if gd.isSkippableGitDir(path) {
-						return fs.SkipDir
-					}
-					_ = gd.watcher.Add(path)
-				}
-				return nil
-			})
+	if event.Has(fsnotify.Create) {
+		if info, err := os.Stat(event.Name); err == nil && info.IsDir() {
+			go gd.watchNewFolder(event.Name)
 		}
 		return true
 	}
