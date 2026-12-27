@@ -29,6 +29,11 @@ func UpdateDetailContent(m *types.GittiModel, update types.DetailPanelStateAndLa
 		m.ShownDiffSource = git.DiffSource{}
 		m.IsShownDiffSourceOutdated = false
 	}
+	var stageType string
+	var line int
+	if focused := utils.DetailPanel(m, m.CurrentSelectedComponent); focused != nil {
+		stageType, line = focused.StageType, focused.Line
+	}
 	for i := range m.Details {
 		m.Details[i].DetailContent = update.Contents[i]
 		m.Details[i].Viewport.SetContent(utils.ExpandTabs(update.Contents[i].Text))
@@ -43,7 +48,26 @@ func UpdateDetailContent(m *types.GittiModel, update types.DetailPanelStateAndLa
 	if !canEditLines(m) {
 		m.IsLineEditingState.Store(false)
 	}
+	if m.IsLineEditingState.Load() {
+		focusChanges(m, stageType, line)
+	}
 	ResizeDetailPanels(m)
+}
+
+// ------------------------------------
+//
+//	Put the line cursor on a line of the staged or of the unstaged changes. They change panels when
+//	a file gets its first staged change or loses its last one.
+//
+// ------------------------------------
+func focusChanges(m *types.GittiModel, stageType string, line int) {
+	for i, component := range []string{constant.DetailComponentPanel, constant.DetailComponentPanelTwo} {
+		if m.Details[i].StageType == stageType {
+			m.CurrentSelectedComponent = component
+			m.Details[i].Line = line
+			return
+		}
+	}
 }
 
 // ------------------------------------
@@ -56,7 +80,11 @@ func ClearDetailPanels(m *types.GittiModel) {
 	m.ShowDetailPanelTwo.Store(false)
 	for i := range m.Details {
 		detail := &m.Details[i]
-		detail.DetailContent = types.DetailContent{}
+		stageType := ""
+		if m.IsLineEditingState.Load() {
+			stageType = detail.StageType
+		}
+		detail.DetailContent = types.DetailContent{StageType: stageType}
 		detail.Viewport.SetContent("")
 		detail.Viewport.SetXOffset(0)
 		detail.Viewport.SetYOffset(0)
