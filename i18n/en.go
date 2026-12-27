@@ -1108,6 +1108,16 @@ var enGlobalKeyBinding = []KeyBindingMappingFormat{
 		LineType:        INFO,
 	},
 	{
+		KeyBindingLine:  "click / double click",
+		TitleOrInfoLine: "focus, select a row or show a tab / like enter, or pick in a list with [ ]",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "drag",
+		TitleOrInfoLine: "move the border between the left and the right panels",
+		LineType:        INFO,
+	},
+	{
 		KeyBindingLine:  "C",
 		TitleOrInfoLine: "Universal Continue for paused Git Operation (Rebase, Merge, Cherry-pick, etc.)",
 		LineType:        INFO,

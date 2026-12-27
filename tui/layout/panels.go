@@ -89,3 +89,23 @@ func PanelAt(m *types.GittiModel, x int, y int) (component string, top int) {
 	}
 	return "", 0
 }
+
+// ------------------------------------
+//
+//	Report whether the column x is the border between the lists and the details next to them
+//
+// ------------------------------------
+func IsDivider(m *types.GittiModel, x int, y int) bool {
+	right := m.Places.Details.X
+	return right > 0 && y < m.Height-hintRows && (x == right || x == right-1)
+}
+
+// ------------------------------------
+//
+//	Return the share of the window that makes the left panels columns wide
+//
+// ------------------------------------
+func LeftPanelRatio(m *types.GittiModel, columns int) float64 {
+	// half a column more, so that rounding never makes them narrower
+	return (float64(columns) + 0.5) / float64(max(1, m.Width))
+}

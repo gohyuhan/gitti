@@ -13,7 +13,10 @@ import (
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
-const tabSeparator = " • "
+const (
+	tabSeparator = " • "
+	numberFormat = "[%d] "
+)
 
 // tab is one of the lists that share a panel. Its icon is from https://www.nerdfonts.com/cheat-sheet
 type tab struct {
@@ -100,7 +103,7 @@ func panelTitle(m *types.GittiModel, component string, width int) string {
 	shown := shownTab(m, component)
 	return m.Drawing.Part("title"+component, types.DrawingInput{Width: width, Contents: [5]string{shown}}, func() string {
 		number, tabs := panelTabs(component)
-		numberLabel := fmt.Sprintf("[%d] ", number)
+		numberLabel := fmt.Sprintf(numberFormat, number)
 		title := style.TitleCurrentComponentStyle.Render(numberLabel)
 		for i, label := range tabLabels(tabs, shown, width-len(numberLabel)) {
 			if i > 0 {
@@ -114,6 +117,33 @@ func panelTitle(m *types.GittiModel, component string, width int) string {
 		}
 		return title
 	})
+}
+
+// ------------------------------------
+//
+//	Return the tab of a left panel at the column x of its title, or "" when there is none
+//
+// ------------------------------------
+func TabAt(m *types.GittiModel, component string, x int) string {
+	place := m.Places.Left[indexOfPanel(component)]
+	number, tabs := panelTabs(component)
+	numberWidth := len(fmt.Sprintf(numberFormat, number))
+	left := place.X + 2 + numberWidth
+	if place.Height == 1 {
+		left--
+	}
+	for i, label := range tabLabels(tabs, shownTab(m, component), titleWidth(place)-numberWidth) {
+		right := left + ansi.StringWidth(label)
+		if x >= left && x < right {
+			return tabs[i].component
+		}
+		left = right + ansi.StringWidth(tabSeparator)
+	}
+	return ""
+}
+
+func titleWidth(place types.Place) int {
+	return place.Width - borders - 2 // without the corners
 }
 
 // ------------------------------------

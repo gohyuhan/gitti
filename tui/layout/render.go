@@ -110,7 +110,7 @@ func renderListPanel(m *types.GittiModel, component string, place types.Place) s
 		return ""
 	}
 	panelList, _ := PanelList(m, component)
-	width := place.Width - borders - 2 // without the corners
+	width := titleWidth(place)
 	return drawPanel(m, component, style.Frame{
 		Title:      panelTitle(m, component, width),
 		Footer:     panelFooter(m, component, width),

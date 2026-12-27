@@ -24,7 +24,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -36,6 +35,7 @@ import (
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui"
+	"github.com/gohyuhan/gitti/tui/interaction"
 	"github.com/gohyuhan/gitti/updater"
 )
 
@@ -85,28 +85,10 @@ func runTui(repoPath string) {
 		updater.AutoUpdater()
 	}
 
-	lastMouseSignal := time.Now()
-	mouseThrottleFrequency := 16 * time.Millisecond
-
-	// throttle mouse messages to ~60Hz cap (~62.5 events/sec at 16ms)
-	mouseThrottle := func(m tea.Model, msg tea.Msg) tea.Msg {
-		if _, ok := msg.(tea.MouseClickMsg); ok {
-			// clicks are discrete actions, dropping one loses user input
-			return msg
-		}
-		if _, ok := msg.(tea.MouseMsg); ok {
-			if time.Since(lastMouseSignal) < mouseThrottleFrequency {
-				return nil // Drop the message entirely
-			}
-			lastMouseSignal = time.Now()
-		}
-		return msg
-	}
-
 	gittiAppModel := tui.NewGittiAppModel(tuiUpdateChannel, gitRepoPathInfo.TopLevelRepoPath, gitRepoPathInfo.RepoName, gitOperations, gittiLogging, daemonUpdateChannel, gitUpdateChannel)
 	gitti := tea.NewProgram(
 		gittiAppModel,
-		tea.WithFilter(mouseThrottle),
+		tea.WithFilter(interaction.MouseThrottle()),
 	)
 
 	tui.StartGitUpdateListener(gitti, gitUpdateChannel)

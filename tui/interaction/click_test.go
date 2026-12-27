@@ -16,6 +16,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/initialize"
 	"github.com/gohyuhan/gitti/tui/internal/apptest"
 	"github.com/gohyuhan/gitti/tui/layout"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 func TestClickOnCommitFilesComponentPanel(t *testing.T) {
@@ -45,7 +46,8 @@ func TestClickOnCommitFilesComponentPanel(t *testing.T) {
 		commitfiles.GitCommitFileItem{CommitHash: "c1", Status: "M", FilePathname: "file1.txt"},
 		commitfiles.GitCommitFileItem{CommitHash: "c1", Status: "A", FilePathname: "file2.txt"},
 	}
-	m.CurrentRepoCommitFilesList = list.New(items, commitfiles.GitCommitFileItemDelegate{}, 48, 10)
+	m.CurrentRepoCommitFilesList = utils.NewPanelList(&list.Model{}, items, commitfiles.GitCommitFileItemDelegate{})
+	m.CurrentRepoCommitFilesList.SetSize(48, 10)
 	m.CurrentSelectedComponent = constant.CommitFilesComponentPanel
 
 	// 1. Click on second item of commit files panel

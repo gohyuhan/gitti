@@ -60,6 +60,7 @@ type GittiModel struct {
 	ShowPopUp                                                 atomic.Bool
 	PopUpType                                                 string
 	PopUpModel                                                interface{}
+	Mouse                                                     Mouse
 	PopUpFit                                                  PopUpFit
 	PopUpParts                                                []PopUpPart
 	PopUpPlace                                                Place

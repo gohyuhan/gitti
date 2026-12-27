@@ -1111,6 +1111,16 @@ var jaGlobalKeyBinding = []KeyBindingMappingFormat{
 		LineType:        INFO,
 	},
 	{
+		KeyBindingLine:  "クリック / ダブルクリック",
+		TitleOrInfoLine: "フォーカス、行の選択、タブの表示 / Enter と同じ、[ ] のあるリストでは選択",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "ドラッグ",
+		TitleOrInfoLine: "左右のパネルの境界を動かす",
+		LineType:        INFO,
+	},
+	{
 		KeyBindingLine:  "C",
 		TitleOrInfoLine: "一時停止中のGit操作（リベース、マージ、チェリーピックなど）を再開",
 		LineType:        INFO,

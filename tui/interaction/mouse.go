@@ -12,19 +12,27 @@ import (
 
 // ------------------------------------
 //
-//	Handle mouse interactions: a left click focuses a panel and selects a list row, the wheel
-//	moves the list or text under the mouse, or the open popup
+//	Handle mouse interactions: a left click acts on what is under the mouse, a drag moves the border
+//	between the left and the right panels, and the wheel moves the list or text under the mouse, or
+//	the open popup
 //
 // ------------------------------------
 func GittiMouseInteraction(msg tea.MouseMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if clickMsg, ok := msg.(tea.MouseClickMsg); ok && clickMsg.Mouse().Button == tea.MouseLeft {
-		return handleLeftMouseClick(clickMsg, m)
-	}
-	if _, ok := msg.(tea.MouseWheelMsg); !ok {
+	mouse := msg.Mouse()
+	switch msg := msg.(type) {
+	case tea.MouseClickMsg:
+		if mouse.Button == tea.MouseLeft {
+			return handleLeftMouseClick(msg, m)
+		}
 		return m, nil
+	case tea.MouseMotionMsg:
+		return drag(m, mouse)
+	case tea.MouseReleaseMsg:
+		model, cmd := drag(m, mouse)
+		m.Mouse.IsDividerDragged = false
+		return model, cmd
 	}
 
-	mouse := msg.Mouse()
 	switch mouse.Button {
 	case tea.MouseWheelLeft:
 		handleSidewaysWheel(m, mouse, -1)
@@ -36,6 +44,18 @@ func GittiMouseInteraction(msg tea.MouseMsg, m *types.GittiModel) (*types.GittiM
 		}
 	}
 	return m, nil
+}
+
+// ------------------------------------
+//
+//	Move the border between the left and the right panels along with the mouse while it is dragged
+//
+// ------------------------------------
+func drag(m *types.GittiModel, mouse tea.Mouse) (*types.GittiModel, tea.Cmd) {
+	if !m.Mouse.IsDividerDragged {
+		return m, nil
+	}
+	return nontyping.SetLeftPanelRatio(m, layout.LeftPanelRatio(m, mouse.X+m.Mouse.DividerGrab))
 }
 
 // ------------------------------------

@@ -29,6 +29,15 @@ func HandleTypingPaste(msg tea.PasteMsg, m *types.GittiModel) (*types.GittiModel
 
 // ------------------------------------
 //
+//	Give the focus to a clicked input of a popup
+//
+// ------------------------------------
+func FocusInput(popUp types.InputPopUp, input types.Input) {
+	typing.FocusInput(popUp, input)
+}
+
+// ------------------------------------
+//
 //	Entry point for key presses while no input is focused.
 //	The per-key handlers live in the nontyping package, one file per key.
 //

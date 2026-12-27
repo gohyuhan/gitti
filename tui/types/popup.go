@@ -47,8 +47,9 @@ type SizedPart interface {
 
 // PopUpPart is a part of the open popup and its place, on the screen when the popup is drawn
 type PopUpPart struct {
-	View  PopUpPartView
-	Place Place
+	View       PopUpPartView
+	Place      Place
+	HiddenRows int // rows above Place that do not fit into the window
 }
 
 // PopUpFit is what makes the open popup fit into the window
@@ -58,4 +59,9 @@ type PopUpFit struct {
 
 	TextOf  any // the popup that TextRow belongs to
 	TextRow int // the first visible row of a popup without a list, an input or a text that scrolls
+}
+
+// MultiPartPopUp is a popup with several lists or texts. FocusPart moves the focus to one of them.
+type MultiPartPopUp interface {
+	FocusPart(part PopUpPartView)
 }

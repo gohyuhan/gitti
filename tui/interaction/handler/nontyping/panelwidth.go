@@ -14,14 +14,22 @@ const quietTimeBeforeSaving = 500 * time.Millisecond
 
 // ------------------------------------
 //
-//	Make the left panels wider or narrower. The width is saved once it stays the same for a moment.
+//	Make the left panels wider or narrower
 //
 // ------------------------------------
 func changeLeftPanelRatio(m *types.GittiModel, change float64) (*types.GittiModel, tea.Cmd) {
 	if m.ShowPopUp.Load() {
 		return m, nil
 	}
-	ratio := math.Round((m.WindowLeftPanelRatio+change)*100) / 100
+	return SetLeftPanelRatio(m, math.Round((m.WindowLeftPanelRatio+change)*100)/100)
+}
+
+// ------------------------------------
+//
+//	Give the left panels a share of the window, and save it once it stays the same for a moment
+//
+// ------------------------------------
+func SetLeftPanelRatio(m *types.GittiModel, ratio float64) (*types.GittiModel, tea.Cmd) {
 	ratio = max(settings.MINLEFTPANELWIDTHRATIO, min(settings.MAXLEFTPANELWIDTHRATIO, ratio))
 	if ratio == m.WindowLeftPanelRatio {
 		return m, nil

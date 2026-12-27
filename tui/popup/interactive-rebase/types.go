@@ -501,3 +501,9 @@ func (popUp *InteractiveRebaseFixupSquashCommitPopUpModel) Inputs() []types.Inpu
 func (popUp *InteractiveRebaseRewordCommitPopUpModel) Inputs() []types.Input {
 	return []types.Input{&popUp.MessageTextInput, &popUp.DescriptionTextAreaInput}
 }
+
+// FocusPart moves the focus to the list or to the text
+func (p *InteractiveRebaseFixupSquashSelectionPopUpModel) FocusPart(part types.PopUpPartView) {
+	p.IsCommitListSelected = part == &p.CommitList
+	p.IsCommitFixupSquashViewportSelected = part == &p.CommitFixupSquashViewport
+}

@@ -1110,6 +1110,16 @@ var zhHantGlobalKeyBinding = []KeyBindingMappingFormat{
 		LineType:        INFO,
 	},
 	{
+		KeyBindingLine:  "按一下 / 按兩下",
+		TitleOrInfoLine: "聚焦面板、選取一列或顯示分頁 / 等同於 Enter，在帶有 [ ] 的清單中為勾選",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "拖曳",
+		TitleOrInfoLine: "移動左右面板之間的分界線",
+		LineType:        INFO,
+	},
+	{
 		KeyBindingLine:  "C",
 		TitleOrInfoLine: "繼續進行已暫停的 Git 操作 (Rebase, Merge, Cherry-pick 等)",
 		LineType:        INFO,

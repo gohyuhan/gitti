@@ -263,3 +263,9 @@ func (popUp *CreateBranchBasedOnRemotePopUpModel) Inputs() []types.Input {
 func (popUp *ChooseRemoteBranchOptionPopUpModel) Inputs() []types.Input {
 	return []types.Input{&popUp.FilteringInput}
 }
+
+// FocusPart moves the focus to one of the two lists
+func (p *ChooseBranchOptionForMergePopUpModel) FocusPart(part types.PopUpPartView) {
+	p.BranchOptionSectionSelected.Store(part == &p.BranchOptionList)
+	p.SelectedBranchSectionSelected.Store(part == &p.SelectedBranchList)
+}

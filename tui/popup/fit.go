@@ -118,21 +118,21 @@ func cropRows(m *types.GittiModel, lines []string, height int) []string {
 	}
 	fit.TextRow = first
 	for i := range m.PopUpParts {
-		m.PopUpParts[i].Place = visiblePlace(m.PopUpParts[i].Place, first, visible)
+		hideRows(&m.PopUpParts[i], first, visible)
 	}
 	return slices.Concat(lines[:1], rows[first:first+visible], lines[len(lines)-1:])
 }
 
 // ------------------------------------
 //
-//	Return the place of a part after first rows are gone above it, cut to the visible rows
+//	Move a part up by the first rows that are gone above it, and cut it to the visible rows
 //
 // ------------------------------------
-func visiblePlace(place types.Place, first int, visible int) types.Place {
-	top, bottom := place.Y-first, place.Y-first+place.Height
-	place.Y = max(1, top)
-	place.Height = max(0, min(bottom, visible+1)-place.Y)
-	return place
+func hideRows(part *types.PopUpPart, first int, visible int) {
+	top, bottom := part.Place.Y-first, part.Place.Y-first+part.Place.Height
+	part.Place.Y = max(1, top)
+	part.Place.Height = max(0, min(bottom, visible+1)-part.Place.Y)
+	part.HiddenRows = part.Place.Y - top
 }
 
 // ------------------------------------

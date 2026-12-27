@@ -1110,6 +1110,16 @@ var zhHansGlobalKeyBinding = []KeyBindingMappingFormat{
 		LineType:        INFO,
 	},
 	{
+		KeyBindingLine:  "单击 / 双击",
+		TitleOrInfoLine: "聚焦面板、选择一行或显示标签页 / 等同于回车，在带 [ ] 的列表中为勾选",
+		LineType:        INFO,
+	},
+	{
+		KeyBindingLine:  "拖动",
+		TitleOrInfoLine: "移动左右面板之间的分界线",
+		LineType:        INFO,
+	},
+	{
 		KeyBindingLine:  "C",
 		TitleOrInfoLine: "继续进行已暂停的 Git 操作 (Rebase, Merge, Cherry-pick 等)",
 		LineType:        INFO,
