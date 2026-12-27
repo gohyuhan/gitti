@@ -75,16 +75,8 @@ func GittiMainPageView(m *types.GittiModel) string {
 	logPanel := renderLogComponentPanel(m.DetailComponentPanelWidth, m.LogComponentPanelHeight, m)
 	bottomBar := renderKeyBindingComponentPanel(m.Width, m)
 
-	leftPanels := [5]string{GitStatusPanel, localBranchesOrTagOrRemotePanel, modifiedFilesPanel, commitLogOrRefLogPanel, stashFilesPanel}
-	leftColumn := m.Drawing.Part("leftColumn", types.DrawingInput{Contents: leftPanels}, func() string {
-		return lipgloss.JoinVertical(lipgloss.Left, leftPanels[:]...)
-	})
-	rightColumn := m.Drawing.Part("rightColumn", types.DrawingInput{Contents: [5]string{detailPanel, logPanel}}, func() string {
-		return lipgloss.JoinVertical(lipgloss.Left, detailPanel, logPanel)
-	})
-	mainView := m.Drawing.Part("mainPage", types.DrawingInput{Contents: [5]string{leftColumn, rightColumn, bottomBar}}, func() string {
-		return lipgloss.JoinVertical(lipgloss.Left, lipgloss.JoinHorizontal(lipgloss.Top, leftColumn, rightColumn), bottomBar)
-	})
+	leftColumn := joinRows(GitStatusPanel, localBranchesOrTagOrRemotePanel, modifiedFilesPanel, commitLogOrRefLogPanel, stashFilesPanel)
+	mainView := joinRows(joinColumns(leftColumn, joinRows(detailPanel, logPanel)), bottomBar)
 
 	if m.ShowPopUp.Load() {
 		// Render the popup view into a string.

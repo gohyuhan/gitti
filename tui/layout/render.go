@@ -41,6 +41,39 @@ func drawPanel(m *types.GittiModel, name string, isSelected bool, width int, hei
 
 // ------------------------------------
 //
+//	Put blocks of the same width below each other
+//
+// ------------------------------------
+func joinRows(blocks ...string) string {
+	return strings.Join(blocks, "\n")
+}
+
+// ------------------------------------
+//
+//	Put two blocks next to each other. The lines of left all have the same width.
+//
+// ------------------------------------
+func joinColumns(left string, right string) string {
+	if strings.Count(left, "\n") != strings.Count(right, "\n") {
+		return lipgloss.JoinHorizontal(lipgloss.Top, left, right)
+	}
+	var joined strings.Builder
+	joined.Grow(len(left) + len(right) + 1)
+	for leftLine := range strings.Lines(left) {
+		rightLine, rest, _ := strings.Cut(right, "\n")
+		right = rest
+		line, isCut := strings.CutSuffix(leftLine, "\n")
+		joined.WriteString(line)
+		joined.WriteString(rightLine)
+		if isCut {
+			joined.WriteByte('\n')
+		}
+	}
+	return joined.String()
+}
+
+// ------------------------------------
+//
 //	Render the git status panel (top of the left column). Shows the repo name,
 //	tracked branch with upstream icon, and remote sync counters (↑/↓). When a
 //	git operation is in progress (e.g. rebase, merge), shows a warning line
@@ -198,19 +231,16 @@ func renderDetailComponentPanel(width int, height int, m *types.GittiModel) stri
 		panelTwo = drawDetailPanel(m, "detailTwo", m.CurrentSelectedComponent == constant.DetailComponentPanelTwo, panelTwoWidth, panelTwoHeight, cursorTwo, m.DetailPanelTwoViewport.View())
 	}
 
-	input := types.DrawingInput{IsSelected: isSideBySide, Width: width, Height: height, Contents: [5]string{title, panel, panelTwo}}
-	return m.Drawing.Part("details", input, func() string {
-		content := panel
-		if isSideBySide {
-			content = lipgloss.JoinHorizontal(lipgloss.Top, panel, panelTwo)
-		} else if isSplit {
-			content = lipgloss.JoinVertical(lipgloss.Left, panel, panelTwo)
-		}
-		if isLineEditing {
-			content = lipgloss.JoinVertical(lipgloss.Top, title, content)
-		}
-		return style.NewStyle.Width(width).Height(height).Render(content)
-	})
+	content := panel
+	if isSideBySide {
+		content = joinColumns(panel, panelTwo)
+	} else if isSplit {
+		content = joinRows(panel, panelTwo)
+	}
+	if isLineEditing {
+		content = joinRows(title, content)
+	}
+	return content
 }
 
 // ------------------------------------
