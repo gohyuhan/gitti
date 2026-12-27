@@ -138,25 +138,8 @@ func handleNonTypingdKeyBindingInteraction(m *types.GittiModel) (*types.GittiMod
 				currentSelectedModifiedFile := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
 				var filePathName string
 				if currentSelectedModifiedFile != nil {
-					promptForDiscardLineChangeConfirm := false
-					switch m.CurrentSelectedComponent {
-					case constant.DetailComponentPanel:
-						switch m.LineEditingIndexPositionAndInfo.DetailPanelViewportStageType {
-						case constant.STAGE:
-							promptForDiscardLineChangeConfirm = false
-						case constant.UNSTAGE:
-							promptForDiscardLineChangeConfirm = true
-						}
-					case constant.DetailComponentPanelTwo:
-						switch m.LineEditingIndexPositionAndInfo.DetailPanelTwoViewportStageType {
-						case constant.STAGE:
-							promptForDiscardLineChangeConfirm = false
-						case constant.UNSTAGE:
-							promptForDiscardLineChangeConfirm = true
-						}
-					}
-
-					if promptForDiscardLineChangeConfirm {
+					// taking a line out of the index keeps it in the file, so only the other changes ask first
+					if utils.DetailPanel(m, m.CurrentSelectedComponent).StageType == constant.UNSTAGE {
 						m.ShowPopUp.Store(true)
 						m.IsTyping.Store(false)
 						m.PopUpType = constant.GitDiscardFileLineChangeConfirmPopUp

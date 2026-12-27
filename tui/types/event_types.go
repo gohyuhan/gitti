@@ -16,12 +16,9 @@ type GittiTuiUpdateMsg struct {
 }
 
 type DetailPanelStateAndLayoutUpdateEventDataStructure struct {
-	ContentLine              string
-	ContentLine2             string
-	OgLineDiff1              []string
-	OgLineDiff2              []string
-	SetForDetailComponentTwo bool
-	DiffSource               git.DiffSource // zero when the content is not the diff of a changed file
+	Contents   [2]DetailContent
+	IsSplit    bool           // whether the second panel is shown
+	DiffSource git.DiffSource // zero when the content is not the diff of a changed file
 }
 
 type CommitsOnlyOnBranchEventDataStructure struct {

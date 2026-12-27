@@ -80,7 +80,7 @@ func TestNavigationKeysScrollTheDetailPanel(t *testing.T) {
 	app.selectPanel(constant.ModifiedFilesComponentPanel)
 	app.waitFor("diff", func() bool { return strings.Contains(app.detail(), "line 299") })
 	app.press("enter")
-	vp := &app.model.DetailPanelViewport
+	vp := &app.model.Details[0].Viewport
 	app.press("pgdown")
 	if got := vp.YOffset(); got != vp.Height() {
 		t.Fatalf("page down scrolled %d lines, want %d", got, vp.Height())
@@ -103,7 +103,7 @@ func TestNavigationKeysMoveTheLineEditingCursor(t *testing.T) {
 	if !app.model.IsLineEditingState.Load() {
 		t.Fatal("the line editing mode is off")
 	}
-	vp, cursor := &app.model.DetailPanelViewport, &app.model.LineEditingIndexPositionAndInfo
+	vp, cursor := &app.model.Details[0].Viewport, &app.model.Details[0]
 	total := vp.TotalLineCount()
 	want := 0
 	for _, step := range []struct {
@@ -122,8 +122,8 @@ func TestNavigationKeysMoveTheLineEditingCursor(t *testing.T) {
 	} {
 		want = step.move(want)
 		app.press(step.key)
-		row := cursor.DetailPanelViewportIndexPosition
-		if got := cursor.DetailPanelViewportActualCurrentIndex; got != want || row != want-vp.YOffset() || row < 0 || row >= vp.VisibleLineCount() {
+		row := cursor.Line - vp.YOffset()
+		if got := cursor.Line; got != want || row != want-vp.YOffset() || row < 0 || row >= vp.VisibleLineCount() {
 			t.Fatalf("after %s the cursor is on line %d in row %d (scrolled by %d), want line %d", step.key, got, row, vp.YOffset(), want)
 		}
 	}
@@ -133,7 +133,7 @@ func TestTheWheelMovesWhatIsUnderTheMouse(t *testing.T) {
 	app := newTestApp(t, manyCommits)
 	app.selectPanel(constant.ModifiedFilesComponentPanel)
 	app.waitFor("diff", func() bool { return strings.Contains(app.detail(), "line 299") })
-	files, commits, detail := &app.model.CurrentRepoModifiedFilesInfoList, &app.model.CurrentRepoCommitLogInfoList, &app.model.DetailPanelViewport
+	files, commits, detail := &app.model.CurrentRepoModifiedFilesInfoList, &app.model.CurrentRepoCommitLogInfoList, &app.model.Details[0].Viewport
 
 	x, y := app.panelCenter(constant.ModifiedFilesComponentPanel)
 	app.wheel(x, y, tea.MouseWheelDown)

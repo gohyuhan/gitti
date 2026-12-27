@@ -97,6 +97,21 @@ func TruncateStringLeft(s string, maxWidth int) string {
 
 // ------------------------------------
 //
+//	Return the detail panel that component names, nil when it is another panel
+//
+// ------------------------------------
+func DetailPanel(m *types.GittiModel, component string) *types.DetailPanel {
+	switch component {
+	case constant.DetailComponentPanel:
+		return &m.Details[0]
+	case constant.DetailComponentPanelTwo:
+		return &m.Details[1]
+	}
+	return nil
+}
+
+// ------------------------------------
+//
 //	CurrentPanelFilterKey returns the panel filter query map key for the list that is
 //	currently focused (resolving the shared branch/tag/remote/worktree and
 //	commitlog/reflog panel slots to the component actually showing). Returns ""

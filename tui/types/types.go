@@ -61,11 +61,8 @@ type GittiModel struct {
 	CurrentRepoCommitFilesList                                list.Model
 	CommitFilesCache                                          []list.Item
 	CommitFilesCommitHash                                     string
-	DetailPanelParentComponent                                string // this is to store the parent component that cause a move into the detail panel component, so that we can return back to the correct one
-	DetailPanelViewport                                       viewport.Model
-	DetailPanelViewportOffset                                 int
-	DetailPanelTwoViewport                                    viewport.Model
-	DetailPanelTwoViewportOffset                              int
+	DetailPanelParentComponent                                string         // this is to store the parent component that cause a move into the detail panel component, so that we can return back to the correct one
+	Details                                                   [2]DetailPanel // the second one shows the unstaged changes of a file that has staged ones too
 	ShowDetailPanelTwo                                        atomic.Bool
 	DetailComponentPanelLayout                                string
 	CurrentLogComponentViewport                               viewport.Model
@@ -93,14 +90,9 @@ type GittiModel struct {
 	DetailComponentPanelInfoFetchCancelFunc                   context.CancelFunc // this was to cancel the fetch detail oepration
 	IsDetailComponentPanelInfoFetchProcessing                 atomic.Bool
 	IsLineEditingState                                        atomic.Bool
-	LineEditingIndexPositionAndInfo                           GittiLineEditingIndexPositionAndInfo
-	LineEditingIndexCursorViewport                            viewport.Model
-	LineEditingIndexCursorTwoViewport                         viewport.Model
-	DetailPanelViewportOGStringArray                          []string
 	LastDetailPanelReinit                                     time.Time      // when the detail panel last changed to another item
 	IsShownDiffSourceOutdated                                 bool           // a refresh was skipped while the detail panel was being fetched
 	ShownDiffSource                                           git.DiffSource // of the diff in the detail panel, zero when it shows anything else
-	DetailPanelTwoViewportOGStringArray                       []string
 	CherryPickedCommitInfo                                    CherryPickedCommitInfo
 	PendingBranchRename                                       RenamedBranchInfo
 	UnseenGitOperationFailures                                []GitOperationFailure // shown one by one, never over an open popup
@@ -151,20 +143,29 @@ type GittiComponentsCurrentListNavigationIndexPosition struct {
 	CommitFilesComponent   int
 }
 
-// ---------------------------------
-//
-// to record the current navigation on detail component for line editing purpose
-//
-// ---------------------------------
-type GittiLineEditingIndexPositionAndInfo struct {
-	DetailPanelViewportIndexPosition         int    // for staged or unstaged panel (depends if there are both staged and unstaged changes)
-	DetailPanelTwoViewportIndexPosition      int    // for unstaged panel
-	DetailPanelViewportStageType             string // to tell it was currently showing staged or unstaged changes
-	DetailPanelTwoViewportStageType          string // to tell it was currently showing staged or unstaged changes
-	DetailPanelViewportActualCurrentIndex    int    // this is the actual current index of the viewport (including overflow)
-	DetailPanelTwoViewportActualCurrentIndex int    // this is the actual current index of the viewport (including overflow)
-	DetailPanelViewportOverflowIndexCount    int    // we need to record this as well as to calculate the actual current index due to we have added extra info at the top of the viewport that we added ourselves which is not from git
-	DetailPanelTwoViewportOverflowIndexCount int    // we need to record this as well as to calculate the actual current index due to we have added extra info at the top of the viewport that we added ourselves which is not from git
+// DetailPanel shows the item that is selected in a left panel
+type DetailPanel struct {
+	DetailContent
+	Viewport viewport.Model
+	Line     int // the line of the diff that the keys act on while lines are edited
+}
+
+// DetailContent is what a detail panel shows
+type DetailContent struct {
+	Label     string // in front of the title
+	Title     string // the name of the item
+	Text      string
+	Diff      []string // the lines of Text as git printed them, when they are the changes of a file
+	StageType string   // which changes Diff has: constant.STAGE, constant.UNSTAGE, or "" when its lines cannot be edited
+}
+
+// Place is where something is on the screen
+type Place struct {
+	X, Y, Width, Height int
+}
+
+func (p Place) Contains(x int, y int) bool {
+	return x >= p.X && x < p.X+p.Width && y >= p.Y && y < p.Y+p.Height
 }
 
 // ---------------------------------

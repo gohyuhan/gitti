@@ -81,21 +81,9 @@ func PanelAt(m *types.GittiModel, x int, y int) (component string, top int) {
 		}
 		return "", 0
 	}
-	height := m.DetailComponentPanelHeight
-	if m.IsLineEditingState.Load() {
-		// the title of the line editing mode is above the panels
-		const titleHeight = 3
-		top = titleHeight
-		height -= titleHeight
+	places := detailPlaces(m)
+	if second := places[1]; second.Contains(x, y) {
+		return constant.DetailComponentPanelTwo, second.Y
 	}
-	if m.ShowDetailPanelTwo.Load() {
-		if m.DetailComponentPanelLayout == constant.HORIZONTAL {
-			if x >= m.WindowLeftPanelWidth+m.DetailComponentPanelWidth/2 {
-				return constant.DetailComponentPanelTwo, top
-			}
-		} else if secondTop := top + height/2 + 1; y >= secondTop {
-			return constant.DetailComponentPanelTwo, secondTop
-		}
-	}
-	return constant.DetailComponentPanel, top
+	return constant.DetailComponentPanel, 0
 }

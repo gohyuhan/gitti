@@ -141,84 +141,19 @@ func commitPanel(m *types.GittiModel) string {
 
 // ------------------------------------
 //
-//	Render the detail component panel (right side of the window).
-//	Content is dynamic based on the current selected component.
-//	Handles both normal mode and line-editing mode layout, including
-//	the split staged/unstaged view in line-editing mode.
-//
-// ------------------------------------
-func renderDetailComponentPanel(width int, height int, m *types.GittiModel) string {
-	const borders, titleHeight = 2, 3
-	isLineEditing, isSplit := m.IsLineEditingState.Load(), m.ShowDetailPanelTwo.Load()
-	isSideBySide := isSplit && m.DetailComponentPanelLayout == constant.HORIZONTAL
-
-	var title string
-	contentHeight := height + borders
-	if isLineEditing {
-		title = style.PanelBorderStyle.Width(width).Render(utils.TruncateString(i18n.LANGUAGEMAPPING.LineEditingModeTitle, width-4))
-		contentHeight -= titleHeight
-	}
-
-	panelWidth, panelHeight, panelTwoWidth, panelTwoHeight := width, contentHeight, width, contentHeight
-	if isSideBySide {
-		panelWidth = width / 2
-		panelTwoWidth = width - panelWidth
-	} else if isSplit {
-		panelHeight = contentHeight / 2
-		panelTwoHeight = contentHeight - panelHeight
-	}
-
-	var cursor, cursorTwo, panelTwo string
-	if isLineEditing {
-		cursor, cursorTwo = m.LineEditingIndexCursorViewport.View(), m.LineEditingIndexCursorTwoViewport.View()
-	}
-	panel := drawDetailPanel(m, "detail", m.CurrentSelectedComponent == constant.DetailComponentPanel, panelWidth, panelHeight, cursor, m.DetailPanelViewport.View())
-	if isSplit {
-		panelTwo = drawDetailPanel(m, "detailTwo", m.CurrentSelectedComponent == constant.DetailComponentPanelTwo, panelTwoWidth, panelTwoHeight, cursorTwo, m.DetailPanelTwoViewport.View())
-	}
-
-	content := panel
-	if isSideBySide {
-		content = joinColumns(panel, panelTwo)
-	} else if isSplit {
-		content = joinRows(panel, panelTwo)
-	}
-	if isLineEditing {
-		content = joinRows(title, content)
-	}
-	return content
-}
-
-// ------------------------------------
-//
-//	Draw one of the detail panels, borders included in its size, with the line cursor in front of
-//	its text when there is one
-//
-// ------------------------------------
-func drawDetailPanel(m *types.GittiModel, name string, isSelected bool, width int, height int, cursor string, text string) string {
-	if cursor == "" {
-		return drawPanel(m, name, style.Frame{Width: width, Height: height, IsSelected: isSelected}, text)
-	}
-	const borders, cursorWidth = 2, 3
-	content := m.Drawing.Part(name+"Lines", types.DrawingInput{Width: width, Height: height, Contents: [5]string{cursor, text}}, func() string {
-		return lipgloss.JoinHorizontal(
-			lipgloss.Top,
-			style.NewStyle.Width(cursorWidth).Height(height-borders).Render(cursor),
-			style.NewStyle.Width(width-cursorWidth).Height(height-borders).Render(text),
-		)
-	})
-	return drawPanel(m, name, style.Frame{Width: width, Height: height, IsSelected: isSelected}, content)
-}
-
-// ------------------------------------
-//
 //	Render the log panel showing the gitti application log viewport at the
 //	bottom of the right column.
 //
 // ------------------------------------
 func renderLogComponentPanel(width int, height int, m *types.GittiModel) string {
 	isSelected := m.CurrentSelectedComponent == constant.LogComponentPanel
-	return drawPanel(m, "log", style.Frame{Width: width, Height: height + 2, IsSelected: isSelected}, m.CurrentLogComponentViewport.View())
+	return drawPanel(m, "log", style.Frame{
+		Title:      style.TitleCurrentComponentStyle.Render("[/] " + i18n.LANGUAGEMAPPING.LogTitle),
+		Footer:     scrollPosition(&m.CurrentLogComponentViewport),
+		Width:      width,
+		Height:     height + 2,
+		IsSelected: isSelected,
+	}, m.CurrentLogComponentViewport.View())
 }
 
 // ------------------------------------

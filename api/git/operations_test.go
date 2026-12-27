@@ -47,7 +47,7 @@ func TestStageLineTreatsTripleDashContentAsChange(t *testing.T) {
 	}
 
 	gf := r.gitFiles()
-	gf.StageLine("x.sql", diffLines, 0, addIndex)
+	gf.StageLine("x.sql", diffLines, addIndex)
 	staged := r.git("diff", "--cached", "--no-color", "--", "x.sql")
 	if !strings.Contains(staged, "+select 3;") || strings.Contains(staged, "--- comment") {
 		t.Fatalf("expected only the addition staged, got:\n%s", staged)
@@ -56,7 +56,7 @@ func TestStageLineTreatsTripleDashContentAsChange(t *testing.T) {
 	// the deletion itself must be selectable as a change
 	r.git("reset", "-q")
 	gf.GetGitFilesStatus()
-	gf.StageLine("x.sql", diffLines, 0, delIndex)
+	gf.StageLine("x.sql", diffLines, delIndex)
 	staged = r.git("diff", "--cached", "--no-color", "--", "x.sql")
 	if !strings.Contains(staged, "--- comment") || strings.Contains(staged, "+select 3;") {
 		t.Fatalf("expected only the deletion staged, got:\n%s", staged)

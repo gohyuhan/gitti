@@ -5,7 +5,10 @@ import (
 
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
+
+var ansiEscape = regexp.MustCompile("[\u001B\u009B][[\\]()#;?]*(?:(?:(?:[a-zA-Z\\d]*(?:;[a-zA-Z\\d]*)*)?\u0007)|(?:(?:\\d{1,4}(?:;\\d{0,4})*)?[\\dA-PRZcf-ntgry=><~]))")
 
 // services was to bridge api and the needs of the terminal interface logic so that it can be compatible and feels smooth and not clunky
 // ------------------------------------
@@ -43,16 +46,20 @@ func GitUnstageAllChangesService(m *types.GittiModel) {
 
 // ------------------------------------
 //
-//	Strip ANSI escape codes from string array for clean text processing
+//	Return the diff that the line cursor is in, without colours, and the line it is on. The diff is
+//	nil while no lines are edited or the diff is still being read.
 //
 // ------------------------------------
-func stripAnsi(strArray []string) []string {
-	const ansi = "[\u001B\u009B][[\\]()#;?]*(?:(?:(?:[a-zA-Z\\d]*(?:;[a-zA-Z\\d]*)*)?\u0007)|(?:(?:\\d{1,4}(?:;\\d{0,4})*)?[\\dA-PRZcf-ntgry=><~]))"
-	re := regexp.MustCompile(ansi)
-	for i, str := range strArray {
-		strArray[i] = re.ReplaceAllString(str, "")
+func diffAtLineCursor(m *types.GittiModel) (diff []string, line int, stageType string) {
+	detail := utils.DetailPanel(m, m.CurrentSelectedComponent)
+	if detail == nil || !m.IsLineEditingState.Load() || len(detail.Diff) == 0 {
+		return nil, 0, ""
 	}
-	return strArray
+	diff = make([]string, len(detail.Diff))
+	for i, coloredLine := range detail.Diff {
+		diff[i] = ansiEscape.ReplaceAllString(coloredLine, "")
+	}
+	return diff, detail.Line, detail.StageType
 }
 
 // ------------------------------------
@@ -61,40 +68,14 @@ func stripAnsi(strArray []string) []string {
 //
 // ------------------------------------
 func GitStageLineOrUnstageLineService(m *types.GittiModel, filePathName string) {
-	switch m.CurrentSelectedComponent {
-	case constant.DetailComponentPanel:
-		contentArray := stripAnsi(m.DetailPanelViewportOGStringArray)
-		overflowIndexCount := m.LineEditingIndexPositionAndInfo.DetailPanelViewportOverflowIndexCount
-		actualCurrentIndex := m.LineEditingIndexPositionAndInfo.DetailPanelViewportActualCurrentIndex
-
-		switch m.LineEditingIndexPositionAndInfo.DetailPanelViewportStageType {
-		case constant.STAGE:
-			runStageOperation(m, func() error {
-				return m.GitOperations.GitFiles.UnstageLine(filePathName, contentArray, overflowIndexCount, actualCurrentIndex)
-			})
-		case constant.UNSTAGE:
-			runStageOperation(m, func() error {
-				return m.GitOperations.GitFiles.StageLine(filePathName, contentArray, overflowIndexCount, actualCurrentIndex)
-			})
-		default:
-			return
-		}
-	case constant.DetailComponentPanelTwo:
-		contentArray := stripAnsi(m.DetailPanelTwoViewportOGStringArray)
-		overflowIndexCount := m.LineEditingIndexPositionAndInfo.DetailPanelTwoViewportOverflowIndexCount
-		actualCurrentIndex := m.LineEditingIndexPositionAndInfo.DetailPanelTwoViewportActualCurrentIndex
-
-		switch m.LineEditingIndexPositionAndInfo.DetailPanelTwoViewportStageType {
-		case constant.STAGE:
-			runStageOperation(m, func() error {
-				return m.GitOperations.GitFiles.UnstageLine(filePathName, contentArray, overflowIndexCount, actualCurrentIndex)
-			})
-		case constant.UNSTAGE:
-			runStageOperation(m, func() error {
-				return m.GitOperations.GitFiles.StageLine(filePathName, contentArray, overflowIndexCount, actualCurrentIndex)
-			})
-		default:
-			return
-		}
+	diff, line, stageType := diffAtLineCursor(m)
+	if diff == nil {
+		return
 	}
+	runStageOperation(m, func() error {
+		if stageType == constant.STAGE {
+			return m.GitOperations.GitFiles.UnstageLine(filePathName, diff, line)
+		}
+		return m.GitOperations.GitFiles.StageLine(filePathName, diff, line)
+	})
 }

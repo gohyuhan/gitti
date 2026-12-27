@@ -110,16 +110,16 @@ func checkLineActions(t *testing.T, r *testRepo, test lineActionCase, pick func(
 		var got, want string
 		switch action {
 		case "stage":
-			gf.StageLine("f.txt", diffLines, 0, target)
+			gf.StageLine("f.txt", diffLines, target)
 			got, want = r.stagedContent("f.txt"), expectedAfterLineAction(test.oldContent, diffLines, target, false)
 		case "unstage":
-			gf.UnstageLine("f.txt", diffLines, 0, target)
+			gf.UnstageLine("f.txt", diffLines, target)
 			got, want = r.stagedContent("f.txt"), expectedAfterLineAction(test.newContent, diffLines, target, true)
 		case "discard staged":
-			gf.GitDiscardFileLineChange("f.txt", diffLines, 0, target, STAGE)
+			gf.GitDiscardFileLineChange("f.txt", diffLines, target, STAGE)
 			got, want = r.stagedContent("f.txt"), expectedAfterLineAction(test.newContent, diffLines, target, true)
 		case "discard unstaged":
-			gf.GitDiscardFileLineChange("f.txt", diffLines, 0, target, UNSTAGE)
+			gf.GitDiscardFileLineChange("f.txt", diffLines, target, UNSTAGE)
 			content, err := os.ReadFile(filepath.Join(r.dir, "f.txt"))
 			if err != nil {
 				t.Fatal(err)
@@ -249,7 +249,7 @@ func TestLineActionsOnFilesMissingOnOneSide(t *testing.T) {
 		r.write("dir/z", "") // keeps git from listing only the folder in some settings
 		r.git("add", "dir/z")
 		gf, diffLines := diff(GETCOMBINEDDIFF)
-		gf.StageLine(name, diffLines, 0, indexOf(t, diffLines, "+two"))
+		gf.StageLine(name, diffLines, indexOf(t, diffLines, "+two"))
 		if got := r.stagedContent(name); got != "two\n" {
 			t.Fatalf("staged %q", got)
 		}
@@ -259,7 +259,7 @@ func TestLineActionsOnFilesMissingOnOneSide(t *testing.T) {
 		r.write(name, "one\ntwo\n")
 		r.git("add", ".")
 		gf, diffLines := diff(GETSTAGEDDIFF)
-		gf.UnstageLine(name, diffLines, 0, indexOf(t, diffLines, "+one"))
+		gf.UnstageLine(name, diffLines, indexOf(t, diffLines, "+one"))
 		if got := r.stagedContent(name); got != "two\n" {
 			t.Fatalf("staged %q", got)
 		}
@@ -271,14 +271,14 @@ func TestLineActionsOnFilesMissingOnOneSide(t *testing.T) {
 			t.Fatal(err)
 		}
 		gf, diffLines := diff(GETUNSTAGEDDIFF)
-		gf.StageLine(name, diffLines, 0, indexOf(t, diffLines, "-one"))
+		gf.StageLine(name, diffLines, indexOf(t, diffLines, "-one"))
 		if got := r.stagedContent(name); got != "two\n" {
 			t.Fatalf("staged %q", got)
 		}
 
 		r.git("reset", "-q")
 		gf, diffLines = diff(GETUNSTAGEDDIFF)
-		gf.GitDiscardFileLineChange(name, diffLines, 0, indexOf(t, diffLines, "-two"), UNSTAGE)
+		gf.GitDiscardFileLineChange(name, diffLines, indexOf(t, diffLines, "-two"), UNSTAGE)
 		if got, err := os.ReadFile(filepath.Join(r.dir, name)); err != nil || string(got) != "two\n" {
 			t.Fatalf("the file holds %q, %v", got, err)
 		}
@@ -288,7 +288,7 @@ func TestLineActionsOnFilesMissingOnOneSide(t *testing.T) {
 		r.commit(name, "one\ntwo\n", "add")
 		r.git("rm", "-q", name)
 		gf, diffLines := diff(GETSTAGEDDIFF)
-		gf.UnstageLine(name, diffLines, 0, indexOf(t, diffLines, "-two"))
+		gf.UnstageLine(name, diffLines, indexOf(t, diffLines, "-two"))
 		if got := r.stagedContent(name); got != "two\n" {
 			t.Fatalf("staged %q", got)
 		}

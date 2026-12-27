@@ -52,18 +52,6 @@ func InitGittiModel(tuiUpdateChannel chan interface{}, repoPath string, repoName
 	logVp.SetHorizontalStep(1)
 	logVp.MouseWheelDelta = 1
 
-	lineEditingIndexCursorVp := viewport.New()
-	lineEditingIndexCursorVp.SoftWrap = false
-	lineEditingIndexCursorVp.MouseWheelEnabled = false
-	lineEditingIndexCursorVp.SetHorizontalStep(0)
-	lineEditingIndexCursorVp.MouseWheelDelta = 0
-
-	lineEditingIndexCursorVpTwo := viewport.New()
-	lineEditingIndexCursorVpTwo.SoftWrap = false
-	lineEditingIndexCursorVpTwo.MouseWheelEnabled = false
-	lineEditingIndexCursorVpTwo.SetHorizontalStep(0)
-	lineEditingIndexCursorVpTwo.MouseWheelDelta = 0
-
 	panelFilterInput := textinput.New()
 	panelFilterInput.Prompt = "/"
 	panelFilterInput.Focus()
@@ -100,10 +88,7 @@ func InitGittiModel(tuiUpdateChannel chan interface{}, repoPath string, repoName
 		CurrentRepoWorktreeInfoList:                               utils.NewPanelList(&list.Model{}, nil, worktreeComponent.GitWorktreeItemDelegate{}),
 		CurrentRepoCommitFilesList:                                utils.NewPanelList(&list.Model{}, nil, commitfilesComponent.GitCommitFileItemDelegate{}),
 		DetailPanelParentComponent:                                "",
-		DetailPanelViewport:                                       vp,
-		DetailPanelViewportOffset:                                 0,
-		DetailPanelTwoViewport:                                    vpTwo,
-		DetailPanelTwoViewportOffset:                              0,
+		Details:                                                   [2]types.DetailPanel{{Viewport: vp}, {Viewport: vpTwo}},
 		DetailComponentPanelLayout:                                constant.HORIZONTAL,
 		CurrentLogComponentViewport:                               logVp,
 		ListNavigationIndexPosition:                               types.GittiComponentsCurrentListNavigationIndexPosition{LocalBranchComponent: 0, ModifiedFilesComponent: 0, StashComponent: 0, RefLogComponent: 0, TagComponent: 0, RemoteComponent: 0, WorktreeComponent: 0},
@@ -121,9 +106,6 @@ func InitGittiModel(tuiUpdateChannel chan interface{}, repoPath string, repoName
 		StashComponentKeyBindingKeyMapLargestLen:                  0,
 		LogComponentKeyBindingKeyMapLargestLen:                    0,
 		DetailComponentKeyBindingKeyMapLargestLen:                 0,
-		LineEditingIndexPositionAndInfo:                           types.GittiLineEditingIndexPositionAndInfo{},
-		LineEditingIndexCursorViewport:                            lineEditingIndexCursorVp,
-		LineEditingIndexCursorTwoViewport:                         lineEditingIndexCursorVpTwo,
 		CherryPickedCommitInfo:                                    types.CherryPickedCommitInfo{LatestSequenceCounter: 0, CherryPickedCommitMap: make(map[string]git.CherryPickedCommitLog)},
 		PanelFilterQuery:                                          make(map[string]string),
 		PanelFilterInput:                                          panelFilterInput,
@@ -165,18 +147,6 @@ func ReinitGittiModel(m *types.GittiModel, repoPath string, repoName string, git
 	vpTwo.SetHorizontalStep(1)
 	vpTwo.MouseWheelDelta = 1
 
-	lineEditingIndexCursorVp := viewport.New()
-	lineEditingIndexCursorVp.SoftWrap = false
-	lineEditingIndexCursorVp.MouseWheelEnabled = false
-	lineEditingIndexCursorVp.SetHorizontalStep(0)
-	lineEditingIndexCursorVp.MouseWheelDelta = 0
-
-	lineEditingIndexCursorVpTwo := viewport.New()
-	lineEditingIndexCursorVpTwo.SoftWrap = false
-	lineEditingIndexCursorVpTwo.MouseWheelEnabled = false
-	lineEditingIndexCursorVpTwo.SetHorizontalStep(0)
-	lineEditingIndexCursorVpTwo.MouseWheelDelta = 0
-
 	// reinit all state on worktree switch to avoid cross-worktree contamination.
 	// Width/Height are intentionally preserved (terminal size is unchanged).
 	m.UserSetEditor = settings.GITTICONFIGSETTINGS.Editor
@@ -206,10 +176,7 @@ func ReinitGittiModel(m *types.GittiModel, repoPath string, repoName string, git
 	m.CommitFilesCache = nil
 	m.CommitFilesCommitHash = ""
 	m.DetailPanelParentComponent = ""
-	m.DetailPanelViewport = vp
-	m.DetailPanelViewportOffset = 0
-	m.DetailPanelTwoViewport = vpTwo
-	m.DetailPanelTwoViewportOffset = 0
+	m.Details = [2]types.DetailPanel{{Viewport: vp}, {Viewport: vpTwo}}
 	m.DetailComponentPanelLayout = constant.HORIZONTAL
 	m.ListNavigationIndexPosition = types.GittiComponentsCurrentListNavigationIndexPosition{LocalBranchComponent: 0, ModifiedFilesComponent: 0, StashComponent: 0, RefLogComponent: 0, TagComponent: 0, RemoteComponent: 0, WorktreeComponent: 0}
 	m.PopUpType = constant.NoPopUp
@@ -226,9 +193,6 @@ func ReinitGittiModel(m *types.GittiModel, repoPath string, repoName string, git
 	m.StashComponentKeyBindingKeyMapLargestLen = 0
 	m.LogComponentKeyBindingKeyMapLargestLen = 0
 	m.DetailComponentKeyBindingKeyMapLargestLen = 0
-	m.LineEditingIndexPositionAndInfo = types.GittiLineEditingIndexPositionAndInfo{}
-	m.LineEditingIndexCursorViewport = lineEditingIndexCursorVp
-	m.LineEditingIndexCursorTwoViewport = lineEditingIndexCursorVpTwo
 	m.CherryPickedCommitInfo = types.CherryPickedCommitInfo{LatestSequenceCounter: 0, CherryPickedCommitMap: make(map[string]git.CherryPickedCommitLog)}
 	m.PanelFilterQuery = make(map[string]string)
 	m.PendingBranchRename = types.RenamedBranchInfo{}

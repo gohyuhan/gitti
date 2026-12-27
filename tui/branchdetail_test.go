@@ -10,7 +10,7 @@ import (
 )
 
 func (app *testApp) detail() string {
-	return ansi.Strip(app.model.DetailPanelViewport.GetContent())
+	return ansi.Strip(app.model.Details[0].Viewport.GetContent())
 }
 
 func TestASelectedBranchShowsItsLatestCommits(t *testing.T) {
@@ -21,17 +21,17 @@ func TestASelectedBranchShowsItsLatestCommits(t *testing.T) {
 		app.git("checkout", "-q", "main")
 	})
 	app.selectPanel(constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel)
-	app.waitFor("history of main", func() bool { return strings.Contains(app.detail(), "[ main ]") })
+	app.waitFor("history of main", func() bool { return app.model.Details[0].Title == "main" })
 	if detail := app.detail(); strings.Contains(detail, "topic 5") || !strings.Contains(detail, "first commit") {
 		t.Fatalf("main shows:\n%s", detail)
 	}
 	app.press("down")
-	app.waitFor("history of topic", func() bool { return strings.Contains(app.detail(), "[ topic ]") })
+	app.waitFor("history of topic", func() bool { return app.model.Details[0].Title == "topic" })
 	detail := app.detail()
-	if got := strings.Count(detail, "topic ") - 1; got < 49 || strings.Contains(detail, "topic 10") {
+	if got := strings.Count(detail, "topic "); got != 49 || strings.Contains(detail, "topic 10") {
 		t.Fatalf("topic does not show its latest 50 commits:\n%s", detail)
 	}
-	if strings.Contains(app.model.DetailPanelViewport.GetContent(), "\x1b[2J") {
+	if strings.Contains(app.model.Details[0].Viewport.GetContent(), "\x1b[2J") {
 		t.Fatal("a commit subject can clear the terminal")
 	}
 

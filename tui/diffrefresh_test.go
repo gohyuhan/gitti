@@ -26,7 +26,7 @@ func TestADiffIsReadAgainOnlyWhenItChanged(t *testing.T) {
 	app.selectPanel(constant.ModifiedFilesComponentPanel)
 	app.waitFor("diff", func() bool { return strings.Contains(app.detail(), "first change") })
 	// the panel keeps text that no diff contains for as long as the diff is not read again
-	mark := func() { app.model.DetailPanelViewport.SetContent("not read again") }
+	mark := func() { app.model.Details[0].Viewport.SetContent("not read again") }
 	isMarked := func() bool { return strings.Contains(app.detail(), "not read again") }
 
 	app.refresh()

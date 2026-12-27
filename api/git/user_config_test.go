@@ -133,7 +133,7 @@ func TestStageLineWithCustomDiffSettings(t *testing.T) {
 			for index := range diffLines {
 				diffLines[index] = ansi.Strip(diffLines[index])
 			}
-			gf.StageLine("dir/f.txt", diffLines, 0, slices.Index(diffLines, "+new"))
+			gf.StageLine("dir/f.txt", diffLines, slices.Index(diffLines, "+new"))
 			if got := r.stagedContent("dir/f.txt"); got != "\none\n\nnew\ntwo\n" {
 				t.Fatalf("staged %q from\n%s", got, strings.Join(diffLines, "\n"))
 			}

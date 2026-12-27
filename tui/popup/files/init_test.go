@@ -12,10 +12,10 @@ import (
 // rendered viewport.
 func TestInitGitDiscardFileLineChangeConfirmPopUpModel_TabLineKeepsHeight(t *testing.T) {
 	m := &types.GittiModel{
-		Width:                            100,
-		CurrentSelectedComponent:         constant.DetailComponentPanel,
-		DetailPanelViewportOGStringArray: []string{"+\t" + strings.Repeat("x", 200)},
+		Width:                    100,
+		CurrentSelectedComponent: constant.DetailComponentPanel,
 	}
+	m.Details[0].Diff = []string{"+\t" + strings.Repeat("x", 200)}
 
 	InitGitDiscardFileLineChangeConfirmPopUpModel(m)
 

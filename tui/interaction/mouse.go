@@ -68,8 +68,8 @@ func handleSidewaysWheel(m *types.GittiModel, mouse tea.Mouse, columns int) {
 		return
 	}
 	if component, _ := layout.PanelAt(m, mouse.X, mouse.Y); component == constant.DetailComponentPanelTwo {
-		keyutil.ScrollSideways(&m.DetailPanelTwoViewport, columns)
+		keyutil.ScrollSideways(&m.Details[1].Viewport, columns)
 	} else {
-		keyutil.ScrollSideways(&m.DetailPanelViewport, columns)
+		keyutil.ScrollSideways(&m.Details[0].Viewport, columns)
 	}
 }

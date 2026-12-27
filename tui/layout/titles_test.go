@@ -69,3 +69,27 @@ func TestTheFooterShowsThePositionAndTheFilter(t *testing.T) {
 		t.Errorf("the short footer is %q", got)
 	}
 }
+
+func TestALongTitleOfTheDetailPanelKeepsTheFileName(t *testing.T) {
+	title := func(label string, name string, width int) string {
+		return ansi.Strip(detailTitle(label, name, width))
+	}
+	for _, test := range []struct {
+		label, name string
+		width       int
+		want        string
+	}{
+		{"Staged", "folder/file.go", 40, "Staged • folder/file.go"},
+		{"Staged", "folder/file.go", 17, "Staged • …file.go"},
+		{"", "folder/file.go", 8, "…file.go"},
+		{"Staged", "", 40, "Staged"},
+		{"Staged", "file.go", 4, "Sta…"},
+		{"Staged", "file.go", 0, ""},
+		{"", "a\x1b[2Jb\nc", 40, `a\033[2Jb\nc`},
+		{"", "", 40, ""},
+	} {
+		if got := title(test.label, test.name, test.width); got != test.want {
+			t.Errorf("%q and %q in %d cells are %q, want %q", test.label, test.name, test.width, got, test.want)
+		}
+	}
+}

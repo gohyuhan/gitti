@@ -3,13 +3,12 @@ package nontyping
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"charm.land/bubbles/v2/viewport"
-
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/interaction/handler/keyutil"
 	"github.com/gohyuhan/gitti/tui/layout"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -43,39 +42,16 @@ func MovePanel(m *types.GittiModel, component string, move keyutil.Move) {
 		return
 	}
 
-	lineEditing := &m.LineEditingIndexPositionAndInfo
-	switch component {
-	case constant.DetailComponentPanel, constant.LogComponentPanel:
+	if component == constant.LogComponentPanel {
+		component = constant.DetailComponentPanel // it shows the whole log
+	}
+	if detail := utils.DetailPanel(m, component); detail != nil {
 		if m.IsLineEditingState.Load() {
-			moveLineEditingCursor(m, &m.DetailPanelViewport, move, &lineEditing.DetailPanelViewportActualCurrentIndex, &lineEditing.DetailPanelViewportIndexPosition)
+			layout.MoveLineCursor(detail, move.Index)
 		} else {
-			keyutil.Scroll(&m.DetailPanelViewport, move)
-		}
-	case constant.DetailComponentPanelTwo:
-		if m.IsLineEditingState.Load() {
-			moveLineEditingCursor(m, &m.DetailPanelTwoViewport, move, &lineEditing.DetailPanelTwoViewportActualCurrentIndex, &lineEditing.DetailPanelTwoViewportIndexPosition)
-		} else {
-			keyutil.Scroll(&m.DetailPanelTwoViewport, move)
+			keyutil.Scroll(&detail.Viewport, move)
 		}
 	}
-}
-
-// ------------------------------------
-//
-//	Move the line editing cursor of vp and scroll so that it stays visible. lineIndex is its line
-//	in the whole text, row its line on the screen.
-//
-// ------------------------------------
-func moveLineEditingCursor(m *types.GittiModel, vp *viewport.Model, move keyutil.Move, lineIndex *int, row *int) {
-	visibleRows := vp.VisibleLineCount()
-	*lineIndex = move.Index(*lineIndex, vp.TotalLineCount(), visibleRows)
-	if *lineIndex < vp.YOffset() {
-		vp.SetYOffset(*lineIndex)
-	} else if *lineIndex >= vp.YOffset()+visibleRows {
-		vp.SetYOffset(*lineIndex - visibleRows + 1)
-	}
-	*row = *lineIndex - vp.YOffset()
-	layout.SetLineEditingCursorViewportContent(m, m.DetailPanelViewport.VisibleLineCount(), m.DetailPanelTwoViewport.VisibleLineCount())
 }
 
 // ------------------------------------
@@ -89,9 +65,9 @@ func handleNonTypingSidewaysNavigation(m *types.GittiModel, columns int) (*types
 	case m.ShowPopUp.Load():
 		keyutil.ScrollPopUpSideways(m, columns)
 	case m.CurrentSelectedComponent == constant.DetailComponentPanelTwo:
-		keyutil.ScrollSideways(&m.DetailPanelTwoViewport, columns)
+		keyutil.ScrollSideways(&m.Details[1].Viewport, columns)
 	default:
-		keyutil.ScrollSideways(&m.DetailPanelViewport, columns)
+		keyutil.ScrollSideways(&m.Details[0].Viewport, columns)
 	}
 	return m, nil
 }

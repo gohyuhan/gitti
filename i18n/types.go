@@ -137,6 +137,7 @@ type LanguageMapping struct {
 	StagedTitle                 string
 	UnstagedTitle               string
 	LineEditingModeTitle        string
+	LogTitle                    string
 	CherryPickTitle             string
 	EditCherryPickTitle         string
 	ApplyCherryPickTitle        string

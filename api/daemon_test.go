@@ -142,18 +142,29 @@ func panelData(operations *GitOperations) map[string]any {
 	}
 }
 
-func TestTheDaemonNoticesWhatEachGitCommandChanges(t *testing.T) {
+func TestTheDaemonNoticesBranchChanges(t *testing.T) {
 	r := newDaemonRepo(t)
 	remote := filepath.Join(t.TempDir(), "remote.git")
-	worktree := filepath.Join(t.TempDir(), "linked")
-	gitDir := filepath.Join(r.dir, ".git")
-	for _, step := range [][]string{
+	r.checkAfterEach([][]string{
 		{"init", "-q", "--bare", remote},
 		{"remote", "add", "origin", remote},
 		{"push", "-q", "-u", "origin", "main"},
 		{"commit", "-q", "--allow-empty", "-m", "ahead"},
 		{"branch", "folder/other"},
 		{"push", "-q", "origin", "folder/other"},
+		{"fetch", "-q", "origin"},
+		{"pack-refs", "--all"},
+		{"branch", "-D", "folder/other"},
+		{"branch", "-m", "main", "renamed"},
+		{"config", "remote.origin.url", "elsewhere"},
+		{"remote", "remove", "origin"},
+	})
+}
+
+func TestTheDaemonNoticesHistoryChanges(t *testing.T) {
+	r := newDaemonRepo(t)
+	r.checkAfterEach([][]string{
+		{"commit", "-q", "--allow-empty", "-m", "second"},
 		{"tag", "v1"},
 		{"checkout", "-q", "v1"},
 		{"tag", "-d", "v1"},
@@ -162,20 +173,29 @@ func TestTheDaemonNoticesWhatEachGitCommandChanges(t *testing.T) {
 		{"merge", "-q", "--no-commit", "--no-ff", "main"},
 		{"merge", "--abort"},
 		{"rebase", "-q", "main"},
-		{"fetch", "-q", "origin"},
 		{"reset", "-q", "--soft", "HEAD~1"},
-		{"worktree", "add", "-q", worktree, "main"},
+	})
+}
+
+func TestTheDaemonNoticesWorktreeAndStashChanges(t *testing.T) {
+	r := newDaemonRepo(t)
+	worktree := filepath.Join(t.TempDir(), "linked")
+	r.checkAfterEach([][]string{
+		{"worktree", "add", "-q", "-b", "side", worktree},
 		{"-C", worktree, "commit", "-q", "--allow-empty", "-m", "linked"},
 		{"worktree", "lock", worktree},
 		{"worktree", "remove", "-f", "-f", worktree},
 		{"stash", "push", "-q", "-u"},
 		{"stash", "drop", "-q"},
-		{"pack-refs", "--all"},
-		{"branch", "-D", "folder/other"},
-		{"branch", "-m", "side", "renamed"},
-		{"config", "remote.origin.url", "elsewhere"},
-		{"remote", "remove", "origin"},
-	} {
+	})
+}
+
+// checkAfterEach runs the git commands and compares what the daemon knows after each of them with a
+// fresh read of the repository.
+func (r *daemonRepo) checkAfterEach(steps [][]string) {
+	r.t.Helper()
+	gitDir := filepath.Join(r.dir, ".git")
+	for _, step := range steps {
 		if step[0] == "stash" && step[1] == "push" {
 			r.write("untracked", "new")
 		}
@@ -197,7 +217,7 @@ func TestTheDaemonNoticesWhatEachGitCommandChanges(t *testing.T) {
 		for name, want := range panelData(fresh) {
 			// the versions of a file include times, which only matter for its diff
 			if got := shown[name]; name != "files" && !reflect.DeepEqual(got, want) || name == "files" && reflect.ValueOf(got).Len() != reflect.ValueOf(want).Len() {
-				t.Errorf("after git %v the %s are\n%v\nwant\n%v", step, name, got, want)
+				r.t.Errorf("after git %v the %s are\n%v\nwant\n%v", step, name, got, want)
 			}
 		}
 	}

@@ -71,7 +71,7 @@ func GittiMainPageView(m *types.GittiModel) string {
 	modifiedFilesPanel := renderListPanel(m, constant.ModifiedFilesComponentPanel, m.WindowLeftPanelWidth, m.ModifiedFilesComponentPanelHeight)
 	commitLogOrRefLogPanel := renderListPanel(m, commitPanel(m), m.WindowLeftPanelWidth, m.CommitLogComponentPanelHeight)
 	stashFilesPanel := renderListPanel(m, constant.StashComponentPanel, m.WindowLeftPanelWidth, m.StashComponentPanelHeight)
-	detailPanel := renderDetailComponentPanel(m.DetailComponentPanelWidth, m.DetailComponentPanelHeight, m)
+	detailPanel := renderDetailPanels(m)
 	logPanel := renderLogComponentPanel(m.DetailComponentPanelWidth, m.LogComponentPanelHeight, m)
 	bottomBar := renderKeyBindingComponentPanel(m.Width, m)
 

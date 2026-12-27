@@ -21,7 +21,7 @@ func TestAHeldKeyReadsOnlyTheCommitWhereItStops(t *testing.T) {
 	}
 	app.settle()
 	selected := app.model.CurrentRepoCommitLogInfoList.SelectedItem().FilterValue()
-	if hash := strings.Fields(selected)[0]; !strings.Contains(app.model.DetailPanelViewport.GetContent(), hash) {
+	if hash := strings.Fields(selected)[0]; !strings.Contains(app.model.Details[0].Viewport.GetContent(), hash) {
 		t.Errorf("the details do not show commit %s", hash)
 	}
 	output, err := os.ReadFile(trace)

@@ -2,7 +2,6 @@ package nontyping
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/layout"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -16,10 +15,6 @@ import (
 //
 // ------------------------------------
 func handleNonTypingLKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	// enter line stage state
-	layout.EnterOrReinitLineEditingState(m)
-	m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
-		Event: constant.DETAIL_COMPONENT_PANEL_LAYOUT_UPDATED_EVENT,
-	}
+	layout.EnterLineEditing(m)
 	return m, nil
 }

@@ -26,12 +26,9 @@ func GittiTuiUpdateEventHelper(m *types.GittiModel, msg types.GittiTuiUpdateMsg)
 	updateEvent := updateMsg.Event
 	switch updateEvent {
 	case constant.DETAIL_COMPONENT_PANEL_LAYOUT_STATE_UPDATED_EVENT:
-		layout.UpdateDetailComponentViewportContentAndState(m, updateMsg.Data.(types.DetailPanelStateAndLayoutUpdateEventDataStructure))
-		layout.UpdateDetailComponentViewportLayout(m)
-	case constant.DETAIL_COMPONENT_PANEL_LAYOUT_UPDATED_EVENT:
-		layout.UpdateDetailComponentViewportLayout(m)
+		layout.UpdateDetailContent(m, updateMsg.Data.(types.DetailPanelStateAndLayoutUpdateEventDataStructure))
 	case constant.DETAIL_COMPONENT_PANEL_LAYOUT_STATE_REINIT_EVENT:
-		layout.DetailComponentReinit(m)
+		layout.ClearDetailPanels(m)
 	case constant.COMMIT_FILES_READ_EVENT:
 		services.UpdateCommitFiles(m, updateMsg.Data.(types.CommitFilesReadEventDataStructure))
 	case constant.COMMITS_ONLY_ON_BRANCH_COUNTED_EVENT:

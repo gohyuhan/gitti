@@ -110,6 +110,7 @@ var jA = LanguageMapping{
 	StagedTitle:                         "ステージされた変更",
 	UnstagedTitle:                       "ステージされていない変更",
 	LineEditingModeTitle:                "行編集モード",
+	LogTitle:                            "ログ",
 	CherryPickTitle:                     "ブランチからチェリーピック: \n %s",
 	EditCherryPickTitle:                 "チェリーピックを編集",
 	ApplyCherryPickTitle:                "現在のブランチにチェリーピックを適用: \n %s",

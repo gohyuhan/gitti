@@ -1,12 +1,12 @@
 package services
 
 import (
-	"charm.land/bubbles/v2/list"
 	"context"
-	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"charm.land/bubbles/v2/list"
 
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
@@ -114,11 +114,8 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 			}
 		}
 
-		var contentLine string
-		var contentLine2 string // fro detail panel 2nd (only used for files changes to show staged and unstaged diff in seperated panel)
-		var ogDiffLine1 []string
-		var ogDiffLine2 []string
-		setForDetailComponentTwo := false
+		var contents [2]types.DetailContent
+		isSplit := false
 		// reinit and render detail component panel viewport
 		if reinit {
 			m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
@@ -136,52 +133,39 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
 			switch currentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
 			case constant.SHOW_LOCAL_BRANCH:
-				contentLine = generateBranchDetailPanelContent(ctx, m, selectedItem)
+				contents[0] = branchDetail(ctx, m, selectedItem)
 			case constant.SHOW_TAG:
-				contentLine = generateTagDetailPanelContent(ctx, m, selectedItem)
+				contents[0] = tagDetail(ctx, m, selectedItem)
 			case constant.SHOW_REMOTE:
-				contentLine = generateRemoteDetailPanelContent(m, selectedItem)
+				contents[0] = remoteDetail(selectedItem)
 			case constant.SHOW_WORKTREE:
-				contentLine = generateWorktreeDetailPanelContent(m, selectedItem)
+				contents[0] = worktreeDetail(selectedItem)
 			}
 		case constant.ModifiedFilesComponentPanel:
-			contentLine, contentLine2, ogDiffLine1, ogDiffLine2, setForDetailComponentTwo = generateBothModifiedFileDetailPanelContent(ctx, m, selectedItem)
-			if ogDiffLine1 == nil || (setForDetailComponentTwo && ogDiffLine2 == nil) {
+			contents, isSplit = fileDetails(ctx, m, selectedItem)
+			if contents[0].Diff == nil || (isSplit && contents[1].Diff == nil) {
 				// a diff that failed is tried again at the next refresh
 				diffSource = git.DiffSource{}
 			}
 		case constant.CommitLogOrRefLogComponentPanel:
-			contentLine = generateCommitLogOrRefLogDetailPanelContent(ctx, m, currentCommitLogOrRefLogComponentShowing, selectedItem)
+			contents[0] = commitDetail(ctx, m, selectedItem)
 		case constant.CommitFilesComponentPanel:
-			contentLine, ogDiffLine1 = generateCommitFilesDetailPanelContent(ctx, m, selectedItem)
+			contents[0] = commitFileDetail(ctx, m, selectedItem)
 		case constant.StashComponentPanel:
-			contentLine = generateStashDetailPanelContent(ctx, m, selectedItem)
+			contents[0] = stashDetail(ctx, m, selectedItem)
 		case constant.LogComponentPanel:
-			contentLine = generateLogDetailPanelContent(ctx, m)
-		default:
-			contentLine = generateAboutGittiContent()
+			contents[0] = types.DetailContent{Title: i18n.LANGUAGEMAPPING.LogTitle, Text: log.InitGittiLogViewport(m, false, ctx)}
 		}
 
-		select {
-		case <-ctx.Done():
+		if ctx.Err() != nil {
 			return
-		default:
-			if contentLine == "" {
-				contentLine = generateAboutGittiContent()
-			}
-			DataStructure := types.DetailPanelStateAndLayoutUpdateEventDataStructure{
-				ContentLine:              contentLine,
-				ContentLine2:             contentLine2,
-				OgLineDiff1:              ogDiffLine1,
-				OgLineDiff2:              ogDiffLine2,
-				SetForDetailComponentTwo: setForDetailComponentTwo,
-				DiffSource:               diffSource,
-			}
-			m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
-				Event: constant.DETAIL_COMPONENT_PANEL_LAYOUT_STATE_UPDATED_EVENT,
-				Data:  DataStructure,
-			}
-			return
+		}
+		if contents[0].Title == "" {
+			contents[0].Text = generateAboutGittiContent()
+		}
+		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
+			Event: constant.DETAIL_COMPONENT_PANEL_LAYOUT_STATE_UPDATED_EVENT,
+			Data:  types.DetailPanelStateAndLayoutUpdateEventDataStructure{Contents: contents, IsSplit: isSplit, DiffSource: diffSource},
 		}
 	}(ctx)
 }
@@ -191,10 +175,10 @@ func FetchDetailComponentPanelInfoService(m *types.GittiModel, reinit bool) {
 //	Generate the detail panel content of a branch: its latest commits, one per line
 //
 // ------------------------------------
-func generateBranchDetailPanelContent(ctx context.Context, m *types.GittiModel, selectedItem list.Item) string {
+func branchDetail(ctx context.Context, m *types.GittiModel, selectedItem list.Item) types.DetailContent {
 	branchItem, ok := selectedItem.(branch.GitBranchItem)
 	if !ok {
-		return ""
+		return types.DetailContent{}
 	}
 	revision := "refs/heads/" + branchItem.BranchName
 	if branchItem.IsDetached {
@@ -202,14 +186,13 @@ func generateBranchDetailPanelContent(ctx context.Context, m *types.GittiModel, 
 	}
 	commits := m.GitOperations.GitCommitLog.LatestCommits(ctx, revision, constant.BranchDetailCommitCount)
 	if len(commits) == 0 {
-		return ""
+		return types.DetailContent{}
 	}
 
 	hashStyle := style.NewStyle.Foreground(style.ColorYellowWarm)
 	refsStyle := style.NewStyle.Foreground(style.ColorBlueSoft)
 	faintStyle := style.NewStyle.Faint(true)
 	var content strings.Builder
-	fmt.Fprintf(&content, "[ %s ]\n\n", branchItem.BranchName)
 	for _, commit := range commits {
 		content.WriteString(hashStyle.Render(commit.Hash) + " ")
 		if commit.Refs != "" {
@@ -218,60 +201,45 @@ func generateBranchDetailPanelContent(ctx context.Context, m *types.GittiModel, 
 		content.WriteString(utils.EscapeControlCharacters(commit.Subject) + " ")
 		content.WriteString(faintStyle.Render(utils.EscapeControlCharacters(commit.Author)+", "+commit.Age) + "\n")
 	}
-	return content.String()
+	return types.DetailContent{Title: branchItem.BranchName, Text: content.String()}
 }
 
 // ------------------------------------
 //
-//	for tag detail panel view
+//	Return what the detail panel shows for a tag
 //
 // ------------------------------------
-func generateTagDetailPanelContent(ctx context.Context, m *types.GittiModel, selectedItem list.Item) string {
-	currentSelectedTag := selectedItem
-	var tagItem tag.GitTagItem
-	if currentSelectedTag != nil {
-		tagItem = currentSelectedTag.(tag.GitTagItem)
-	} else {
-		return ""
+func tagDetail(ctx context.Context, m *types.GittiModel, selectedItem list.Item) types.DetailContent {
+	item, ok := selectedItem.(tag.GitTagItem)
+	if !ok {
+		return types.DetailContent{}
 	}
-
-	var vpLine strings.Builder
-
-	tagDetail := m.GitOperations.GitTag.ShowGitTagDetail(ctx, tagItem.TagName)
-	if len(tagDetail) < 1 {
-		return ""
-	}
-
-	for _, Line := range tagDetail {
-		line := style.NewStyle.Render(Line)
-		vpLine.WriteString(line)
-
-		vpLine.WriteRune('\n')
-	}
-	return vpLine.String()
+	return gitOutputDetail(item.TagName, m.GitOperations.GitTag.ShowGitTagDetail(ctx, item.TagName))
 }
 
 // ------------------------------------
 //
-//	Generate remote detail panel content
+//	Return a detail panel with the output of a git command, or none when there is no output
 //
 // ------------------------------------
-func generateRemoteDetailPanelContent(m *types.GittiModel, selectedItem list.Item) string {
-	currentSelectedRemote := selectedItem
-	var remoteItem remote.GitRemoteItem
-	if currentSelectedRemote != nil {
-		remoteItem = currentSelectedRemote.(remote.GitRemoteItem)
-	} else {
-		return ""
+func gitOutputDetail(title string, output []string) types.DetailContent {
+	if len(output) == 0 {
+		return types.DetailContent{}
 	}
+	return types.DetailContent{Title: title, Text: strings.Join(output, "\n")}
+}
 
+// ------------------------------------
+//
+//	Return what the detail panel shows for a remote
+//
+// ------------------------------------
+func remoteDetail(selectedItem list.Item) types.DetailContent {
+	remoteItem, ok := selectedItem.(remote.GitRemoteItem)
+	if !ok {
+		return types.DetailContent{}
+	}
 	var vpLine strings.Builder
-
-	vpLine.WriteString("[")
-	vpLine.WriteString(style.NewStyle.Foreground(style.ColorYellowWarm).Render(remoteItem.Name))
-	vpLine.WriteString("]")
-	vpLine.WriteRune('\n')
-	vpLine.WriteRune('\n')
 	urlLabel := "URL:"
 	fetchLabel := i18n.LANGUAGEMAPPING.Fetch
 	pushLabel := i18n.LANGUAGEMAPPING.Push
@@ -302,31 +270,20 @@ func generateRemoteDetailPanelContent(m *types.GittiModel, selectedItem list.Ite
 	vpLine.WriteString(style.NewStyle.Foreground(style.ColorPurpleVibrant).Render(pushLabel))
 	vpLine.WriteRune('\n')
 
-	return vpLine.String()
+	return types.DetailContent{Title: remoteItem.Name, Text: vpLine.String()}
 }
 
 // ------------------------------------
 //
-//	Generate worktree detail panel content
+//	Return what the detail panel shows for a worktree
 //
 // ------------------------------------
-func generateWorktreeDetailPanelContent(m *types.GittiModel, selectedItem list.Item) string {
-	currentSelectedWorktree := selectedItem
-	var worktreeItem worktree.GitWorktreeItem
-	if currentSelectedWorktree != nil {
-		worktreeItem = currentSelectedWorktree.(worktree.GitWorktreeItem)
-	} else {
-		return ""
+func worktreeDetail(selectedItem list.Item) types.DetailContent {
+	worktreeItem, ok := selectedItem.(worktree.GitWorktreeItem)
+	if !ok {
+		return types.DetailContent{}
 	}
-
 	var vpLine strings.Builder
-
-	vpLine.WriteRune('[')
-	vpLine.WriteString(style.NewStyle.Foreground(style.ColorYellowWarm).Render(worktreeItem.WorktreePath))
-	vpLine.WriteRune(']')
-	vpLine.WriteRune('\n')
-	vpLine.WriteRune('\n')
-
 	if utf8.RuneCountInString(worktreeItem.WorktreeHead) > 0 {
 		vpLine.WriteString(style.NewStyle.Foreground(style.ColorPurpleVibrant).Render("HEAD "))
 		vpLine.WriteString(style.NewStyle.Foreground(style.ColorPurpleSoft).Render(worktreeItem.WorktreeHead))
@@ -387,183 +344,104 @@ func generateWorktreeDetailPanelContent(m *types.GittiModel, selectedItem list.I
 	writeLabel(prunableLabel)
 	vpLine.WriteRune('\n')
 
-	return vpLine.String()
+	return types.DetailContent{Title: worktreeItem.WorktreePath, Text: vpLine.String()}
 }
 
 // ------------------------------------
 //
-//	for modified file detail panel view
+//	Return the diff of a changed file. A file with staged and unstaged changes has both, in separate
+//	panels.
 //
 // ------------------------------------
-func generateBothModifiedFileDetailPanelContent(ctx context.Context, m *types.GittiModel, selectedItem list.Item) (string, string, []string, []string, bool) {
-	shouldRenderDetailComponentPanelTwo := false
-	var fileDiffLines1 []string
-	var fileDiffLines2 []string
-	currentSelectedModifiedFile := selectedItem
-	var fileStatus git.FileStatus
-	if currentSelectedModifiedFile != nil {
-		fileStatus = git.FileStatus(currentSelectedModifiedFile.(files.GitModifiedFilesItem))
-	} else {
-		return "", "", fileDiffLines1, fileDiffLines2, shouldRenderDetailComponentPanelTwo
-	}
-
-	var vpLine1 strings.Builder
-	vpLine1.WriteString(fmt.Sprintf("[ %s ]\n\n", fileStatus.FilePathname))
-
-	var vpLine2 strings.Builder
-	getDiffTypeForVpLine1 := git.GETCOMBINEDDIFF
-
-	// indicating that the file is not in conflict state and have both staged and unstaged changes and they are not in "?" for both index and worktree
-	if !fileStatus.HasConflict && fileStatus.IndexState != " " && fileStatus.WorkTree != " " && fileStatus.IndexState != "?" && fileStatus.WorkTree != "?" {
-		shouldRenderDetailComponentPanelTwo = true
-		vpLine2.WriteString(fmt.Sprintf("%s\n[ %s ]\n\n", i18n.LANGUAGEMAPPING.UnstagedTitle, fileStatus.FilePathname))
-		fileDiffLines2 = m.GitOperations.GitFiles.GetFilesDiffInfo(ctx, fileStatus, git.GETUNSTAGEDDIFF)
-
-		if fileDiffLines2 == nil {
-			vpLine2.WriteString(i18n.LANGUAGEMAPPING.FileTypeUnSupportedPreview)
-		} else {
-			for _, line := range fileDiffLines2 {
-				line = style.NewStyle.Render(line)
-				vpLine2.WriteString(line)
-				vpLine2.WriteRune('\n')
-			}
-		}
-
-		getDiffTypeForVpLine1 = git.GETSTAGEDDIFF
-		vpLine1.Reset()
-		vpLine1.WriteString(fmt.Sprintf("%s\n[ %s ]\n\n", i18n.LANGUAGEMAPPING.StagedTitle, fileStatus.FilePathname))
-	} else if !fileStatus.HasConflict && fileStatus.IndexState != " " && fileStatus.WorkTree == " " && fileStatus.IndexState != "?" && fileStatus.WorkTree != "?" {
-		getDiffTypeForVpLine1 = git.GETSTAGEDDIFF
-	} else if !fileStatus.HasConflict && fileStatus.IndexState == " " && fileStatus.WorkTree != " " && fileStatus.IndexState != "?" && fileStatus.WorkTree != "?" {
-		getDiffTypeForVpLine1 = git.GETUNSTAGEDDIFF
-	}
-
-	fileDiffLines1 = m.GitOperations.GitFiles.GetFilesDiffInfo(ctx, fileStatus, getDiffTypeForVpLine1)
-	if fileDiffLines1 == nil {
-		vpLine1.WriteString(i18n.LANGUAGEMAPPING.FileTypeUnSupportedPreview)
-	} else {
-		for _, line := range fileDiffLines1 {
-			line = style.NewStyle.Render(line)
-			vpLine1.WriteString(line)
-			vpLine1.WriteRune('\n')
-		}
-	}
-
-	return vpLine1.String(), vpLine2.String(), fileDiffLines1, fileDiffLines2, shouldRenderDetailComponentPanelTwo
-}
-
-// ------------------------------------
-//
-//	for commit log detail panel view
-//
-// ------------------------------------
-func generateCommitLogOrRefLogDetailPanelContent(ctx context.Context, m *types.GittiModel, commitLogOrRefLogShowing string, selectedItem list.Item) string {
-	var hash string
-
-	switch commitLogOrRefLogShowing {
-	case constant.SHOW_COMMITLOG:
-		currentSelectedCommitLog := selectedItem
-		if currentSelectedCommitLog != nil {
-			hash = currentSelectedCommitLog.(commitlog.GitCommitLogItem).Hash
-		} else {
-			return ""
-		}
-	case constant.SHOW_REFLOG:
-		currentSelectedRefLog := selectedItem
-		if currentSelectedRefLog != nil {
-			item := currentSelectedRefLog.(reflog.GitRefLogItem)
-			hash = item.Hash
-		} else {
-			return ""
-		}
-	}
-
-	var vpLine strings.Builder
-	commitLogDetail := m.GitOperations.GitCommitLog.GitCommitLogDetail(ctx, hash)
-	if len(commitLogDetail) < 1 {
-		return ""
-	}
-
-	for _, Line := range commitLogDetail {
-		line := style.NewStyle.Render(Line)
-		vpLine.WriteString(line)
-		vpLine.WriteRune('\n')
-	}
-	return vpLine.String()
-}
-
-// ------------------------------------
-//
-//	for commit files detail panel view (file-by-file diff)
-//
-// ------------------------------------
-func generateCommitFilesDetailPanelContent(ctx context.Context, m *types.GittiModel, selectedItem list.Item) (string, []string) {
-	currentSelectedFile := selectedItem
-	if currentSelectedFile == nil {
-		return "", nil
-	}
-	item, ok := currentSelectedFile.(commitfiles.GitCommitFileItem)
+func fileDetails(ctx context.Context, m *types.GittiModel, selectedItem list.Item) (details [2]types.DetailContent, isSplit bool) {
+	item, ok := selectedItem.(files.GitModifiedFilesItem)
 	if !ok {
-		return "", nil
+		return details, false
+	}
+	file := git.FileStatus(item)
+	diff := func(diffType string, stageType string) types.DetailContent {
+		detail := types.DetailContent{Title: file.FilePathname, StageType: stageType}
+		detail.Diff = m.GitOperations.GitFiles.GetFilesDiffInfo(ctx, file, diffType)
+		switch {
+		case detail.Diff == nil:
+			detail.Text = i18n.LANGUAGEMAPPING.FileTypeUnSupportedPreview
+		case stageType == constant.STAGE:
+			detail.Label = i18n.LANGUAGEMAPPING.StagedTitle
+		case stageType == constant.UNSTAGE:
+			detail.Label = i18n.LANGUAGEMAPPING.UnstagedTitle
+		}
+		if detail.Diff != nil {
+			detail.Text = strings.Join(detail.Diff, "\n")
+		}
+		return detail
 	}
 
-	diffLines := m.GitOperations.GitCommitLog.GetCommitFileDiff(ctx, item.CommitHash, item.FilePathname, item.OldPathname)
-	if len(diffLines) < 1 {
-		return "", nil
+	isUntracked := file.IndexState == "?" || file.WorkTree == "?"
+	switch {
+	case file.HasConflict:
+		details[0] = diff(git.GETCOMBINEDDIFF, "")
+	case isUntracked:
+		details[0] = diff(git.GETCOMBINEDDIFF, constant.UNSTAGE)
+	case file.IndexState != " " && file.WorkTree != " ":
+		details[0], details[1] = diff(git.GETSTAGEDDIFF, constant.STAGE), diff(git.GETUNSTAGEDDIFF, constant.UNSTAGE)
+		isSplit = true
+	case file.IndexState != " ":
+		details[0] = diff(git.GETSTAGEDDIFF, constant.STAGE)
+	default:
+		details[0] = diff(git.GETUNSTAGEDDIFF, constant.UNSTAGE)
 	}
-
-	var vpLine strings.Builder
-	for _, line := range diffLines {
-		styledLine := style.NewStyle.Render(line)
-		vpLine.WriteString(styledLine)
-		vpLine.WriteRune('\n')
-	}
-	return vpLine.String(), diffLines
+	return details, isSplit
 }
 
 // ------------------------------------
 //
-//	for stash detail panel view
+//	Return what the detail panel shows for a commit of the commit log or the reflog
 //
 // ------------------------------------
-func generateStashDetailPanelContent(ctx context.Context, m *types.GittiModel, selectedItem list.Item) string {
-	currentSelectedStash := selectedItem
-	var stashItem stash.GitStashItem
-	if currentSelectedStash != nil {
-		stashItem = currentSelectedStash.(stash.GitStashItem)
-	} else {
-		return ""
+func commitDetail(ctx context.Context, m *types.GittiModel, selectedItem list.Item) types.DetailContent {
+	var hash string
+	switch item := selectedItem.(type) {
+	case commitlog.GitCommitLogItem:
+		hash = item.Hash
+	case reflog.GitRefLogItem:
+		hash = item.Hash
+	default:
+		return types.DetailContent{}
 	}
-
-	var vpLine strings.Builder
-
-	stashDetail := m.GitOperations.GitStash.GitStashDetail(ctx, stashItem.Id)
-	if len(stashDetail) < 1 {
-		return ""
-	}
-
-	vpLine.WriteString(fmt.Sprintf(
-		"[%s]\n[%s]\n\n",
-		style.StashIdStyle.Render(stashItem.Id),
-		style.StashMessageStyle.Render(stashItem.Message),
-	))
-
-	for _, Line := range stashDetail {
-		line := style.NewStyle.Render(Line)
-		vpLine.WriteString(line)
-		vpLine.WriteRune('\n')
-	}
-	return vpLine.String()
+	return gitOutputDetail(hash[:min(7, len(hash))], m.GitOperations.GitCommitLog.GitCommitLogDetail(ctx, hash))
 }
 
 // ------------------------------------
 //
-//	Generate log detail panel content
+//	Return the changes of one file of a commit
 //
 // ------------------------------------
-func generateLogDetailPanelContent(ctx context.Context, m *types.GittiModel) string {
-	vpLine := log.InitGittiLogViewport(m, false, ctx)
-	return vpLine
+func commitFileDetail(ctx context.Context, m *types.GittiModel, selectedItem list.Item) types.DetailContent {
+	item, ok := selectedItem.(commitfiles.GitCommitFileItem)
+	if !ok {
+		return types.DetailContent{}
+	}
+	diff := m.GitOperations.GitCommitLog.GetCommitFileDiff(ctx, item.CommitHash, item.FilePathname, item.OldPathname)
+	detail := gitOutputDetail(item.FilePathname, diff)
+	detail.Diff = diff
+	return detail
+}
+
+// ------------------------------------
+//
+//	Return what the detail panel shows for a stash
+//
+// ------------------------------------
+func stashDetail(ctx context.Context, m *types.GittiModel, selectedItem list.Item) types.DetailContent {
+	item, ok := selectedItem.(stash.GitStashItem)
+	if !ok {
+		return types.DetailContent{}
+	}
+	detail := gitOutputDetail(item.Message, m.GitOperations.GitStash.GitStashDetail(ctx, item.Id))
+	if detail.Title != "" {
+		detail.Label = item.Id
+	}
+	return detail
 }
 
 // ------------------------------------

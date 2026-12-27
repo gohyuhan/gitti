@@ -1,8 +1,6 @@
 package files
 
 import (
-	"strings"
-
 	"charm.land/bubbles/v2/viewport"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -24,19 +22,9 @@ func InitGitDiscardFileLineChangeConfirmPopUpModel(m *types.GittiModel) {
 	vp.SetHeight(constant.PopUpGitDiscardFileLineChangeViewportHeight)
 	vp.SetWidth(utils.PopUpWidth(m) - 4)
 
-	var discardFileLineChange strings.Builder
-	discardFileLineChange.WriteString("  ")
-
-	switch m.CurrentSelectedComponent {
-	case constant.DetailComponentPanel:
-		ogArrayIndex := m.LineEditingIndexPositionAndInfo.DetailPanelViewportActualCurrentIndex - m.LineEditingIndexPositionAndInfo.DetailPanelViewportOverflowIndexCount
-		discardFileLineChange.WriteString(m.DetailPanelViewportOGStringArray[ogArrayIndex])
-	case constant.DetailComponentPanelTwo:
-		ogArrayIndex := m.LineEditingIndexPositionAndInfo.DetailPanelTwoViewportActualCurrentIndex - m.LineEditingIndexPositionAndInfo.DetailPanelTwoViewportOverflowIndexCount
-		discardFileLineChange.WriteString(m.DetailPanelTwoViewportOGStringArray[ogArrayIndex])
+	if detail := utils.DetailPanel(m, m.CurrentSelectedComponent); detail != nil && detail.Line < len(detail.Diff) {
+		vp.SetContent(utils.ExpandTabs("  " + detail.Diff[detail.Line]))
 	}
-
-	vp.SetContent(utils.ExpandTabs(discardFileLineChange.String()))
 
 	popUpModel := &GitDiscardFileLineChangeConfirmPopUpModel{
 		DiscardFileLineChangeViewport: vp,

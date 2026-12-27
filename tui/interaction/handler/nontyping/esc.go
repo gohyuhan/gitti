@@ -5,6 +5,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/component/commitfiles"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/layout"
 	confirmPopUp "github.com/gohyuhan/gitti/tui/popup/confirm"
 	failurePopUp "github.com/gohyuhan/gitti/tui/popup/failure"
 	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
@@ -81,10 +82,7 @@ func handleNonTypingEscKeyBindingInteraction(m *types.GittiModel) (*types.GittiM
 		switch m.CurrentSelectedComponent {
 		case constant.DetailComponentPanel, constant.DetailComponentPanelTwo:
 			if m.IsLineEditingState.Load() {
-				m.IsLineEditingState.Store(false)
-				m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
-					Event: constant.DETAIL_COMPONENT_PANEL_LAYOUT_UPDATED_EVENT,
-				}
+				layout.LeaveLineEditing(m)
 			} else {
 				m.CurrentSelectedComponent = m.DetailPanelParentComponent
 				m.DetailPanelParentComponent = ""
