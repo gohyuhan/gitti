@@ -183,8 +183,6 @@ func InitInteractiveRebaseFixupSquashCommitPopUp(m *types.GittiModel, originalRe
 	popUpModel := &InteractiveRebaseFixupSquashCommitPopUpModel{
 		MessageTextInput:            CommitMessageTextInput,
 		DescriptionTextAreaInput:    CommitDescriptionTextAreaInput,
-		TotalInputCount:             2,
-		CurrentActiveInputIndex:     1,
 		SortedSelectedCommits:       sortedSelectedCommits,
 		OriginalRetrievedCommitList: originalRetrievedCommitList,
 	}
@@ -321,8 +319,6 @@ func InitInteractiveRebaseRewordCommitPopUp(m *types.GittiModel, originalRetriev
 	popUpModel := &InteractiveRebaseRewordCommitPopUpModel{
 		MessageTextInput:            CommitMessageTextInput,
 		DescriptionTextAreaInput:    CommitDescriptionTextAreaInput,
-		TotalInputCount:             2,
-		CurrentActiveInputIndex:     1,
 		SelectedCommit:              selectedCommit,
 		OriginalRetrievedCommitList: originalRetrievedCommitList,
 	}

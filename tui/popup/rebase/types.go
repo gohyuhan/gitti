@@ -2,6 +2,7 @@ package rebase
 
 import (
 	"charm.land/bubbles/v2/textinput"
+	"github.com/gohyuhan/gitti/tui/types"
 )
 
 // ------------------------------------
@@ -13,4 +14,9 @@ import (
 type GitRebaseBranchInputPopUpModel struct {
 	BranchNameInput textinput.Model
 	Remote          string
+}
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *GitRebaseBranchInputPopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.BranchNameInput}
 }

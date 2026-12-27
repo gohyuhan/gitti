@@ -32,9 +32,7 @@ func handleTypingCtrleKeyBindingInteraction(m *types.GittiModel) (*types.GittiMo
 		popUp, ok := m.PopUpModel.(*commitPopUp.GitCommitPopUpModel)
 		if ok {
 			// once they start for commit process, reinit the input focus
-			popUp.MessageTextInput.Focus()
-			popUp.DescriptionTextAreaInput.Blur()
-			popUp.CurrentActiveInputIndex = 1
+			FocusInput(popUp, &popUp.MessageTextInput)
 			// start a seperate thread commit them and set the value of msg and desc to "" if committed successfully
 			// also do not start any git operation is message is no provided
 			if !popUp.IsProcessing.Load() && utf8.RuneCountInString(popUp.MessageTextInput.Value()) > 0 {
@@ -53,9 +51,7 @@ func handleTypingCtrleKeyBindingInteraction(m *types.GittiModel) (*types.GittiMo
 		popUp, ok := m.PopUpModel.(*commitPopUp.GitAmendCommitPopUpModel)
 		if ok {
 			// once they start for amend commit process, reinit the input focus
-			popUp.MessageTextInput.Focus()
-			popUp.DescriptionTextAreaInput.Blur()
-			popUp.CurrentActiveInputIndex = 1
+			FocusInput(popUp, &popUp.MessageTextInput)
 			if !popUp.IsProcessing.Load() && utf8.RuneCountInString(popUp.MessageTextInput.Value()) > 0 {
 				if m.GitCommitRequireSigning && !settings.GITTICONFIGSETTINGS.OverrideSigningUISuspend {
 					gitArgs := m.GitOperations.GitCommit.GitCommitWithSigning(popUp.MessageTextInput.Value(), popUp.DescriptionTextAreaInput.Value(), true)

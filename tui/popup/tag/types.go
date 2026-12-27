@@ -12,7 +12,6 @@ import (
 //	CreateTagPopUpModel holds two inputs for the tag creation form: a single-line
 //	text input for the tag name and a dynamic-height textarea for the optional
 //	tag message. CommitHash and CommitMessage identify the target commit.
-//	CurrentActiveInputIndex tracks which input is focused (1 = name, 2 = message).
 //
 // ------------------------------------
 type CreateTagPopUpModel struct {
@@ -20,8 +19,6 @@ type CreateTagPopUpModel struct {
 	TagMessageTextAreaInput textarea.Model
 	CommitHash              string
 	CommitMessage           string
-	CurrentActiveInputIndex int
-	TotalInputCount         int
 }
 
 // ------------------------------------
@@ -202,3 +199,8 @@ func (i TagActionOptionItem) FilterValue() string {
 
 func (i TagActionOptionItem) OptionName() string        { return i.Name }
 func (i TagActionOptionItem) OptionDescription() string { return i.Info }
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *CreateTagPopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.TagNameInput, &popUp.TagMessageTextAreaInput}
+}

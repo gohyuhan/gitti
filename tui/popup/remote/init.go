@@ -46,8 +46,6 @@ func InitAddRemotePromptPopUpModel(m *types.GittiModel, noInitialRemote bool) {
 	popUpModel := &AddRemotePromptPopUpModel{
 		RemoteNameTextInput:     RemoteNameTextInput,
 		RemoteUrlTextInput:      RemoteUrlTextInput,
-		TotalInputCount:         2,
-		CurrentActiveInputIndex: 1,
 		AddRemoteOutputViewport: vp,
 		NoInitialRemote:         noInitialRemote,
 	}
@@ -131,12 +129,10 @@ func InitEditRemotePromptPopUpModel(m *types.GittiModel, oldRemoteName string, o
 	RemoteUrlTextInput.SetVirtualCursor(true)
 
 	popUpModel := &EditRemotePromptPopUpModel{
-		OldRemoteName:           oldRemoteName,
-		OldRemoteUrl:            oldRemoteUrl,
-		NewRemoteNameTextInput:  RemoteNameTextInput,
-		NewRemoteUrlTextInput:   RemoteUrlTextInput,
-		TotalInputCount:         2,
-		CurrentActiveInputIndex: 1,
+		OldRemoteName:          oldRemoteName,
+		OldRemoteUrl:           oldRemoteUrl,
+		NewRemoteNameTextInput: RemoteNameTextInput,
+		NewRemoteUrlTextInput:  RemoteUrlTextInput,
 	}
 	m.PopUpModel = popUpModel
 }

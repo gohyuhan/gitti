@@ -14,15 +14,10 @@ import (
 //
 // ------------------------------------
 func handleTypingCtrlyKeyBindingInteraction(m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	var content string
-	input, textArea := activeInput(m)
-	switch {
-	case input != nil:
-		content = input.Value()
-	case textArea != nil:
-		content = textArea.Value()
+	input := activeInput(m)
+	if input == nil {
+		return m, nil
 	}
-
-	cmd, _ := services.StartCopy(m, content)
+	cmd, _ := services.StartCopy(m, input.Value())
 	return m, cmd
 }

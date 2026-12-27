@@ -12,6 +12,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
@@ -114,4 +115,12 @@ func (d CurrentGitTrackedFilesPathDelegate) Render(w io.Writer, m list.Model, in
 	}
 
 	fmt.Fprint(w, fn(filePathStr))
+}
+
+// Inputs returns the filter while the files are shown
+func (popUp *BlamePopUpModel) Inputs() []types.Input {
+	if popUp.ShowingBlameInfo {
+		return nil
+	}
+	return []types.Input{&popUp.FilterInput}
 }

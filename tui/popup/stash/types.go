@@ -2,6 +2,7 @@ package stash
 
 import (
 	"charm.land/bubbles/v2/textinput"
+	"github.com/gohyuhan/gitti/tui/types"
 )
 
 // ------------------------------------
@@ -29,4 +30,9 @@ type GitStashConfirmPromptPopUpModel struct {
 	StashOperationType string
 	StashMessage       string
 	StashId            string
+}
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *GitStashMessagePopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.StashMessageInput}
 }

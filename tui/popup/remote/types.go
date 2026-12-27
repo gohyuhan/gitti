@@ -8,6 +8,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/types"
 )
 
 // ------------------------------------
@@ -21,8 +22,6 @@ import (
 type AddRemotePromptPopUpModel struct {
 	RemoteNameTextInput     textinput.Model // input index 1
 	RemoteUrlTextInput      textinput.Model // input index 2
-	TotalInputCount         int             // to tell us how many input were there
-	CurrentActiveInputIndex int             // to tell us which input should be shown as highlighted/focus and be updated
 	AddRemoteOutputViewport viewport.Model  // to log out the output from git operation
 	IsProcessing            atomic.Bool     // indicator to prevent multiple thread spawning reacting to the key binding trigger
 	HasError                atomic.Bool     // indicate if git commit exitcode is not 0 (meaning have error)
@@ -114,10 +113,18 @@ type RemoteAsTrackingUpstreamConfirmationPopUpModel struct {
 //
 // ------------------------------------
 type EditRemotePromptPopUpModel struct {
-	OldRemoteName           string          // the old remote name
-	OldRemoteUrl            string          // the old remote url
-	NewRemoteNameTextInput  textinput.Model // input index 1
-	NewRemoteUrlTextInput   textinput.Model // input index 2
-	TotalInputCount         int             // to tell us how many input were there
-	CurrentActiveInputIndex int             // to tell us which input should be shown as highlighted/focus and be updated
+	OldRemoteName          string          // the old remote name
+	OldRemoteUrl           string          // the old remote url
+	NewRemoteNameTextInput textinput.Model // input index 1
+	NewRemoteUrlTextInput  textinput.Model // input index 2
+}
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *AddRemotePromptPopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.RemoteNameTextInput, &popUp.RemoteUrlTextInput}
+}
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *EditRemotePromptPopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.NewRemoteNameTextInput, &popUp.NewRemoteUrlTextInput}
 }

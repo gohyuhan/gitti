@@ -60,8 +60,6 @@ func InitGitCommitPopUpModel(m *types.GittiModel) {
 		IsAmendCommit:            false,
 		MessageTextInput:         CommitMessageTextInput,
 		DescriptionTextAreaInput: CommitDescriptionTextAreaInput,
-		TotalInputCount:          2,
-		CurrentActiveInputIndex:  1,
 		GitCommitOutputViewport:  vp,
 		Spinner:                  s,
 	}
@@ -119,8 +117,6 @@ func InitGitAmendCommitPopUpModel(m *types.GittiModel) {
 		IsAmendCommit:                true,
 		MessageTextInput:             CommitMessageTextInput,
 		DescriptionTextAreaInput:     CommitDescriptionTextAreaInput,
-		TotalInputCount:              2,
-		CurrentActiveInputIndex:      1,
 		GitAmendCommitOutputViewport: vp,
 		Spinner:                      s,
 	}

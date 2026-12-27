@@ -20,11 +20,13 @@ func Handle(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cm
 
 	// in typing mode, tab is move to next input
 	case "tab":
-		return handleTypingTabKeyBindingInteraction(m)
+		moveFocus(m, 1)
+		return m, nil
 
 	// in typing mode, shift+tab is move to previous input
 	case "shift+tab":
-		return handleTypingShiftTabKeyBindingInteraction(m)
+		moveFocus(m, -1)
+		return m, nil
 
 	// because textare will use `enter` for line change and it will not be safe to use `enter` for submitting,
 	// so `ctrl+e` will be used for submitting

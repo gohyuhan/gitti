@@ -3,6 +3,7 @@ package types
 import (
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/viewport"
+	tea "charm.land/bubbletea/v2"
 )
 
 // ListPopUp is a popup with a list to select from. FocusedList returns nil while another part of
@@ -15,6 +16,20 @@ type ListPopUp interface {
 // nil while the text is not shown or another part of the popup has the focus.
 type ViewportPopUp interface {
 	FocusedViewport() *viewport.Model
+}
+
+// InputPopUp is a popup with inputs that the user types into. One of them has the focus.
+type InputPopUp interface {
+	Inputs() []Input
+}
+
+// Input is a *textinput.Model, or a *textarea.Model for more than one line
+type Input interface {
+	PopUpPartView
+	Focus() tea.Cmd
+	Blur()
+	Focused() bool
+	Value() string
 }
 
 // PopUpPartView is a part of a popup that the user can act on, always a pointer to one of the

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"charm.land/bubbles/v2/textarea"
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/api/git"
@@ -13,12 +14,9 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
-	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
-	interactiverebasePopUp "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
 	rebasePopUp "github.com/gohyuhan/gitti/tui/popup/rebase"
 	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
 	stashPopUp "github.com/gohyuhan/gitti/tui/popup/stash"
-	tagPopUp "github.com/gohyuhan/gitti/tui/popup/tag"
 	worktreePopUp "github.com/gohyuhan/gitti/tui/popup/worktree"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -39,9 +37,7 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 		popUp, ok := m.PopUpModel.(*remotePopUp.AddRemotePromptPopUpModel)
 		if ok {
 			// once they start for commit process, reinit the input focus
-			popUp.RemoteNameTextInput.Focus()
-			popUp.RemoteUrlTextInput.Blur()
-			popUp.CurrentActiveInputIndex = 1
+			FocusInput(popUp, &popUp.RemoteNameTextInput)
 			// start a seperate thread that stage the current selected files and commit them and set the value of msg and desc to "" if committed successfully
 			// also do not start any git operation is message is no provided
 			if !popUp.IsProcessing.Load() && utf8.RuneCountInString(popUp.RemoteNameTextInput.Value()) > 0 && utf8.RuneCountInString(popUp.RemoteUrlTextInput.Value()) > 0 {
@@ -170,37 +166,6 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 			m.PopUpType = constant.NoPopUp
 		}
 
-	// the following is to handle the change line for textarea input
-	case constant.CommitPopUp:
-		popUp, ok := m.PopUpModel.(*commitPopUp.GitCommitPopUpModel)
-		if ok {
-			if popUp.CurrentActiveInputIndex == 2 {
-				var cmd tea.Cmd
-				popUp.DescriptionTextAreaInput, cmd = popUp.DescriptionTextAreaInput.Update(msg)
-				return m, cmd
-			}
-		}
-
-	case constant.AmendCommitPopUp:
-		popUp, ok := m.PopUpModel.(*commitPopUp.GitAmendCommitPopUpModel)
-		if ok {
-			if popUp.CurrentActiveInputIndex == 2 {
-				var cmd tea.Cmd
-				popUp.DescriptionTextAreaInput, cmd = popUp.DescriptionTextAreaInput.Update(msg)
-				return m, cmd
-			}
-		}
-
-	case constant.CreateTagPopUp:
-		popUp, ok := m.PopUpModel.(*tagPopUp.CreateTagPopUpModel)
-		if ok {
-			if popUp.CurrentActiveInputIndex == 2 {
-				var cmd tea.Cmd
-				popUp.TagMessageTextAreaInput, cmd = popUp.TagMessageTextAreaInput.Update(msg)
-				return m, cmd
-			}
-		}
-
 	case constant.BlamePopUp:
 		popUp, ok := m.PopUpModel.(*blamePopUp.BlamePopUpModel)
 		if ok {
@@ -214,24 +179,11 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 			return m, nil
 		}
 
-	case constant.InteractiveRebaseFixupSquashCommitPopUp:
-		popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseFixupSquashCommitPopUpModel)
-		if ok {
-			if popUp.CurrentActiveInputIndex == 2 {
-				var cmd tea.Cmd
-				popUp.DescriptionTextAreaInput, cmd = popUp.DescriptionTextAreaInput.Update(msg)
-				return m, cmd
-			}
-		}
-
-	case constant.InteractiveRebaseRewordCommitPopUp:
-		popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseRewordCommitPopUpModel)
-		if ok {
-			if popUp.CurrentActiveInputIndex == 2 {
-				var cmd tea.Cmd
-				popUp.DescriptionTextAreaInput, cmd = popUp.DescriptionTextAreaInput.Update(msg)
-				return m, cmd
-			}
+	default:
+		if textArea, ok := activeInput(m).(*textarea.Model); ok {
+			var cmd tea.Cmd
+			*textArea, cmd = textArea.Update(msg)
+			return m, cmd
 		}
 	}
 	return m, nil

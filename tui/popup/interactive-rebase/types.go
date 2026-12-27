@@ -13,6 +13,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
@@ -230,8 +231,6 @@ func (d InteractiveRebaseFixupSquashSelectionDelegate) Render(w io.Writer, m lis
 type InteractiveRebaseFixupSquashCommitPopUpModel struct {
 	MessageTextInput            textinput.Model // input index 1
 	DescriptionTextAreaInput    textarea.Model  // input index 2
-	TotalInputCount             int             // to tell us how many input were there
-	CurrentActiveInputIndex     int             // to tell us which input should be shown as highlighted/focus and be updated
 	SortedSelectedCommits       []git.CommitInfo
 	OriginalRetrievedCommitList []git.CommitInfo
 }
@@ -364,8 +363,6 @@ func (d InteractiveRebaseRewordSelectionDelegate) Render(w io.Writer, m list.Mod
 type InteractiveRebaseRewordCommitPopUpModel struct {
 	MessageTextInput            textinput.Model // input index 1
 	DescriptionTextAreaInput    textarea.Model  // input index 2
-	TotalInputCount             int             // to tell us how many input were there
-	CurrentActiveInputIndex     int             // to tell us which input should be shown as highlighted/focus and be updated
 	SelectedCommit              git.CommitInfo
 	OriginalRetrievedCommitList []git.CommitInfo
 }
@@ -493,4 +490,14 @@ func (d InteractiveRebaseDropSelectionDelegate) Render(w io.Writer, m list.Model
 	}
 
 	fmt.Fprint(w, fn(str))
+}
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *InteractiveRebaseFixupSquashCommitPopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.MessageTextInput, &popUp.DescriptionTextAreaInput}
+}
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *InteractiveRebaseRewordCommitPopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.MessageTextInput, &popUp.DescriptionTextAreaInput}
 }

@@ -19,7 +19,6 @@ import (
 //
 //	Initialize the create tag popup. Creates a focused tag-name text input and an
 //	unfocused dynamic-height message textarea, both with localized placeholders.
-//	CurrentActiveInputIndex is set to 1 (name field focused first).
 //
 // ------------------------------------
 func InitCreateTagPopUpModel(m *types.GittiModel, commitHash string, commitMessage string) {
@@ -49,8 +48,6 @@ func InitCreateTagPopUpModel(m *types.GittiModel, commitHash string, commitMessa
 		TagMessageTextAreaInput: TagMessageTextAreaInput,
 		CommitHash:              commitHash,
 		CommitMessage:           commitMessage,
-		CurrentActiveInputIndex: 1,
-		TotalInputCount:         2,
 	}
 	m.PopUpModel = popUpModel
 }

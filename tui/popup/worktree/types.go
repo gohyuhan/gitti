@@ -2,6 +2,7 @@ package worktree
 
 import (
 	"charm.land/bubbles/v2/textinput"
+	"github.com/gohyuhan/gitti/tui/types"
 )
 
 // ------------------------------------
@@ -12,8 +13,6 @@ import (
 type WorktreeAddNewWorktreePopUpModel struct {
 	WorktreeNameTextInput       textinput.Model // input index 1
 	WorktreeBranchNameTextInput textinput.Model // input index 2
-	TotalInputCount             int             // to tell us how many input were there
-	CurrentActiveInputIndex     int             // to tell us which input should be shown as highlighted/focus and be updated
 }
 
 // ------------------------------------
@@ -33,4 +32,14 @@ type WorktreeLockReasonInputPopUpModel struct {
 // ------------------------------------
 type WorktreeRemoveWorktreeConfirmationPopUpModel struct {
 	WorktreePath string // path of the worktree to be removed
+}
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *WorktreeAddNewWorktreePopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.WorktreeNameTextInput, &popUp.WorktreeBranchNameTextInput}
+}
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *WorktreeLockReasonInputPopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.WorktreeLockReasonTextInput}
 }

@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
@@ -246,4 +247,19 @@ func (d GitMergeBranchOptionItemDelegate) Render(w io.Writer, m list.Model, inde
 	str = utils.TruncateString(str, componentWidth)
 
 	fmt.Fprint(w, fn(str))
+}
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *CreateNewBranchPopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.NewBranchNameInput}
+}
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *CreateBranchBasedOnRemotePopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.RemoteBranchNameInput}
+}
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *ChooseRemoteBranchOptionPopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.FilteringInput}
 }

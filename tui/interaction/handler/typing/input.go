@@ -8,77 +8,21 @@ import (
 	tea "charm.land/bubbletea/v2"
 	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
-	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
-	interactiverebasePopUp "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
-	rebasePopUp "github.com/gohyuhan/gitti/tui/popup/rebase"
-	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
-	stashPopUp "github.com/gohyuhan/gitti/tui/popup/stash"
-	tagPopUp "github.com/gohyuhan/gitti/tui/popup/tag"
-	worktreePopUp "github.com/gohyuhan/gitti/tui/popup/worktree"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
 // ------------------------------------
 //
-//	Return the input of the open popup that the user types into: a single line input or a text
-//	area. Both are nil if the popup has none.
+//	Return the input of the open popup that has the focus, or nil if it has none
 //
 // ------------------------------------
-func activeInput(m *types.GittiModel) (*textinput.Model, *textarea.Model) {
-	switch popUp := m.PopUpModel.(type) {
-	case *commitPopUp.GitCommitPopUpModel:
-		return titleOrDescription(popUp.CurrentActiveInputIndex, &popUp.MessageTextInput, &popUp.DescriptionTextAreaInput)
-	case *commitPopUp.GitAmendCommitPopUpModel:
-		return titleOrDescription(popUp.CurrentActiveInputIndex, &popUp.MessageTextInput, &popUp.DescriptionTextAreaInput)
-	case *interactiverebasePopUp.InteractiveRebaseFixupSquashCommitPopUpModel:
-		return titleOrDescription(popUp.CurrentActiveInputIndex, &popUp.MessageTextInput, &popUp.DescriptionTextAreaInput)
-	case *interactiverebasePopUp.InteractiveRebaseRewordCommitPopUpModel:
-		return titleOrDescription(popUp.CurrentActiveInputIndex, &popUp.MessageTextInput, &popUp.DescriptionTextAreaInput)
-	case *tagPopUp.CreateTagPopUpModel:
-		return titleOrDescription(popUp.CurrentActiveInputIndex, &popUp.TagNameInput, &popUp.TagMessageTextAreaInput)
-	case *remotePopUp.AddRemotePromptPopUpModel:
-		return firstOrSecond(popUp.CurrentActiveInputIndex, &popUp.RemoteNameTextInput, &popUp.RemoteUrlTextInput), nil
-	case *remotePopUp.EditRemotePromptPopUpModel:
-		return firstOrSecond(popUp.CurrentActiveInputIndex, &popUp.NewRemoteNameTextInput, &popUp.NewRemoteUrlTextInput), nil
-	case *worktreePopUp.WorktreeAddNewWorktreePopUpModel:
-		return firstOrSecond(popUp.CurrentActiveInputIndex, &popUp.WorktreeNameTextInput, &popUp.WorktreeBranchNameTextInput), nil
-	case *worktreePopUp.WorktreeLockReasonInputPopUpModel:
-		return &popUp.WorktreeLockReasonTextInput, nil
-	case *branchPopUp.CreateNewBranchPopUpModel:
-		return &popUp.NewBranchNameInput, nil
-	case *branchPopUp.CreateBranchBasedOnRemotePopUpModel:
-		return &popUp.RemoteBranchNameInput, nil
-	case *branchPopUp.ChooseRemoteBranchOptionPopUpModel:
-		return &popUp.FilteringInput, nil
-	case *stashPopUp.GitStashMessagePopUpModel:
-		return &popUp.StashMessageInput, nil
-	case *rebasePopUp.GitRebaseBranchInputPopUpModel:
-		return &popUp.BranchNameInput, nil
-	case *blamePopUp.BlamePopUpModel:
-		if !popUp.ShowingBlameInfo {
-			return &popUp.FilterInput, nil
+func activeInput(m *types.GittiModel) types.Input {
+	if popUp, ok := m.PopUpModel.(types.InputPopUp); ok {
+		for _, input := range popUp.Inputs() {
+			if input.Focused() {
+				return input
+			}
 		}
-	}
-	return nil, nil
-}
-
-// the active input index of a popup starts at 1
-func titleOrDescription(activeIndex int, title *textinput.Model, description *textarea.Model) (*textinput.Model, *textarea.Model) {
-	switch activeIndex {
-	case 1:
-		return title, nil
-	case 2:
-		return nil, description
-	}
-	return nil, nil
-}
-
-func firstOrSecond(activeIndex int, first *textinput.Model, second *textinput.Model) *textinput.Model {
-	switch activeIndex {
-	case 1:
-		return first
-	case 2:
-		return second
 	}
 	return nil
 }
@@ -90,12 +34,11 @@ func firstOrSecond(activeIndex int, first *textinput.Model, second *textinput.Mo
 // ------------------------------------
 func updateActiveInput(m *types.GittiModel, msg tea.Msg) (*types.GittiModel, tea.Cmd) {
 	var cmd tea.Cmd
-	input, textArea := activeInput(m)
-	switch {
-	case input != nil:
+	switch input := activeInput(m).(type) {
+	case *textinput.Model:
 		*input, cmd = input.Update(msg)
-	case textArea != nil:
-		*textArea, cmd = textArea.Update(msg)
+	case *textarea.Model:
+		*input, cmd = input.Update(msg)
 	default:
 		return m, nil
 	}
@@ -118,7 +61,7 @@ func updateActiveInput(m *types.GittiModel, msg tea.Msg) (*types.GittiModel, tea
 // ------------------------------------
 func Paste(m *types.GittiModel, content string) (*types.GittiModel, tea.Cmd) {
 	content = strings.ReplaceAll(content, "\r\n", "\n")
-	if input, _ := activeInput(m); input != nil {
+	if _, ok := activeInput(m).(*textinput.Model); ok {
 		content = strings.TrimRight(content, "\r\n")
 	}
 	return updateActiveInput(m, tea.PasteMsg{Content: content})

@@ -30,8 +30,6 @@ func InitWorktreeAddNewWorktreePopUpModel(m *types.GittiModel) {
 	m.PopUpModel = &WorktreeAddNewWorktreePopUpModel{
 		WorktreeNameTextInput:       newWorktreeNameInput,
 		WorktreeBranchNameTextInput: newWorktreeBranchInput,
-		TotalInputCount:             2,
-		CurrentActiveInputIndex:     1,
 	}
 }
 
