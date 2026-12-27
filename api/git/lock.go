@@ -56,6 +56,15 @@ func (gpl *GitProcessLock) ReleaseGitOpsLock() {
 
 // ------------------------------------
 //
+//	Report whether a git operation holds the lock
+//
+// ------------------------------------
+func (gpl *GitProcessLock) IsLocked() bool {
+	return gpl.isGitLockedForProcessing.Load()
+}
+
+// ------------------------------------
+//
 //	Return the warning message for when another git operation is already running
 //
 // ------------------------------------

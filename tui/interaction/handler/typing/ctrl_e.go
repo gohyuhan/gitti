@@ -71,9 +71,10 @@ func handleTypingCtrleKeyBindingInteraction(m *types.GittiModel) (*types.GittiMo
 			if utf8.RuneCountInString(popUp.TagNameInput.Value()) < 1 {
 				return m, nil
 			}
+			tagInput := utils.CurrentPopUp(m)
 			m.ShowPopUp.Store(true)
 			m.IsTyping.Store(false)
-			tagPopUp.InitCreateTagConfirmationPopUpModel(m, popUp.TagNameInput.Value(), popUp.TagMessageTextAreaInput.Value(), popUp.CommitHash, popUp.CommitMessage)
+			tagPopUp.InitCreateTagConfirmationPopUpModel(m, tagInput, popUp.TagNameInput.Value(), popUp.TagMessageTextAreaInput.Value(), popUp.CommitHash, popUp.CommitMessage)
 			m.PopUpType = constant.CreateTagConfirmationPopUp
 		}
 	case constant.InteractiveRebaseFixupSquashCommitPopUp:

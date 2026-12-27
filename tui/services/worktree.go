@@ -75,9 +75,9 @@ func AddNewWorktreeCancelService(m *types.GittiModel) {
 //
 // ------------------------------------
 func PruneWorktreesService(m *types.GittiModel) {
-	go func() {
-		m.GitOperations.GitWorktree.PruneWorktrees()
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitWorktree.PruneWorktrees()
+	})
 }
 
 // ------------------------------------
@@ -86,9 +86,9 @@ func PruneWorktreesService(m *types.GittiModel) {
 //
 // ------------------------------------
 func RemoveWorktreeService(m *types.GittiModel, worktreePath string) {
-	go func() {
-		m.GitOperations.GitWorktree.RemoveWorktree(worktreePath)
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitWorktree.RemoveWorktree(worktreePath)
+	})
 }
 
 // ------------------------------------
@@ -97,9 +97,9 @@ func RemoveWorktreeService(m *types.GittiModel, worktreePath string) {
 //
 // ------------------------------------
 func LockWorktreeService(m *types.GittiModel, worktreePath string, lockReason string) {
-	go func() {
-		m.GitOperations.GitWorktree.LockWorktree(worktreePath, lockReason)
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitWorktree.LockWorktree(worktreePath, lockReason)
+	})
 }
 
 // ------------------------------------
@@ -108,9 +108,9 @@ func LockWorktreeService(m *types.GittiModel, worktreePath string, lockReason st
 //
 // ------------------------------------
 func UnlockWorktreeService(m *types.GittiModel, worktreePath string) {
-	go func() {
-		m.GitOperations.GitWorktree.UnlockWorktree(worktreePath)
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitWorktree.UnlockWorktree(worktreePath)
+	})
 }
 
 // ------------------------------------

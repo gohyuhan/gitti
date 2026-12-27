@@ -2,6 +2,7 @@ package git
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -406,11 +407,11 @@ func TestGitCherryPickReportsWhenLockIsBusy(t *testing.T) {
 	if !r.lock.CanProceedWithGitOps() {
 		t.Fatal("lock unexpectedly busy")
 	}
-	if gCL.GitCherryPick([]string{pick}) {
+	if err := gCL.GitCherryPick([]string{pick}); !errors.Is(err, ErrGitBusy) {
 		t.Fatalf("expected the cherry-pick not to run while the lock is held")
 	}
 	r.lock.ReleaseGitOpsLock()
-	if !gCL.GitCherryPick([]string{pick}) {
+	if err := gCL.GitCherryPick([]string{pick}); err != nil {
 		t.Fatalf("expected the cherry-pick to run")
 	}
 	if subject := r.git("log", "-1", "--format=%s"); subject != "B" {

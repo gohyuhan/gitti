@@ -11,7 +11,7 @@ import (
 //
 // ------------------------------------
 func GitDiscardFileChangesService(m *types.GittiModel, filePathName string, discardType string) {
-	go func() {
-		m.GitOperations.GitFiles.DiscardFileChanges(filePathName, discardType)
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitFiles.DiscardFileChanges(filePathName, discardType)
+	})
 }

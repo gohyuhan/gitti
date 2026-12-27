@@ -185,11 +185,11 @@ func createdFileMode(headerLines []string, undo bool) string {
 //	(undo), then refresh the file statuses. The caller holds the git process lock.
 //
 // ------------------------------------
-func (gf *GitFiles) applyLineChange(operationType string, filePathName string, diffLines []string, target int, undo bool, cached bool) {
+func (gf *GitFiles) applyLineChange(operationType string, filePathName string, diffLines []string, target int, undo bool, cached bool) error {
 	patch, err := buildLinePatch(diffLines, target, filePathName, undo)
 	if err != nil {
 		gf.logging.RegisterNewLog(operationType, "", logging.WARN, err.Error(), false)
-		return
+		return nil
 	}
 
 	gitArgs := []string{"apply", "--whitespace=nowarn", "-"}
@@ -198,14 +198,11 @@ func (gf *GitFiles) applyLineChange(operationType string, filePathName string, d
 	}
 	applyCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	applyCmdExecutor.Stdin = strings.NewReader(patch)
-	output, err := applyCmdExecutor.CombinedOutput()
-	gf.logging.RegisterNewLog(operationType, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gf.logging.RegisterNewLog(operationType, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s: %s", operationType, err.Error(), strings.TrimSpace(string(output))), true)
-	}
+	err = runOperation(gf.logging, operationType, applyCmdExecutor, gitArgs)
 
 	gf.GetGitFilesStatus()
 	gf.updateChannel <- GIT_EDIT_LINE_DETAILS_AND_FILES_UPDATE
+	return err
 }
 
 // ------------------------------------
@@ -213,15 +210,16 @@ func (gf *GitFiles) applyLineChange(operationType string, filePathName string, d
 //	Stage the change at stageLineIndex; diffContentStringArray starts at startFromIndex
 //
 // ------------------------------------
-func (gf *GitFiles) StageLine(filePathName string, diffContentStringArray []string, startFromIndex int, stageLineIndex int) {
+func (gf *GitFiles) StageLine(filePathName string, diffContentStringArray []string, startFromIndex int, stageLineIndex int) error {
 	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gf.gitProcessLock.ReleaseGitOpsLock()
 
 	if _, fileIndexExist := gf.fileStatusByPath(filePathName); fileIndexExist {
-		gf.applyLineChange(logging.STAGE_LINE_OPS, filePathName, diffContentStringArray, stageLineIndex-startFromIndex, false, true)
+		return gf.applyLineChange(logging.STAGE_LINE_OPS, filePathName, diffContentStringArray, stageLineIndex-startFromIndex, false, true)
 	}
+	return nil
 }
 
 // ------------------------------------
@@ -229,21 +227,21 @@ func (gf *GitFiles) StageLine(filePathName string, diffContentStringArray []stri
 //	Unstage the change at unStageLineIndex; diffContentStringArray starts at startFromIndex
 //
 // ------------------------------------
-func (gf *GitFiles) UnstageLine(filePathName string, diffContentStringArray []string, startFromIndex int, unStageLineIndex int) {
+func (gf *GitFiles) UnstageLine(filePathName string, diffContentStringArray []string, startFromIndex int, unStageLineIndex int) error {
 	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gf.gitProcessLock.ReleaseGitOpsLock()
 
 	file, fileIndexExist := gf.fileStatusByPath(filePathName)
 	if !fileIndexExist {
-		return
+		return nil
 	}
 	if file.IndexState == "?" && file.WorkTree == "?" {
 		gf.logging.RegisterNewLog(logging.UNSTAGE_LINE_OPS, "", logging.WARN, "Selected file is not tracked", false)
-		return
+		return nil
 	}
-	gf.applyLineChange(logging.UNSTAGE_LINE_OPS, filePathName, diffContentStringArray, unStageLineIndex-startFromIndex, true, true)
+	return gf.applyLineChange(logging.UNSTAGE_LINE_OPS, filePathName, diffContentStringArray, unStageLineIndex-startFromIndex, true, true)
 }
 
 // ------------------------------------
@@ -252,13 +250,14 @@ func (gf *GitFiles) UnstageLine(filePathName string, diffContentStringArray []st
 //	(stageStatus UNSTAGE); diffContentStringArray starts at startFromIndex
 //
 // ------------------------------------
-func (gf *GitFiles) GitDiscardFileLineChange(filePathName string, diffContentStringArray []string, startFromIndex int, discardLineIndex int, stageStatus string) {
+func (gf *GitFiles) GitDiscardFileLineChange(filePathName string, diffContentStringArray []string, startFromIndex int, discardLineIndex int, stageStatus string) error {
 	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gf.gitProcessLock.ReleaseGitOpsLock()
 
 	if _, fileIndexExist := gf.fileStatusByPath(filePathName); fileIndexExist {
-		gf.applyLineChange(logging.DISCARD_LINE_CHANGES_OPS, filePathName, diffContentStringArray, discardLineIndex-startFromIndex, true, stageStatus == STAGE)
+		return gf.applyLineChange(logging.DISCARD_LINE_CHANGES_OPS, filePathName, diffContentStringArray, discardLineIndex-startFromIndex, true, stageStatus == STAGE)
 	}
+	return nil
 }

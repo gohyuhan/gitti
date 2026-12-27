@@ -10,6 +10,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/popup/confirm"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
 	"github.com/gohyuhan/gitti/tui/popup/discard"
+	"github.com/gohyuhan/gitti/tui/popup/failure"
 	"github.com/gohyuhan/gitti/tui/popup/files"
 	interactiverebase "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
 	"github.com/gohyuhan/gitti/tui/popup/keybinding"
@@ -37,6 +38,8 @@ func RenderPopUpComponent(m *types.GittiModel) string {
 	switch m.PopUpType {
 	case constant.KeybindingAndFeatureInstructionsPopUp:
 		popUp = keybinding.RenderKeyBindingAndFeatureInstructionsPopUp(m)
+	case constant.GitOperationFailedPopUp:
+		popUp = failure.Render(m)
 	case constant.ConfirmPopUp:
 		popUp = confirm.Render(m)
 	case constant.CommitPopUp:

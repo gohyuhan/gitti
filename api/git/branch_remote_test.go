@@ -66,7 +66,7 @@ func TestGitSwitchBranchRestoresChangesWhenCheckoutFails(t *testing.T) {
 func TestGitRenameBranchUnbornRepo(t *testing.T) {
 	r := newTestRepo(t)
 	gb := InitGitBranch(r.lock, true, r.logger)
-	if !gb.GitRenameBranch("main", "renamed") {
+	if isRenamed, err := gb.GitRenameBranch("main", "renamed"); !isRenamed || err != nil {
 		t.Fatalf("expected renaming the unborn branch to report success")
 	}
 	if head := r.git("symbolic-ref", "HEAD"); head != "refs/heads/renamed" {

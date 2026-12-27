@@ -174,7 +174,8 @@ func keyPress(t *testing.T, name string) tea.KeyPressMsg {
 	return msg
 }
 
-// settle delivers the events of the background work until none came for a while.
+// settle delivers the events of the background work until no git operation runs and none came for
+// a while.
 func (app *testApp) settle() {
 	quiet := 30 * time.Millisecond
 	for {
@@ -186,6 +187,9 @@ func (app *testApp) settle() {
 			msg = GitUpdateMsg(event)
 		case msg = <-app.tuiChan:
 		case <-time.After(quiet):
+			if app.ops.GitProcessLock.IsLocked() {
+				continue
+			}
 			return
 		}
 		app.send(msg)

@@ -187,6 +187,7 @@ type LanguageMapping struct {
 	KeyBindingForSwitchBranchOutputPopUp                       []string
 	KeyBindingForChooseGitPullTypePopUp                        []string
 	KeyBindingForGitPullOutputPopUp                            []string
+	KeyBindingForGitOperationFailedPopUp                       []string
 	KeyBindingForConfirmPopUp                                  []string
 	KeyBindingForGitStashMessagePopUp                          []string
 	KeyBindingForGitDiscardTypeOptionPopUp                     []string
@@ -569,6 +570,8 @@ type LanguageMapping struct {
 	InteractiveRebaseDropConfirmation                                        string // number of commits
 	AbortConfirmation                                                        string // git command, e.g. "git merge"
 	SkipConfirmation                                                         string // git command, e.g. "git rebase"
+	GitOperationFailedTitle                                                  string // git command
+	GitOperationNotStartedTitle                                              string
 	InteractiveRebaseDropOutputPopUpTitle                                    string
 	InteractiveRebaseDropping                                                string
 	InteractiveRebaseDropMustHaveAtLeastOneSelectedError                     string

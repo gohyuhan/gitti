@@ -88,9 +88,9 @@ func GitAddRemoteCancelService(m *types.GittiModel) {
 //
 // ------------------------------------
 func GitRemoveRemoteService(m *types.GittiModel, remoteName string) {
-	go func() {
-		m.GitOperations.GitRemote.GitRemoveRemote(remoteName)
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitRemote.GitRemoveRemote(remoteName)
+	})
 }
 
 // ------------------------------------
@@ -99,9 +99,10 @@ func GitRemoveRemoteService(m *types.GittiModel, remoteName string) {
 //
 // ------------------------------------
 func GitSetRemoteAsTrackingUpstreamService(m *types.GittiModel, remoteName string) {
-	go func() {
-		m.GitOperations.GitRemote.GitSetRemoteAsTrackingUpstream(remoteName, m.CheckOutBranch)
-	}()
+	branchName := m.CheckOutBranch
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitRemote.GitSetRemoteAsTrackingUpstream(remoteName, branchName)
+	})
 }
 
 // ------------------------------------
@@ -110,13 +111,16 @@ func GitSetRemoteAsTrackingUpstreamService(m *types.GittiModel, remoteName strin
 //
 // ------------------------------------
 func GitEditRemoteNameAndUrlService(m *types.GittiModel, oldRemoteName string, newRemoteName string, oldRemoteUrl string, newRemoteUrl string) {
-	go func() {
+	runGitOperation(m, func() error {
 		if oldRemoteName != newRemoteName {
-			m.GitOperations.GitRemote.GitChangeRemoteName(oldRemoteName, newRemoteName)
+			if err := m.GitOperations.GitRemote.GitChangeRemoteName(oldRemoteName, newRemoteName); err != nil {
+				return err
+			}
 		}
 
 		if oldRemoteUrl != newRemoteUrl {
-			m.GitOperations.GitRemote.GitChangeRemoteUrl(newRemoteName, newRemoteUrl)
+			return m.GitOperations.GitRemote.GitChangeRemoteUrl(newRemoteName, newRemoteUrl)
 		}
-	}()
+		return nil
+	})
 }

@@ -408,6 +408,8 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 					keys = []string{"..."} // nothing can be done during stash operation, only force quit gitti is possible
 				}
 			}
+		case constant.GitOperationFailedPopUp:
+			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitOperationFailedPopUp
 		case constant.ConfirmPopUp:
 			keys = i18n.LANGUAGEMAPPING.KeyBindingForConfirmPopUp
 		case constant.GitStashConfirmPromptPopUp:

@@ -20,13 +20,13 @@ func GitDiscardLineFileChangeService(m *types.GittiModel, filePathName string) {
 
 		switch m.LineEditingIndexPositionAndInfo.DetailPanelViewportStageType {
 		case constant.STAGE:
-			go func() {
-				m.GitOperations.GitFiles.GitDiscardFileLineChange(filePathName, contentArray, overflowIndexCount, actualCurrentIndex, git.STAGE)
-			}()
+			runGitOperation(m, func() error {
+				return m.GitOperations.GitFiles.GitDiscardFileLineChange(filePathName, contentArray, overflowIndexCount, actualCurrentIndex, git.STAGE)
+			})
 		case constant.UNSTAGE:
-			go func() {
-				m.GitOperations.GitFiles.GitDiscardFileLineChange(filePathName, contentArray, overflowIndexCount, actualCurrentIndex, git.UNSTAGE)
-			}()
+			runGitOperation(m, func() error {
+				return m.GitOperations.GitFiles.GitDiscardFileLineChange(filePathName, contentArray, overflowIndexCount, actualCurrentIndex, git.UNSTAGE)
+			})
 		default:
 			return
 		}
@@ -38,13 +38,13 @@ func GitDiscardLineFileChangeService(m *types.GittiModel, filePathName string) {
 
 		switch m.LineEditingIndexPositionAndInfo.DetailPanelTwoViewportStageType {
 		case constant.STAGE:
-			go func() {
-				m.GitOperations.GitFiles.GitDiscardFileLineChange(filePathName, contentArray, overflowIndexCount, actualCurrentIndex, git.STAGE)
-			}()
+			runGitOperation(m, func() error {
+				return m.GitOperations.GitFiles.GitDiscardFileLineChange(filePathName, contentArray, overflowIndexCount, actualCurrentIndex, git.STAGE)
+			})
 		case constant.UNSTAGE:
-			go func() {
-				m.GitOperations.GitFiles.GitDiscardFileLineChange(filePathName, contentArray, overflowIndexCount, actualCurrentIndex, git.UNSTAGE)
-			}()
+			runGitOperation(m, func() error {
+				return m.GitOperations.GitFiles.GitDiscardFileLineChange(filePathName, contentArray, overflowIndexCount, actualCurrentIndex, git.UNSTAGE)
+			})
 		default:
 			return
 		}

@@ -499,10 +499,9 @@ func (gCL *GitCommitLog) GitCommitLogDetail(ctx context.Context, commitHash stri
 // # Commit cherry pick
 //
 // ------------------------------------
-// GitCherryPick reports false when it did not run because another git operation holds the lock
-func (gCL *GitCommitLog) GitCherryPick(cherryPickedCommitHashes []string) bool {
+func (gCL *GitCommitLog) GitCherryPick(cherryPickedCommitHashes []string) error {
 	if !gCL.gitProcessLock.CanProceedWithGitOps() {
-		return false
+		return ErrGitBusy
 	}
 	defer gCL.gitProcessLock.ReleaseGitOpsLock()
 
@@ -510,13 +509,7 @@ func (gCL *GitCommitLog) GitCherryPick(cherryPickedCommitHashes []string) bool {
 	gitArgs := []string{"cherry-pick"}
 	gitArgs = append(gitArgs, topoOrderedCherryPickedCommitHashes...)
 
-	cherryPickCmdExec := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	output, err := cherryPickCmdExec.CombinedOutput()
-	gCL.logging.RegisterNewLog(logging.CHERRY_PICK_COMMIT_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gCL.logging.RegisterNewLog(logging.CHERRY_PICK_COMMIT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s %s", logging.CHERRY_PICK_COMMIT_OPS, err.Error(), strings.TrimSpace(string(output))), true)
-	}
-	return true
+	return runOperation(gCL.logging, logging.CHERRY_PICK_COMMIT_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -627,9 +620,9 @@ func (gCL *GitCommitLog) WriteCommitGraph() {
 // # Git Revert for commit
 //
 // ------------------------------------
-func (gCL *GitCommitLog) GitRevertCommit(commitHash string, parentOrder int) {
+func (gCL *GitCommitLog) GitRevertCommit(commitHash string, parentOrder int) error {
 	if !gCL.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gCL.gitProcessLock.ReleaseGitOpsLock()
 
@@ -642,13 +635,7 @@ func (gCL *GitCommitLog) GitRevertCommit(commitHash string, parentOrder int) {
 		gitArgs = []string{"revert", "--no-edit", commitHash}
 	}
 
-	revertCommitCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	gCL.logging.RegisterNewLog(logging.REVERT_COMMIT_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-
-	err := revertCommitCmdExecutor.Run()
-	if err != nil {
-		gCL.logging.RegisterNewLog(logging.REVERT_COMMIT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.REVERT_COMMIT_OPS, err.Error()), true)
-	}
+	return runOperation(gCL.logging, logging.REVERT_COMMIT_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -785,20 +772,12 @@ func (gCL *GitCommitLog) GetCommitFileDiff(ctx context.Context, commitHash, file
 // ------------------------------------
 func (gCL *GitCommitLog) CheckoutFileFromCommit(ctx context.Context, commitHash, filePath string) error {
 	if !gCL.gitProcessLock.CanProceedWithGitOps() {
-		return fmt.Errorf("%s", gCL.gitProcessLock.OtherProcessRunningWarning())
+		return ErrGitBusy
 	}
 	defer gCL.gitProcessLock.ReleaseGitOpsLock()
 
 	gitArgs := []string{"checkout", commitHash, "--", literalPathspec(filePath)}
-	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
-	gCL.logging.RegisterNewLog(logging.CHECKOUT_COMMIT_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-
-	output, err := cmdExecutor.CombinedOutput()
-	if err != nil {
-		gCL.logging.RegisterNewLog(logging.CHECKOUT_COMMIT_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s (%s)", logging.CHECKOUT_COMMIT_FILE_OPS, err.Error(), strings.TrimSpace(string(output))), true)
-		return err
-	}
-	return nil
+	return runOperation(gCL.logging, logging.CHECKOUT_COMMIT_FILE_OPS, executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -808,7 +787,7 @@ func (gCL *GitCommitLog) CheckoutFileFromCommit(ctx context.Context, commitHash,
 // ------------------------------------
 func (gCL *GitCommitLog) DiscardFileFromCommit(ctx context.Context, commitHash, filePath, oldPath string) error {
 	if !gCL.gitProcessLock.CanProceedWithGitOps() {
-		return fmt.Errorf("%s", gCL.gitProcessLock.OtherProcessRunningWarning())
+		return ErrGitBusy
 	}
 	defer gCL.gitProcessLock.ReleaseGitOpsLock()
 
@@ -816,21 +795,12 @@ func (gCL *GitCommitLog) DiscardFileFromCommit(ctx context.Context, commitHash, 
 	if oldPath != "" && len(parents) > 0 {
 		parentTarget := commitHash + "~1"
 		checkoutArgs := []string{"checkout", parentTarget, "--", literalPathspec(oldPath)}
-		checkoutExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, checkoutArgs, false)
-		gCL.logging.RegisterNewLog(logging.DISCARD_COMMIT_FILE_OPS, strings.Join(checkoutArgs, " "), logging.INFO, "", true)
-		if output, err := checkoutExecutor.CombinedOutput(); err != nil {
-			gCL.logging.RegisterNewLog(logging.DISCARD_COMMIT_FILE_OPS, strings.Join(checkoutArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s (%s)", logging.DISCARD_COMMIT_FILE_OPS, err.Error(), strings.TrimSpace(string(output))), true)
+		if err := runOperation(gCL.logging, logging.DISCARD_COMMIT_FILE_OPS, executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, checkoutArgs, false), checkoutArgs); err != nil {
 			return err
 		}
 
 		rmArgs := []string{"rm", "-f", "--", literalPathspec(filePath)}
-		rmExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, rmArgs, false)
-		gCL.logging.RegisterNewLog(logging.DISCARD_COMMIT_FILE_OPS, strings.Join(rmArgs, " "), logging.INFO, "", true)
-		if output, err := rmExecutor.CombinedOutput(); err != nil {
-			gCL.logging.RegisterNewLog(logging.DISCARD_COMMIT_FILE_OPS, strings.Join(rmArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s (%s)", logging.DISCARD_COMMIT_FILE_OPS, err.Error(), strings.TrimSpace(string(output))), true)
-			return err
-		}
-		return nil
+		return runOperation(gCL.logging, logging.DISCARD_COMMIT_FILE_OPS, executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, rmArgs, false), rmArgs)
 	}
 
 	var gitArgs []string
@@ -846,13 +816,5 @@ func (gCL *GitCommitLog) DiscardFileFromCommit(ctx context.Context, commitHash, 
 		}
 	}
 
-	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
-	gCL.logging.RegisterNewLog(logging.DISCARD_COMMIT_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-
-	output, err := cmdExecutor.CombinedOutput()
-	if err != nil {
-		gCL.logging.RegisterNewLog(logging.DISCARD_COMMIT_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s (%s)", logging.DISCARD_COMMIT_FILE_OPS, err.Error(), strings.TrimSpace(string(output))), true)
-		return err
-	}
-	return nil
+	return runOperation(gCL.logging, logging.DISCARD_COMMIT_FILE_OPS, executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false), gitArgs)
 }

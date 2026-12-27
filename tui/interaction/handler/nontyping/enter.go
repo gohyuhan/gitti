@@ -26,6 +26,7 @@ import (
 	confirmPopUp "github.com/gohyuhan/gitti/tui/popup/confirm"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
 	discardPopUp "github.com/gohyuhan/gitti/tui/popup/discard"
+	failurePopUp "github.com/gohyuhan/gitti/tui/popup/failure"
 	interactiverebasePopUp "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
 	pullPopUp "github.com/gohyuhan/gitti/tui/popup/pull"
 	pushPopUp "github.com/gohyuhan/gitti/tui/popup/push"
@@ -365,6 +366,8 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 				m.PopUpType = constant.NoPopUp
 				m.PopUpModel = nil
 			}
+		case constant.GitOperationFailedPopUp:
+			failurePopUp.Close(m)
 		case constant.ConfirmPopUp:
 			popUp, ok := m.PopUpModel.(*confirmPopUp.ConfirmPopUpModel)
 			if ok {
@@ -527,7 +530,7 @@ func handleNonTypingEnterKeyBindingInteraction(m *types.GittiModel) (*types.Gitt
 					gitArgs := m.GitOperations.GitTag.CreateNewTagWithSigning(popUp.CommitHash, popUp.TagName, popUp.TagMessage)
 					return utils.SuspendGittiUIForGitOperationRequireSigning(m, gitArgs, logging.CREATE_NEW_TAG_WITH_SIGNING_OPS)
 				} else {
-					services.CreateNewTagService(m, popUp.CommitHash, popUp.TagName, popUp.TagMessage)
+					services.CreateNewTagService(m, popUp.Input, popUp.CommitHash, popUp.TagName, popUp.TagMessage)
 					m.PopUpType = constant.NoPopUp
 					m.ShowPopUp.Store(false)
 					m.IsTyping.Store(false)

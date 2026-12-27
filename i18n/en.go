@@ -455,6 +455,10 @@ var eN = LanguageMapping{
 	KeyBindingForGitPullOutputPopUp: []string{
 		"[esc] cancel / close",
 	},
+	KeyBindingForGitOperationFailedPopUp: []string{
+		"[↑/↓] scroll",
+		"[esc] close",
+	},
 	KeyBindingForConfirmPopUp: []string{
 		"[enter] yes, go ahead",
 		"[esc] no, go back",
@@ -981,6 +985,8 @@ var eN = LanguageMapping{
 	InteractiveRebaseDropConfirmation:                                        "Drop %d commit(s) from the branch? Their changes are removed from the later commits too.",
 	AbortConfirmation:                                                        "Abort the %s that is in progress? Conflicts that you have already resolved and other changes made since it started are lost.",
 	SkipConfirmation:                                                         "Skip the current commit of the %s? Its changes, with the conflicts you have already resolved, are left out of the result.",
+	GitOperationFailedTitle:                                                  "%s failed",
+	GitOperationNotStartedTitle:                                              "The git operation did not start",
 	InteractiveRebaseDropOutputPopUpTitle:                                    "Drop Result",
 	InteractiveRebaseDropping:                                                "Dropping...",
 	InteractiveRebaseDropMustHaveAtLeastOneSelectedError:                     "Interactive rebase drop requires at least 1 commit to be selected",

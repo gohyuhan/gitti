@@ -456,6 +456,10 @@ var zH_HANS = LanguageMapping{
 	KeyBindingForGitPullOutputPopUp: []string{
 		"[esc] 取消 / 关闭",
 	},
+	KeyBindingForGitOperationFailedPopUp: []string{
+		"[↑/↓] 滚动",
+		"[esc] 关闭",
+	},
 	KeyBindingForConfirmPopUp: []string{
 		"[enter] 是，继续",
 		"[esc] 否，返回",
@@ -982,6 +986,8 @@ var zH_HANS = LanguageMapping{
 	InteractiveRebaseDropConfirmation:                                        "要从分支中删除 %d 个提交吗？之后的提交中也不再包含它们的更改。",
 	AbortConfirmation:                                                        "要中止正在进行的 %s 吗？已解决的冲突以及开始之后所做的其他更改都会丢失。",
 	SkipConfirmation:                                                         "要跳过 %s 的当前提交吗？该提交的更改（包括已解决的冲突）不会出现在结果中。",
+	GitOperationFailedTitle:                                                  "%s 失败",
+	GitOperationNotStartedTitle:                                              "Git 操作未开始",
 	InteractiveRebaseDropOutputPopUpTitle:                                    "Drop 结果",
 	InteractiveRebaseDropping:                                                "Drop 中...",
 	InteractiveRebaseDropMustHaveAtLeastOneSelectedError:                     "交互式变基 drop 至少需要选择 1 个提交",

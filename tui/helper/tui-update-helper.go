@@ -36,6 +36,8 @@ func GittiTuiUpdateEventHelper(m *types.GittiModel, msg types.GittiTuiUpdateMsg)
 		layout.UpdateDetailComponentViewportLayout(m)
 	case constant.DETAIL_COMPONENT_PANEL_LAYOUT_STATE_REINIT_EVENT:
 		layout.DetailComponentReinit(m)
+	case constant.GIT_OPERATION_FAILED_EVENT:
+		m.UnseenGitOperationFailures = append(m.UnseenGitOperationFailures, updateMsg.Data.(types.GitOperationFailure))
 	case constant.GIT_SWITCH_BRANCH_RESULT_EVENT:
 		branchPopUp.UpdateSwitchBranchResultEvent(m, updateMsg.Data.(types.GitSwitchBranchResultEventDataStructure))
 	case constant.GIT_DELETE_BRANCH_RESULT_EVENT:

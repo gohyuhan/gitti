@@ -93,9 +93,10 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 					newBranchName := validBranchName
 					gitBranch := m.GitOperations.GitBranch // read the model here, never from the background command
 					m.PendingBranchRename = types.RenamedBranchInfo{OldBranchName: oldBranchName, NewBranchName: newBranchName}
+					renamePopUp := utils.CurrentPopUp(m)
 					renameBranchCmd = func() tea.Msg {
-						isRenamed := gitBranch.GitRenameBranch(oldBranchName, newBranchName)
-						return types.BranchRenameFinishedMsg{OldBranchName: oldBranchName, NewBranchName: newBranchName, IsRenamed: isRenamed}
+						isRenamed, err := gitBranch.GitRenameBranch(oldBranchName, newBranchName)
+						return types.BranchRenameFinishedMsg{OldBranchName: oldBranchName, NewBranchName: newBranchName, IsRenamed: isRenamed, Err: err, PopUp: renamePopUp}
 					}
 				}
 				m.ShowPopUp.Store(false)
@@ -216,10 +217,10 @@ func handleTypingEnterKeyBindingInteraction(m *types.GittiModel, msg tea.KeyPres
 		popUp, ok := m.PopUpModel.(*worktreePopUp.WorktreeLockReasonInputPopUpModel)
 		if ok {
 			lockReason := popUp.WorktreeLockReasonTextInput.Value()
+			services.LockWorktreeService(m, popUp.WorktreePath, lockReason)
 			m.ShowPopUp.Store(false)
 			m.IsTyping.Store(false)
 			m.PopUpType = constant.NoPopUp
-			services.LockWorktreeService(m, popUp.WorktreePath, lockReason)
 		}
 
 	// the following is to handle the change line for textarea input

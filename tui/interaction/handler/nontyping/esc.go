@@ -7,6 +7,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	confirmPopUp "github.com/gohyuhan/gitti/tui/popup/confirm"
+	failurePopUp "github.com/gohyuhan/gitti/tui/popup/failure"
 	stashPopUp "github.com/gohyuhan/gitti/tui/popup/stash"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -97,6 +98,8 @@ func handleNonTypingEscKeyBindingInteraction(m *types.GittiModel) (*types.GittiM
 				m.PopUpType = constant.NoPopUp
 				m.PopUpModel = nil
 			}
+		case constant.GitOperationFailedPopUp:
+			failurePopUp.Close(m)
 		case constant.ConfirmPopUp:
 			confirmPopUp.Close(m)
 		case constant.KeybindingAndFeatureInstructionsPopUp,

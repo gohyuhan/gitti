@@ -3,6 +3,7 @@ package api
 import "github.com/gohyuhan/gitti/api/git"
 
 type GitOperations struct {
+	GitProcessLock         *git.GitProcessLock
 	GitBranch              *git.GitBranch
 	GitCommit              *git.GitCommit
 	GitFiles               *git.GitFiles

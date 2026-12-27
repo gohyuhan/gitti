@@ -274,9 +274,9 @@ func (gf *GitFiles) GetFilesDiffInfo(ctx context.Context, fileStatus FileStatus,
 //	Toggle a file's stage/unstage state based on its current status
 //
 // ------------------------------------
-func (gf *GitFiles) StageOrUnstageFile(filePathName string) {
+func (gf *GitFiles) StageOrUnstageFile(filePathName string) error {
 	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gf.gitProcessLock.ReleaseGitOpsLock()
 
@@ -305,13 +305,9 @@ func (gf *GitFiles) StageOrUnstageFile(filePathName string) {
 			gitArgs = []string{"add", "--", literalPathspec(filePathName)}
 		}
 
-		stageOrUnstageFileCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-		err := stageOrUnstageFileCmdExecutor.Run()
-		gf.logging.RegisterNewLog(logging.STAGE_OR_UNSTAGE_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-		if err != nil {
-			gf.logging.RegisterNewLog(logging.STAGE_OR_UNSTAGE_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STAGE_OR_UNSTAGE_FILE_OPS, err.Error()), true)
-		}
+		return runOperation(gf.logging, logging.STAGE_OR_UNSTAGE_FILE_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 	}
+	return nil
 }
 
 // ------------------------------------
@@ -319,19 +315,14 @@ func (gf *GitFiles) StageOrUnstageFile(filePathName string) {
 //	Stage all modified and untracked files
 //
 // ------------------------------------
-func (gf *GitFiles) StageAllChanges() {
+func (gf *GitFiles) StageAllChanges() error {
 	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gf.gitProcessLock.ReleaseGitOpsLock()
 
 	gitArgs := []string{"add", "."}
-	stageAllCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	err := stageAllCmdExecutor.Run()
-	gf.logging.RegisterNewLog(logging.STAGE_ALL_CHANGES_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gf.logging.RegisterNewLog(logging.STAGE_ALL_CHANGES_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STAGE_ALL_CHANGES_OPS, err.Error()), true)
-	}
+	return runOperation(gf.logging, logging.STAGE_ALL_CHANGES_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -339,19 +330,14 @@ func (gf *GitFiles) StageAllChanges() {
 //	Unstage all currently staged files
 //
 // ------------------------------------
-func (gf *GitFiles) UnstageAllChanges() {
+func (gf *GitFiles) UnstageAllChanges() error {
 	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gf.gitProcessLock.ReleaseGitOpsLock()
 
 	gitArgs := []string{"reset"}
-	unstageAllCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	err := unstageAllCmdExecutor.Run()
-	gf.logging.RegisterNewLog(logging.UNSTAGE_ALL_CHANGES_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gf.logging.RegisterNewLog(logging.UNSTAGE_ALL_CHANGES_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.UNSTAGE_ALL_CHANGES_OPS, err.Error()), true)
-	}
+	return runOperation(gf.logging, logging.UNSTAGE_ALL_CHANGES_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -359,92 +345,55 @@ func (gf *GitFiles) UnstageAllChanges() {
 //	Discard File changes
 //
 // ------------------------------------
-func (gf *GitFiles) DiscardFileChanges(filePathName string, discardType string) {
+func (gf *GitFiles) DiscardFileChanges(filePathName string, discardType string) error {
 	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gf.gitProcessLock.ReleaseGitOpsLock()
 
 	needFilesStatusRefetch := false
-	needToRunExecutor := true
-	var gitArgs []string
+	var commands [][]string
+	operationType := logging.DISCARD_FILE_CHANGES_OPS
 
 	file, fileIndexExist := gf.fileStatusByPath(filePathName)
 	if fileIndexExist {
 		if file.HasConflict {
-			return
+			return nil
 		}
 
 		switch discardType {
 		case DISCARDWHOLE:
-			gitArgs = []string{"checkout", "HEAD", "--", literalPathspec(filePathName)}
+			commands = [][]string{{"checkout", "HEAD", "--", literalPathspec(filePathName)}}
 		case DISCARDUNSTAGE:
-			gitArgs = []string{"checkout", "--", literalPathspec(filePathName)}
+			commands = [][]string{{"checkout", "--", literalPathspec(filePathName)}}
 		case DISCARDUNTRACKED:
-			gitArgs = []string{"clean", "-f", "--", literalPathspec(filePathName)}
+			commands = [][]string{{"clean", "-f", "--", literalPathspec(filePathName)}}
 			// although they are in worktree, they are actually tracked, therefore we need to use git rm -f <filename>
 			if file.WorkTree == "A" || file.WorkTree == "C" || file.WorkTree == "R" {
-				gitArgs = []string{"rm", "-f", "--", literalPathspec(filePathName)}
+				commands = [][]string{{"rm", "-f", "--", literalPathspec(filePathName)}}
 			}
 			// we are refetching it actively here is because the clean doesn't trigger any write in .git folder
 			// and therefore will not trigger the watcher event driven fetch for file status, so we trigger a fetch here
 			// to prevent a "lag" in the UI
 			needFilesStatusRefetch = true
 		case DISCARDNEWLYADDEDORCOPIED:
-			gitArgs = []string{"rm", "-f", "--", literalPathspec(filePathName)}
+			commands = [][]string{{"rm", "-f", "--", literalPathspec(filePathName)}}
 		case DISCARDANDREVERTRENAME:
-			needToRunExecutor = false
-			oldFilePathName := file.OldFilePathname
-			newFilePathName := file.NewFilePathname
-
-			// retrieve back the original file
-			gitArgs = []string{"reset", "--", literalPathspec(oldFilePathName)}
-			oldFileResetCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-			err := oldFileResetCmdExecutor.Run()
-			gf.logging.RegisterNewLog(logging.RETRIEVE_ORIGINAL_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-			if err != nil {
-				gf.logging.RegisterNewLog(logging.RETRIEVE_ORIGINAL_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.RETRIEVE_ORIGINAL_FILE_OPS, err.Error()), true)
-				return
-			}
-
-			// revert the original file
-			gitArgs = []string{"checkout", "--", literalPathspec(oldFilePathName)}
-			oldFileRevertCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-			err = oldFileRevertCmdExecutor.Run()
-			gf.logging.RegisterNewLog(logging.REVERT_ORIGINAL_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-			if err != nil {
-				gf.logging.RegisterNewLog(logging.REVERT_ORIGINAL_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.REVERT_ORIGINAL_FILE_OPS, err.Error()), true)
-				return
-			}
-
-			// revert and remove the "newly named" file
-			gitArgs = []string{"reset", "--", literalPathspec(newFilePathName)}
-			newFileResetCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-			err = newFileResetCmdExecutor.Run()
-			gf.logging.RegisterNewLog(logging.REVERT_NEWLY_NAMED_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-			if err != nil {
-				gf.logging.RegisterNewLog(logging.REVERT_NEWLY_NAMED_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.REVERT_NEWLY_NAMED_FILE_OPS, err.Error()), true)
-				return
-			}
-
-			// remove the "newly named" file
-			gitArgs = []string{"clean", "-f", "--", literalPathspec(newFilePathName)}
-			newFileDiscardCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-			err = newFileDiscardCmdExecutor.Run()
-			gf.logging.RegisterNewLog(logging.REMOVE_NEWLY_NAMED_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-			if err != nil {
-				gf.logging.RegisterNewLog(logging.REMOVE_NEWLY_NAMED_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.REMOVE_NEWLY_NAMED_FILE_OPS, err.Error()), true)
-				return
+			// bring the original file back, then unstage and remove the newly named one
+			operationType = logging.REVERT_ORIGINAL_FILE_OPS
+			commands = [][]string{
+				{"reset", "--", literalPathspec(file.OldFilePathname)},
+				{"checkout", "--", literalPathspec(file.OldFilePathname)},
+				{"reset", "--", literalPathspec(file.NewFilePathname)},
+				{"clean", "-f", "--", literalPathspec(file.NewFilePathname)},
 			}
 			needFilesStatusRefetch = true
 		}
 
-		if needToRunExecutor {
-			changesDiscardCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-			err := changesDiscardCmdExecutor.Run()
-			gf.logging.RegisterNewLog(logging.DISCARD_FILE_CHANGES_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-			if err != nil {
-				gf.logging.RegisterNewLog(logging.DISCARD_FILE_CHANGES_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.DISCARD_FILE_CHANGES_OPS, err.Error()), true)
+		var err error
+		for _, gitArgs := range commands {
+			if err = runOperation(gf.logging, operationType, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs); err != nil {
+				break
 			}
 		}
 
@@ -454,7 +403,9 @@ func (gf *GitFiles) DiscardFileChanges(filePathName string, discardType string) 
 				gf.updateChannel <- GIT_FILES_STATUS_UPDATE
 			}()
 		}
+		return err
 	}
+	return nil
 }
 
 // ------------------------------------
@@ -462,9 +413,9 @@ func (gf *GitFiles) DiscardFileChanges(filePathName string, discardType string) 
 //	Resolve a conflicted file using the specified resolution strategy
 //
 // ------------------------------------
-func (gf *GitFiles) GitResolveConflict(filePathName string, resolveType string) {
+func (gf *GitFiles) GitResolveConflict(filePathName string, resolveType string) error {
 	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gf.gitProcessLock.ReleaseGitOpsLock()
 
@@ -473,7 +424,7 @@ func (gf *GitFiles) GitResolveConflict(filePathName string, resolveType string) 
 	file, fileIndexExist := gf.fileStatusByPath(filePathName)
 	if fileIndexExist {
 		if !file.HasConflict {
-			return
+			return nil
 		}
 		switch resolveType {
 		case RESETCONFLICT:
@@ -489,7 +440,7 @@ func (gf *GitFiles) GitResolveConflict(filePathName string, resolveType string) 
 				gitArgs = []string{"rm", "--quiet", "--", literalPathspec(filePathName)}
 			}
 		default:
-			return
+			return nil
 		}
 		commands := [][]string{gitArgs}
 		if gitArgs[0] == "checkout" && resolveType != RESETCONFLICT {
@@ -497,14 +448,12 @@ func (gf *GitFiles) GitResolveConflict(filePathName string, resolveType string) 
 			commands = append(commands, []string{"add", "--force", "--", literalPathspec(filePathName)})
 		}
 		for _, gitArgs := range commands {
-			err := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false).Run()
-			gf.logging.RegisterNewLog(logging.RESOLVE_CONFLICT_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-			if err != nil {
-				gf.logging.RegisterNewLog(logging.RESOLVE_CONFLICT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.RESOLVE_CONFLICT_OPS, err.Error()), true)
-				return
+			if err := runOperation(gf.logging, logging.RESOLVE_CONFLICT_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs); err != nil {
+				return err
 			}
 		}
 	}
+	return nil
 }
 
 // ------------------------------------

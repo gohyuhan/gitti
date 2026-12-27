@@ -98,9 +98,10 @@ type GittiModel struct {
 	DetailPanelTwoViewportOGStringArray                       []string
 	CherryPickedCommitInfo                                    CherryPickedCommitInfo
 	PendingBranchRename                                       RenamedBranchInfo
-	PanelFilterQuery                                          map[string]string // per panel list filter query, keyed by the showing component constant (e.g. SHOW_LOCAL_BRANCH, C2)
-	IsPanelFiltering                                          atomic.Bool       // to indicate the user is currently typing a panel list filter query
-	PanelFilterInput                                          textinput.Model   // shared text input for typing a panel list filter query, loaded with the focused panel's query on 'F'
+	UnseenGitOperationFailures                                []GitOperationFailure // shown one by one, never over an open popup
+	PanelFilterQuery                                          map[string]string     // per panel list filter query, keyed by the showing component constant (e.g. SHOW_LOCAL_BRANCH, C2)
+	IsPanelFiltering                                          atomic.Bool           // to indicate the user is currently typing a panel list filter query
+	PanelFilterInput                                          textinput.Model       // shared text input for typing a panel list filter query, loaded with the focused panel's query on 'F'
 	GitCommitRequireSigning                                   bool
 	GitTagRequireSigning                                      bool
 	GitPushRequireSigning                                     bool
@@ -175,6 +176,22 @@ type BranchRenameFinishedMsg struct {
 	OldBranchName string
 	NewBranchName string
 	IsRenamed     bool
+	Err           error
+	PopUp         PopUpState // the rename popup, to open again after a failure
+}
+
+// PopUpState is an open popup (Type is NoPopUp when there is none), kept to open it again.
+type PopUpState struct {
+	Type     string
+	Model    any
+	IsTyping bool
+}
+
+// GitOperationFailure is a failed git operation that the user has not seen yet. PopUp is the
+// input popup that started it, opened again after the message so nothing has to be typed twice.
+type GitOperationFailure struct {
+	Err   error
+	PopUp PopUpState
 }
 
 type CopyValueResolvedMsg struct {

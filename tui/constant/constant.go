@@ -26,6 +26,7 @@ const (
 	GitDiscardConfirmPromptPopUp                  = "GitDiscardConfirmPromptPopUp"                  // IsTyping will be false
 	GitStashOperationOutputPopUp                  = "GitStashOperationOutputPopUp"                  // IsTyping will be false
 	ConfirmPopUp                                  = "ConfirmPopUp"                                  // IsTyping will be false
+	GitOperationFailedPopUp                       = "GitOperationFailedPopUp"                       // IsTyping will be false
 	GitStashConfirmPromptPopUp                    = "GitStashConfirmPromptPopUp"                    // IsTyping will be false
 	GitResolveConflictOptionPopUp                 = "GitResolveConflictOptionPopUp"                 // IsTyping will be false
 	GitDeleteBranchConfirmPromptPopUp             = "GitDeleteBranchConfirmPromptPopUp"             // IsTyping will be false
@@ -117,6 +118,7 @@ const (
 	MaxGitDiscardTypeOptionPopUpWidth                     = 150
 	MaxGitDiscardConfirmPromptPopupWidth                  = 150
 	MaxGitStashOperationOutputPopUpWidth                  = 150
+	MaxGitOperationFailedPopUpWidth                       = 150
 	MaxConfirmPopUpWidth                                  = 150
 	MaxGitStashConfirmPromptPopUpWidth                    = 150
 	MaxGitResolveConflictOptionPopUpWidth                 = 150
@@ -291,6 +293,7 @@ const (
 	DETAIL_COMPONENT_PANEL_LAYOUT_UPDATED_EVENT              = "DETAIL_COMPONENT_PANEL_LAYOUT_UPDATED_EVENT"
 	DETAIL_COMPONENT_PANEL_LAYOUT_STATE_UPDATED_EVENT        = "DETAIL_COMPONENT_PANEL_LAYOUT_STATE_UPDATED_EVENT"
 	DETAIL_COMPONENT_PANEL_LAYOUT_STATE_REINIT_EVENT         = "DETAIL_COMPONENT_PANEL_LAYOUT_STATE_REINIT_EVENT"
+	GIT_OPERATION_FAILED_EVENT                               = "GIT_OPERATION_FAILED_EVENT"
 	GIT_SWITCH_BRANCH_RESULT_EVENT                           = "GIT_SWITCH_BRANCH_RESULT_EVENT"
 	GIT_DELETE_BRANCH_RESULT_EVENT                           = "GIT_DELETE_BRANCH_RESULT_EVENT"
 	GIT_CREATE_NEW_BRANCH_BASED_ON_REMOTE_RESULT_EVENT       = "GIT_CREATE_NEW_BRANCH_BASED_ON_REMOTE_RESULT_EVENT"

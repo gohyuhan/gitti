@@ -1,6 +1,7 @@
 package nontyping
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -345,8 +346,13 @@ func TestCherryPickServiceKeepsSelectionWhenLockBusy(t *testing.T) {
 	services.GitCherryPickService(m, map[string]git.CherryPickedCommitLog{hash: {Hash: hash}})
 	select {
 	case event := <-m.TuiUpdateChannel:
-		t.Fatalf("expected no selection reset while the lock is busy, got %+v", event)
-	case <-time.After(500 * time.Millisecond):
+		msg := event.(types.GittiTuiUpdateMsg)
+		failure, isFailure := msg.Data.(types.GitOperationFailure)
+		if !isFailure || !errors.Is(failure.Err, git.ErrGitBusy) {
+			t.Fatalf("expected the busy message and no selection reset, got %+v", msg)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("nothing tells the user that git is busy")
 	}
 	testGitProcessLock.ReleaseGitOpsLock()
 }

@@ -128,21 +128,16 @@ func (gt *GitTag) GetLatestGitTag() {
 //	Create a new git tag, return the output and is success boolean
 //
 // ------------------------------------
-func (gt *GitTag) CreateNewTag(commitHash string, newTagName string, tagMessage string) {
+func (gt *GitTag) CreateNewTag(commitHash string, newTagName string, tagMessage string) error {
 	if !gt.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer func() {
 		gt.gitProcessLock.ReleaseGitOpsLock()
 	}()
 
 	gitArgs := []string{"tag", "-a", newTagName, commitHash, "-m", tagMessage}
-	createNewTagCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, true)
-	gt.logging.RegisterNewLog(logging.CREATE_NEW_TAG_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	createNewTagCmdErr := createNewTagCmdExecutor.Run()
-	if createNewTagCmdErr != nil {
-		gt.logging.RegisterNewLog(logging.CREATE_NEW_TAG_OPS, "", logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.CREATE_NEW_TAG_OPS, createNewTagCmdErr.Error()), true)
-	}
+	return runOperation(gt.logging, logging.CREATE_NEW_TAG_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, true), gitArgs)
 }
 
 // ------------------------------------

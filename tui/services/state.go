@@ -8,9 +8,9 @@ import "github.com/gohyuhan/gitti/tui/types"
 //
 // ------------------------------------
 func GitStateUniversalUtilsContinueService(m *types.GittiModel) {
-	go func() {
-		m.GitOperations.GitStateUniversalUtils.GitUniversalContinue()
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitStateUniversalUtils.GitUniversalContinue()
+	})
 }
 
 // ------------------------------------
@@ -19,9 +19,9 @@ func GitStateUniversalUtilsContinueService(m *types.GittiModel) {
 //
 // ------------------------------------
 func GitStateUniversalUtilsAbortService(m *types.GittiModel) {
-	go func() {
-		m.GitOperations.GitStateUniversalUtils.GitUniversalAbort()
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitStateUniversalUtils.GitUniversalAbort()
+	})
 }
 
 // ------------------------------------
@@ -30,7 +30,7 @@ func GitStateUniversalUtilsAbortService(m *types.GittiModel) {
 //
 // ------------------------------------
 func GitStateUniversalUtilsSkipService(m *types.GittiModel) {
-	go func() {
-		m.GitOperations.GitStateUniversalUtils.GitUniversalSkip()
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitStateUniversalUtils.GitUniversalSkip()
+	})
 }

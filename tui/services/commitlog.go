@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	"github.com/gohyuhan/gitti/api/git"
@@ -15,7 +16,7 @@ import (
 //
 // ------------------------------------
 func GitCherryPickService(m *types.GittiModel, cherryPickedCommitLogs map[string]git.CherryPickedCommitLog) {
-	go func() {
+	runGitOperation(m, func() error {
 		var sortedCherryPickedCommitLogs []git.CherryPickedCommitLog
 		// turn the hashmap into array first
 		for _, commitLogItem := range cherryPickedCommitLogs {
@@ -34,13 +35,14 @@ func GitCherryPickService(m *types.GittiModel, cherryPickedCommitLogs map[string
 		}
 
 		// keep the selection when the cherry-pick could not start (another git operation was running)
-		if m.GitOperations.GitCommitLog.GitCherryPick(cherryPickedCommitHashes) {
+		err := m.GitOperations.GitCommitLog.GitCherryPick(cherryPickedCommitHashes)
+		if !errors.Is(err, git.ErrGitBusy) {
 			m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
 				Event: constant.REINIT_CHERRY_PICKED_COMMIT_INFO_EVENT,
 			}
 		}
-	}()
-
+		return err
+	})
 }
 
 // ------------------------------------
@@ -49,9 +51,9 @@ func GitCherryPickService(m *types.GittiModel, cherryPickedCommitLogs map[string
 //
 // ------------------------------------
 func GitCherryPickReflogHashService(m *types.GittiModel, cherryPickedRefLogHash string) {
-	go func() {
-		m.GitOperations.GitCommitLog.GitCherryPick([]string{cherryPickedRefLogHash})
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitCommitLog.GitCherryPick([]string{cherryPickedRefLogHash})
+	})
 }
 
 // ------------------------------------
@@ -60,9 +62,9 @@ func GitCherryPickReflogHashService(m *types.GittiModel, cherryPickedRefLogHash 
 //
 // ------------------------------------
 func GitRevertCommitService(m *types.GittiModel, commitHash string, parentOrder int) {
-	go func() {
-		m.GitOperations.GitCommitLog.GitRevertCommit(commitHash, parentOrder)
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitCommitLog.GitRevertCommit(commitHash, parentOrder)
+	})
 }
 
 // ------------------------------------
@@ -80,9 +82,9 @@ func GetCommitHashParentInfoService(m *types.GittiModel, commitHash string) []gi
 //
 // ------------------------------------
 func CheckoutCommitFileService(m *types.GittiModel, commitHash, filePath string) {
-	go func() {
-		_ = m.GitOperations.GitCommitLog.CheckoutFileFromCommit(context.Background(), commitHash, filePath)
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitCommitLog.CheckoutFileFromCommit(context.Background(), commitHash, filePath)
+	})
 }
 
 // ------------------------------------
@@ -91,7 +93,7 @@ func CheckoutCommitFileService(m *types.GittiModel, commitHash, filePath string)
 //
 // ------------------------------------
 func DiscardCommitFileService(m *types.GittiModel, commitHash, filePath, oldPath string) {
-	go func() {
-		_ = m.GitOperations.GitCommitLog.DiscardFileFromCommit(context.Background(), commitHash, filePath, oldPath)
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitCommitLog.DiscardFileFromCommit(context.Background(), commitHash, filePath, oldPath)
+	})
 }

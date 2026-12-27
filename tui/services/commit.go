@@ -141,9 +141,9 @@ func GitAmendCommitCancelService(m *types.GittiModel) {
 //
 // ------------------------------------
 func GitResetLatestCommitService(m *types.GittiModel, resetType string) {
-	go func() {
-		m.GitOperations.GitCommit.GitResetLatestCommit(resetType)
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitCommit.GitResetLatestCommit(resetType)
+	})
 }
 
 // ------------------------------------
@@ -152,7 +152,7 @@ func GitResetLatestCommitService(m *types.GittiModel, resetType string) {
 //
 // ------------------------------------
 func GitResetToSelectedCommitService(m *types.GittiModel, resetType string, commitHash string) {
-	go func() {
-		m.GitOperations.GitCommit.GitResetToSelectedCommit(resetType, commitHash)
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitCommit.GitResetToSelectedCommit(resetType, commitHash)
+	})
 }

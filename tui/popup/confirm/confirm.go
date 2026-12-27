@@ -22,8 +22,7 @@ type ConfirmPopUpModel struct {
 	Details  []string
 	Confirm  func(m *types.GittiModel) (*types.GittiModel, tea.Cmd)
 
-	previousPopUpType  string
-	previousPopUpModel any
+	previousPopUp types.PopUpState
 }
 
 // MAX_SHOWN_DETAILS limits the listed details, so the popup fits on a small terminal.
@@ -35,15 +34,8 @@ const MAX_SHOWN_DETAILS = 10
 //
 // ------------------------------------
 func Open(m *types.GittiModel, question string, details []string, confirm func(m *types.GittiModel) (*types.GittiModel, tea.Cmd)) {
-	popUp := &ConfirmPopUpModel{Question: question, Details: details, Confirm: confirm, previousPopUpType: constant.NoPopUp}
-	if m.ShowPopUp.Load() {
-		popUp.previousPopUpType = m.PopUpType
-		popUp.previousPopUpModel = m.PopUpModel
-	}
-	m.PopUpModel = popUp
-	m.PopUpType = constant.ConfirmPopUp
-	m.ShowPopUp.Store(true)
-	m.IsTyping.Store(false)
+	popUp := &ConfirmPopUpModel{Question: question, Details: details, Confirm: confirm, previousPopUp: utils.CurrentPopUp(m)}
+	utils.RestorePopUp(m, types.PopUpState{Type: constant.ConfirmPopUp, Model: popUp})
 }
 
 // ------------------------------------
@@ -52,13 +44,9 @@ func Open(m *types.GittiModel, question string, details []string, confirm func(m
 //
 // ------------------------------------
 func Close(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*ConfirmPopUpModel)
-	if !ok {
-		return
+	if popUp, ok := m.PopUpModel.(*ConfirmPopUpModel); ok {
+		utils.RestorePopUp(m, popUp.previousPopUp)
 	}
-	m.PopUpModel = popUp.previousPopUpModel
-	m.PopUpType = popUp.previousPopUpType
-	m.ShowPopUp.Store(popUp.previousPopUpType != constant.NoPopUp)
 }
 
 // ------------------------------------

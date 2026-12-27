@@ -11,6 +11,7 @@ import (
 	commitLogPopUp "github.com/gohyuhan/gitti/tui/popup/commitlog"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
 	discardPopUp "github.com/gohyuhan/gitti/tui/popup/discard"
+	failurePopUp "github.com/gohyuhan/gitti/tui/popup/failure"
 	interactiverebasePopUp "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
 	keybindingPopUp "github.com/gohyuhan/gitti/tui/popup/keybinding"
 	pullPopUp "github.com/gohyuhan/gitti/tui/popup/pull"
@@ -486,6 +487,12 @@ func UpDownKeyPressMsgUpdateForPopUp(msg tea.KeyPressMsg, m *types.GittiModel) (
 			triggerViewportVerticalScrollFromKey(msg, &popUp.GitAmendCommitOutputViewport)
 			return m, nil
 		}
+	case constant.GitOperationFailedPopUp:
+		popUp, ok := m.PopUpModel.(*failurePopUp.GitOperationFailedPopUpModel)
+		if ok {
+			triggerViewportVerticalScrollFromKey(msg, &popUp.Viewport)
+			return m, nil
+		}
 	case constant.GitRemotePushPopUp:
 		popUp, ok := m.PopUpModel.(*pushPopUp.GitRemotePushPopUpModel)
 		if ok {
@@ -596,6 +603,12 @@ func UpDownMouseMsgUpdateForPopUp(msg tea.MouseMsg, m *types.GittiModel) (*types
 		popUp, ok := m.PopUpModel.(*commitPopUp.GitAmendCommitPopUpModel)
 		if ok {
 			triggerViewportVerticalScrollFromMouse(msg, &popUp.GitAmendCommitOutputViewport)
+			return m, nil
+		}
+	case constant.GitOperationFailedPopUp:
+		popUp, ok := m.PopUpModel.(*failurePopUp.GitOperationFailedPopUpModel)
+		if ok {
+			triggerViewportVerticalScrollFromMouse(msg, &popUp.Viewport)
 			return m, nil
 		}
 	case constant.GitRemotePushPopUp:

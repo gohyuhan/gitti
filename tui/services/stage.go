@@ -14,9 +14,9 @@ import (
 //
 // ------------------------------------
 func GitStageOrUnstageService(m *types.GittiModel, filePathName string) {
-	go func() {
-		m.GitOperations.GitFiles.StageOrUnstageFile(filePathName)
-	}()
+	runStageOperation(m, func() error {
+		return m.GitOperations.GitFiles.StageOrUnstageFile(filePathName)
+	})
 }
 
 // ------------------------------------
@@ -25,9 +25,9 @@ func GitStageOrUnstageService(m *types.GittiModel, filePathName string) {
 //
 // ------------------------------------
 func GitStageAllChangesService(m *types.GittiModel) {
-	go func() {
-		m.GitOperations.GitFiles.StageAllChanges()
-	}()
+	runStageOperation(m, func() error {
+		return m.GitOperations.GitFiles.StageAllChanges()
+	})
 }
 
 // ------------------------------------
@@ -36,9 +36,9 @@ func GitStageAllChangesService(m *types.GittiModel) {
 //
 // ------------------------------------
 func GitUnstageAllChangesService(m *types.GittiModel) {
-	go func() {
-		m.GitOperations.GitFiles.UnstageAllChanges()
-	}()
+	runStageOperation(m, func() error {
+		return m.GitOperations.GitFiles.UnstageAllChanges()
+	})
 }
 
 // ------------------------------------
@@ -69,13 +69,13 @@ func GitStageLineOrUnstageLineService(m *types.GittiModel, filePathName string) 
 
 		switch m.LineEditingIndexPositionAndInfo.DetailPanelViewportStageType {
 		case constant.STAGE:
-			go func() {
-				m.GitOperations.GitFiles.UnstageLine(filePathName, contentArray, overflowIndexCount, actualCurrentIndex)
-			}()
+			runStageOperation(m, func() error {
+				return m.GitOperations.GitFiles.UnstageLine(filePathName, contentArray, overflowIndexCount, actualCurrentIndex)
+			})
 		case constant.UNSTAGE:
-			go func() {
-				m.GitOperations.GitFiles.StageLine(filePathName, contentArray, overflowIndexCount, actualCurrentIndex)
-			}()
+			runStageOperation(m, func() error {
+				return m.GitOperations.GitFiles.StageLine(filePathName, contentArray, overflowIndexCount, actualCurrentIndex)
+			})
 		default:
 			return
 		}
@@ -86,13 +86,13 @@ func GitStageLineOrUnstageLineService(m *types.GittiModel, filePathName string) 
 
 		switch m.LineEditingIndexPositionAndInfo.DetailPanelTwoViewportStageType {
 		case constant.STAGE:
-			go func() {
-				m.GitOperations.GitFiles.UnstageLine(filePathName, contentArray, overflowIndexCount, actualCurrentIndex)
-			}()
+			runStageOperation(m, func() error {
+				return m.GitOperations.GitFiles.UnstageLine(filePathName, contentArray, overflowIndexCount, actualCurrentIndex)
+			})
 		case constant.UNSTAGE:
-			go func() {
-				m.GitOperations.GitFiles.StageLine(filePathName, contentArray, overflowIndexCount, actualCurrentIndex)
-			}()
+			runStageOperation(m, func() error {
+				return m.GitOperations.GitFiles.StageLine(filePathName, contentArray, overflowIndexCount, actualCurrentIndex)
+			})
 		default:
 			return
 		}

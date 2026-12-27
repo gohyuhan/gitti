@@ -259,9 +259,9 @@ func (gc *GitCommit) ClearGitRemotePushOutput() {
 //	Related to Git Commit RESET (apply to the latest commit only)
 //
 // ------------------------------------
-func (gc *GitCommit) GitResetLatestCommit(resetType string) {
+func (gc *GitCommit) GitResetLatestCommit(resetType string) error {
 	if !gc.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer func() {
 		gc.gitProcessLock.ReleaseGitOpsLock()
@@ -281,13 +281,7 @@ func (gc *GitCommit) GitResetLatestCommit(resetType string) {
 		gitArgs = []string{"reset", "--mixed", "HEAD~1"}
 	}
 
-	commitLatestResetCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	err := commitLatestResetCmdExecutor.Run()
-	gc.logging.RegisterNewLog(logging.GIT_RESET_LATEST_COMMIT_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gc.logging.RegisterNewLog(logging.GIT_RESET_LATEST_COMMIT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.GIT_RESET_LATEST_COMMIT_OPS, err.Error()), true)
-		return
-	}
+	return runOperation(gc.logging, logging.GIT_RESET_LATEST_COMMIT_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -295,9 +289,9 @@ func (gc *GitCommit) GitResetLatestCommit(resetType string) {
 //	Related to Git Commit RESET (apply to selected commit [using commit hash])
 //
 // ------------------------------------
-func (gc *GitCommit) GitResetToSelectedCommit(resetType string, commitHash string) {
+func (gc *GitCommit) GitResetToSelectedCommit(resetType string, commitHash string) error {
 	if !gc.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer func() {
 		gc.gitProcessLock.ReleaseGitOpsLock()
@@ -317,11 +311,5 @@ func (gc *GitCommit) GitResetToSelectedCommit(resetType string, commitHash strin
 		gitArgs = []string{"reset", "--mixed", commitHash}
 	}
 
-	resetToSelectedCommitCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	err := resetToSelectedCommitCmdExecutor.Run()
-	gc.logging.RegisterNewLog(logging.GIT_RESET_TO_SELECTED_COMMIT_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gc.logging.RegisterNewLog(logging.GIT_RESET_TO_SELECTED_COMMIT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.GIT_RESET_TO_SELECTED_COMMIT_OPS, err.Error()), true)
-		return
-	}
+	return runOperation(gc.logging, logging.GIT_RESET_TO_SELECTED_COMMIT_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }

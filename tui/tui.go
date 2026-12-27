@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 
+	failurePopUp "github.com/gohyuhan/gitti/tui/popup/failure"
+
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
@@ -67,6 +69,7 @@ func (gAM *GittiAppModel) Init() tea.Cmd {
 func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 	m := gAM.model
+	defer failurePopUp.ShowNext(m)
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.Width = msg.Width
@@ -177,6 +180,13 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		isThisRenamePending := m.PendingBranchRename == types.RenamedBranchInfo{OldBranchName: msg.OldBranchName, NewBranchName: msg.NewBranchName}
 		if isThisRenamePending && !msg.IsRenamed {
 			m.PendingBranchRename = types.RenamedBranchInfo{}
+		}
+		if msg.Err != nil {
+			failure := types.GitOperationFailure{Err: msg.Err, PopUp: msg.PopUp}
+			if msg.IsRenamed {
+				failure.PopUp = types.PopUpState{Type: constant.NoPopUp}
+			}
+			m.UnseenGitOperationFailures = append(m.UnseenGitOperationFailures, failure)
 		}
 		// fetch the branches after git ends, never rely on the file watcher alone: a fetch that
 		// was running during the rename may send the branches read before it

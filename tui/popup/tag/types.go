@@ -15,6 +15,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
@@ -43,6 +44,7 @@ type CreateTagPopUpModel struct {
 //
 // ------------------------------------
 type CreateTagConfirmationPopUpModel struct {
+	Input         types.PopUpState // the popup the tag was typed in
 	TagName       string
 	TagMessage    string
 	CommitHash    string

@@ -63,8 +63,9 @@ func InitCreateTagPopUpModel(m *types.GittiModel, commitHash string, commitMessa
 //	these fields to build the localized confirmation string.
 //
 // ------------------------------------
-func InitCreateTagConfirmationPopUpModel(m *types.GittiModel, tagName string, tagMessage string, commitHash string, commitMessage string) {
+func InitCreateTagConfirmationPopUpModel(m *types.GittiModel, input types.PopUpState, tagName string, tagMessage string, commitHash string, commitMessage string) {
 	popUpModel := &CreateTagConfirmationPopUpModel{
+		Input:         input,
 		TagName:       tagName,
 		TagMessage:    tagMessage,
 		CommitHash:    commitHash,

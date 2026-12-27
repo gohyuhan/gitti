@@ -57,12 +57,12 @@ func GitSwitchBranchService(m *types.GittiModel, branchName string, switchType s
 //
 // ------------------------------------
 func GitCreateNewBranchService(m *types.GittiModel, validBranchName string) {
-	go func() {
+	runGitOperation(m, func() error {
 		if utf8.RuneCountInString(validBranchName) < 1 {
-			return
+			return nil
 		}
-		m.GitOperations.GitBranch.GitCreateNewBranch(validBranchName)
-	}()
+		return m.GitOperations.GitBranch.GitCreateNewBranch(validBranchName)
+	})
 }
 
 // ------------------------------------
@@ -71,9 +71,9 @@ func GitCreateNewBranchService(m *types.GittiModel, validBranchName string) {
 //
 // ------------------------------------
 func GitCreateNewBranchAndSwitchService(m *types.GittiModel, validBranchName string) {
-	go func() {
-		m.GitOperations.GitBranch.GitCreateNewBranchAndSwitch(validBranchName)
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitBranch.GitCreateNewBranchAndSwitch(validBranchName)
+	})
 }
 
 // ------------------------------------
@@ -155,12 +155,12 @@ func CreateNewBranchBasedOnRemoteService(m *types.GittiModel, remoteName string,
 //
 // ------------------------------------
 func GitCreateNewBranchBasedOnCommitHashService(m *types.GittiModel, validBranchName string, commitHash string) {
-	go func() {
+	runGitOperation(m, func() error {
 		if utf8.RuneCountInString(validBranchName) < 1 || utf8.RuneCountInString(commitHash) < 1 {
-			return
+			return nil
 		}
-		m.GitOperations.GitBranch.GitCreateNewBranchBasedOnCommitHash(validBranchName, commitHash)
-	}()
+		return m.GitOperations.GitBranch.GitCreateNewBranchBasedOnCommitHash(validBranchName, commitHash)
+	})
 }
 
 // ------------------------------------
@@ -169,12 +169,12 @@ func GitCreateNewBranchBasedOnCommitHashService(m *types.GittiModel, validBranch
 //
 // ------------------------------------
 func GitCreateNewBranchBasedOnTagAndSwitchService(m *types.GittiModel, validBranchName string, tagName string) {
-	go func() {
+	runGitOperation(m, func() error {
 		if utf8.RuneCountInString(validBranchName) < 1 || utf8.RuneCountInString(tagName) < 1 {
-			return
+			return nil
 		}
-		m.GitOperations.GitBranch.GitCreateNewBranchBasedOnTagAndSwitch(validBranchName, tagName)
-	}()
+		return m.GitOperations.GitBranch.GitCreateNewBranchBasedOnTagAndSwitch(validBranchName, tagName)
+	})
 }
 
 // ------------------------------------

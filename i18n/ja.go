@@ -456,6 +456,10 @@ var jA = LanguageMapping{
 	KeyBindingForGitPullOutputPopUp: []string{
 		"[esc] キャンセル / 閉じる",
 	},
+	KeyBindingForGitOperationFailedPopUp: []string{
+		"[↑/↓] スクロール",
+		"[esc] 閉じる",
+	},
 	KeyBindingForConfirmPopUp: []string{
 		"[enter] はい、実行する",
 		"[esc] いいえ、戻る",
@@ -982,6 +986,8 @@ var jA = LanguageMapping{
 	InteractiveRebaseDropConfirmation:                                        "%d 件のコミットをブランチから削除しますか？これらの変更は以降のコミットからも取り除かれます。",
 	AbortConfirmation:                                                        "進行中の %s を中止しますか？解決済みの競合や、開始後に加えた変更は失われます。",
 	SkipConfirmation:                                                         "%s の現在のコミットをスキップしますか？解決済みの競合を含むこのコミットの変更は、結果に含まれません。",
+	GitOperationFailedTitle:                                                  "%s が失敗しました",
+	GitOperationNotStartedTitle:                                              "Git 操作を開始できませんでした",
 	InteractiveRebaseDropOutputPopUpTitle:                                    "Drop 結果",
 	InteractiveRebaseDropping:                                                "Drop 中...",
 	InteractiveRebaseDropMustHaveAtLeastOneSelectedError:                     "インタラクティブリベースのdropには少なくとも1つのコミットを選択する必要があります",
