@@ -300,6 +300,41 @@ gitti completion zsh
 
 ## Changelog
 
+### [v0.11.0]
+
+- feature: open the files of a commit with `enter` in the commit log, view the diff of each file, check a file out with `c` or discard its changes with `d` (#89)
+- feature: switch to a tag with `enter`, or create a branch from it with `n` in the tag list (#90)
+- feature: search in the details, the log and popup texts with `/`, then `n` and `N`
+- feature: mark and copy text with the mouse, or with `v` and `y`
+- feature: click popups, tabs and inputs, double click instead of `enter`, and drag the border between the left and the right panels
+- feature: scroll every list and text by page, to its ends and with the mouse wheel
+- feature: highlight the words that changed inside a line of a diff
+- feature: new commit graph in which every line leads to its commit
+- feature: show the latest commits of the selected branch
+- feature: animations for git actions, turn all or single ones off with `--animation`
+- feature: support terminal sizes down to 20x6, and show only the selected panel with `z`
+- feature: remember the width of the left panels
+- feature: show how to continue, abort or skip a paused git operation, and the reason of git when an operation fails
+- feature: ask before aborting or skipping a git operation, before dropping commits in an interactive rebase, and before deleting a branch with commits found nowhere else
+- feature: mark a file as resolved after accepting ours or theirs
+- feature: stash right after entering the message, without a confirmation
+- feature: `--help` lists every flag, and `gitti completion` completes flags in bash, zsh, fish and PowerShell
+- optimize: draw only what changed, and refresh only the panels that a change in the repository affects
+- fix: push to the destination that the git settings name, and ask where to push when the upstream branch has another name
+- fix: stop a safe force push that would delete commits you have not seen
+- fix: interactive rebase no longer loses commits that a merge brought in (#91)
+- fix: stage and discard single lines in files with CRLF line endings, without a trailing newline, or with custom git diff settings
+- fix: stash both names of a renamed file
+- fix: use the branch when a tag has the same name
+- fix: keep `--auto-update` and `--allow-commit-graph-write` turned off after a restart
+- fix: report a broken settings file instead of resetting it
+- fix: let a cancelled git command clean up its lock files
+- fix: send no escape sequences of a repository to the terminal
+- fix: accept pasted text in every input
+- fix: many more fixes in branch, tag, remote, stash, conflict and worktree operations (#91, #92)
+- other: build with Go 1.27.5 and update all dependencies
+- other: run all checks and tests on Linux, macOS and Windows before each release
+
 ### [v0.10.0]
 
 - feature: filter remote branch choices by typing (#82)
