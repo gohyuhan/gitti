@@ -10,13 +10,13 @@ import (
 
 // Stacks lists the modes that can be active together, in the order in which a key reaches them. The
 // checks of the user's file go through it, so it holds exactly what mode.Active can return.
-// SearchResultsMode is only active while a text has a search.
+// SearchResultsMode is only active while a text has a search. While the user marks lines, MarkingMode
+// and NavigationMode come before the modes of the text.
 var Stacks = buildStacks()
 
 func buildStacks() [][]Mode {
 	stacks := [][]Mode{
 		{QueryMode},
-		{MarkingMode, NavigationMode},
 		{PopupMode, InputMode, NavigationMode},
 		{FormMode, PopupMode, InputMode, NavigationMode},
 		{PopupMode, EverywhereMode, NavigationMode},
@@ -33,8 +33,16 @@ func buildStacks() [][]Mode {
 			[]Mode{list, EverywhereMode, NavigationMode},
 			[]Mode{SearchResultsMode, TextMode, DetailsMode, list, EverywhereMode, NavigationMode})
 	}
-	return append(stacks, []Mode{SearchResultsMode, TextMode, DetailsMode, LogMode, EverywhereMode, NavigationMode})
+	stacks = append(stacks, []Mode{SearchResultsMode, TextMode, DetailsMode, LogMode, EverywhereMode, NavigationMode})
+	for _, stack := range slices.Clone(stacks) {
+		if slices.Contains(stack, TextMode) {
+			stacks = append(stacks, append([]Mode{MarkingMode, NavigationMode}, stack...))
+		}
+	}
+	return stacks
 }
+
+func isMarkingIn(stack []Mode) bool { return stack[0] == MarkingMode }
 
 func isTypingIn(stack []Mode) bool {
 	return slices.Contains(stack, InputMode) || slices.Contains(stack, QueryMode)
@@ -71,12 +79,16 @@ func WorksInPopUps(action Action) bool {
 
 // ------------------------------------
 //
-//	Return the mode of a stack that uses a key for something else before it reaches mode, or ""
+//	Return the mode of a stack that uses a key for something else before it reaches mode, or "".
+//	Navigation is only that early because of the marking, so it counts as MarkingMode there.
 //
 // ------------------------------------
 func (keymap *Keymap) takenBy(stack []Mode, mode Mode, key string, action Action) Mode {
-	for _, first := range stack[:slices.Index(stack, mode)] {
+	for i, first := range stack[:slices.Index(stack, mode)] {
 		if other := keymap.actions[first][key]; other != "" && other != action && WorksIn(stack, first, other) {
+			if isMarkingIn(stack) && i < 2 {
+				return MarkingMode
+			}
 			return first
 		}
 	}
@@ -105,6 +117,9 @@ func (keymap *Keymap) lostExits() (problems []string) {
 		var takers []string
 		for _, stack := range Stacks {
 			if !slices.Contains(stack, exit.mode) || exit.action == Confirm && slices.Contains(stack, FormMode) {
+				continue
+			}
+			if isMarkingIn(stack) { // every other key ends the marking
 				continue
 			}
 			if exit.mode != SearchResultsMode { // the search is ended first, then its keys are free
@@ -203,6 +218,9 @@ func (keymap *Keymap) clashes(mode Mode, key string, action Action) (warnings []
 				takers = append(takers, string(taker))
 			}
 			continue
+		}
+		if isMarkingIn(stack) {
+			continue // the marking ends first, then the hidden action has its keys
 		}
 		for _, later := range stack[slices.Index(stack, mode)+1:] {
 			hidden := keymap.actions[later][key]

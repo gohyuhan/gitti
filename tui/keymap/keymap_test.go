@@ -158,6 +158,8 @@ func TestTheWarningsNameEveryClash(t *testing.T) {
 		"hides a panel key":       {`"files": {"p": "stash-all"}`, []string{`files, "p": this hides "push", which has no other key there`}},
 		"hidden with another key": {`"everywhere": {"ctrl+o": "push"}, "files": {"p": "stash-all"}`, nil},
 		"hidden with a panel key": {`"files": {"p": "stash-all", "ctrl+o": "push"}`, nil},
+		"moves while marking":     {`"text": {"up": "start-search"}`, []string{`text, "up": the key does something else in marking`}},
+		"copies while marking":    {`"details": {"y": "leave-details"}`, []string{`details, "y": the key does something else in marking`, `details, "y": this hides "copy"`}},
 		"asks and confirms":       {`"files": {"enter": "discard-file"}`, []string{`files, "enter": the key also confirms, so pressing it twice runs "discard-file" before you can read the question`, `files: "open-file" has no key any more`}},
 		"confirm on a git key":    {`"popup": {"d": "confirm"}`, []string{`branches, "d": the key also confirms`, `stashes, "d": the key also confirms`, `cherry-pick`}},
 		"same byte":               {`"everywhere": {"ctrl+i": "push"}`, []string{`everywhere, "ctrl+i": many terminals send "tab" for this key`}},

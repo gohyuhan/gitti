@@ -99,9 +99,6 @@ func TestEveryActionCanBeMoved(t *testing.T) {
 			return slices.DeleteFunc(slices.Clone(stack), func(of keymap.Mode) bool { return of == keymap.SearchResultsMode })
 		}
 		active := withoutSearch(mode.Active(app.model))
-		if mode.IsMarking(app.model) {
-			active = active[:2]
-		}
 		stack := slices.IndexFunc(keymap.Stacks, func(stack []keymap.Mode) bool { return slices.Equal(withoutSearch(stack), active) })
 		if stack < 0 {
 			t.Errorf("%s: keymap.Stacks has no %q", where, active)
@@ -150,7 +147,6 @@ func TestEveryActionCanBeMoved(t *testing.T) {
 		}
 	}
 
-	// a click gives the focus to the details of every list
 	press := func(action keymap.Action) {
 		t.Helper()
 		keys := mode.Keys(app.model, action)
@@ -159,6 +155,13 @@ func TestEveryActionCanBeMoved(t *testing.T) {
 		}
 		pressMoved(app, keys[0])
 	}
+	checkMarking := func(where string) {
+		t.Helper()
+		press(keymap.StartMarking)
+		check(where + ", marking")
+		press(keymap.EndMarking)
+	}
+	// a click gives the focus to the details of every list
 	for focus, lists := range map[keymap.Action]int{keymap.FocusBranches: 4, keymap.FocusCommits: 2, keymap.FocusStashes: 1, keymap.FocusLog: 1} {
 		press(focus)
 		for range lists {
@@ -174,6 +177,7 @@ func TestEveryActionCanBeMoved(t *testing.T) {
 				app.click(app.model.Places.Details.X+3, app.model.Places.Details.Y+3)
 			}
 			check(fmt.Sprintf("details of %s, list %d", focus, list))
+			checkMarking(fmt.Sprintf("details of %s, list %d", focus, list))
 			press(keymap.LeaveDetails)
 		}
 	}
@@ -183,14 +187,24 @@ func TestEveryActionCanBeMoved(t *testing.T) {
 	press(keymap.OpenCommitFiles)
 	press(keymap.OpenCommitFile)
 	check("details of a commit file")
+	checkMarking("details of a commit file")
+	press(keymap.FocusLog)
+	checkMarking("log")
+	press(keymap.FocusFiles)
+	press(keymap.OpenFile)
+	press(keymap.EditLines)
+	checkMarking("line editing")
 
 	app.model.CurrentSelectedComponent, app.model.DetailPanelParentComponent = constant.ModifiedFilesComponentPanel, ""
 	for _, popUp := range everyPopUp(app) {
 		app.open(popUp)
 		check(popUp.name)
-		if keys := mode.Keys(app.model, keymap.ShowCommitDetails); len(keys) > 0 {
+		if len(mode.Keys(app.model, keymap.ShowCommitDetails)) > 0 {
 			press(keymap.ShowCommitDetails)
 			check(popUp.name + ", details")
+		}
+		if len(mode.Keys(app.model, keymap.StartMarking)) > 0 {
+			checkMarking(popUp.name)
 		}
 		app.model.PopUp = nil
 	}
