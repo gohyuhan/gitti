@@ -51,7 +51,7 @@ func GittiKeyInteraction(msg tea.KeyPressMsg, m *types.GittiModel) (*types.Gitti
 			return m, cmd
 		}
 	}
-	return m, run(m, keyMode, action)
+	return m, runAction(m, keyMode, action)
 }
 
 // ------------------------------------
@@ -61,7 +61,7 @@ func GittiKeyInteraction(msg tea.KeyPressMsg, m *types.GittiModel) (*types.Gitti
 // ------------------------------------
 func runDefaultKey(m *types.GittiModel, key string) tea.Cmd {
 	keyMode, action := mode.Resolve(keymap.Default, m, key)
-	return run(m, keyMode, action)
+	return runAction(m, keyMode, action)
 }
 
 // ------------------------------------
@@ -69,7 +69,7 @@ func runDefaultKey(m *types.GittiModel, key string) tea.Cmd {
 //	Run an action of an active mode
 //
 // ------------------------------------
-func run(m *types.GittiModel, keyMode keymap.Mode, action keymap.Action) tea.Cmd {
+func runAction(m *types.GittiModel, keyMode keymap.Mode, action keymap.Action) tea.Cmd {
 	switch keyMode {
 	case "":
 		return nil

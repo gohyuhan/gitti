@@ -58,7 +58,7 @@ func TestEveryDefaultKeyIsAKeyOfTheFileAndIsThereOnce(t *testing.T) {
 func inModes(modes string) []byte { return []byte(`{"version": 1, "modes": {` + modes + `}}`) }
 
 func TestTheKeysOfTheUserWin(t *testing.T) {
-	keys := parse(inModes(`"everywhere": {"ctrl+p": "push", "p": "none", "x": "pull"}, "branches": {"d": "fetch", "P": "none"}`))
+	keys := parseFile(inModes(`"everywhere": {"ctrl+p": "push", "p": "none", "x": "pull"}, "branches": {"d": "fetch", "P": "none"}`))
 	if len(keys.Problems) > 0 {
 		t.Fatal(keys.Problems)
 	}
@@ -113,7 +113,7 @@ func TestAFileWithAProblemIsNotUsed(t *testing.T) {
 		"no end of the search": {string(inModes(`"search-results": {"esc": "next-match"}`)), `"end-search"`},
 		"no end of editing":    {string(inModes(`"line-editing": {"esc": "none"}`)), `"leave-line-editing"`},
 	} {
-		keys := parse([]byte(test.data))
+		keys := parseFile([]byte(test.data))
 		if problems := strings.Join(keys.Problems, "\n"); !strings.Contains(problems, test.want) {
 			t.Errorf("%s: the problems are %q, want %q", name, problems, test.want)
 		}
@@ -129,7 +129,7 @@ func TestFilesThatAreFine(t *testing.T) {
 		"moved exits":     string(inModes(`"popup": {"esc": "none", "ctrl+q": "close", "enter": "none", "ctrl+o": "confirm"}`)),
 		"printable extra": string(inModes(`"popup": {"x": "close"}`)),
 	} {
-		if keys := parse([]byte(data)); len(keys.Problems) > 0 {
+		if keys := parseFile([]byte(data)); len(keys.Problems) > 0 {
 			t.Errorf("%s: %q", name, keys.Problems)
 		}
 	}
@@ -156,7 +156,7 @@ func TestTheWarningsNameEveryClash(t *testing.T) {
 		"rare keys":               {`"everywhere": {"ctrl+shift+x": "push", "ctrl+1": "pull", "shift+enter": "fetch", "super+x": "zoom", "ctrl+tab": "help"}`, []string{"ctrl+shift+x", "ctrl+1", "shift+enter", "super+x", "ctrl+tab"}},
 		"common keys":             {`"everywhere": {"alt+x": "push", "ctrl+x": "pull", "f5": "fetch", "ctrl+up": "zoom", "alt+shift+x": "help", "ctrl+space": "blame", "ctrl++": "none"}`, nil},
 	} {
-		keys := parse(inModes(test.modes))
+		keys := parseFile(inModes(test.modes))
 		if len(keys.Problems) > 0 {
 			t.Errorf("%s: %q", name, keys.Problems)
 		}
@@ -202,7 +202,7 @@ func TestTheGuideMatchesTheKeys(t *testing.T) {
 	examples := strings.Split(guide, "```json\n")[1:]
 	for _, example := range examples {
 		example, _, _ = strings.Cut(example, "```")
-		if keys := parse([]byte(example)); keys == Default || len(keys.Problems)+len(keys.Warnings) > 0 {
+		if keys := parseFile([]byte(example)); keys == Default || len(keys.Problems)+len(keys.Warnings) > 0 {
 			t.Errorf("the example\n%s\nhas the problems %q and the warnings %q", example, keys.Problems, keys.Warnings)
 		}
 	}

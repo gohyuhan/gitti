@@ -39,17 +39,17 @@ func Load(path string) {
 	case err != nil:
 		Current = withProblems(err.Error())
 	default:
-		Current = parse(data)
+		Current = parseFile(data)
 	}
 }
 
 func withProblems(problems ...string) *Keymap {
-	keymap := build(nil)
+	keymap := buildKeymap(nil)
 	keymap.Problems = problems
 	return keymap
 }
 
-func parse(data []byte) *Keymap {
+func parseFile(data []byte) *Keymap {
 	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")) // the mark that some Windows editors write
 	if len(bytes.TrimSpace(data)) == 0 {
 		return Default
@@ -66,7 +66,7 @@ func parse(data []byte) *Keymap {
 	if len(problems) > 0 {
 		return withProblems(problems...)
 	}
-	keymap := build(user)
+	keymap := buildKeymap(user)
 	if problems := keymap.lostExits(); len(problems) > 0 {
 		return withProblems(problems...)
 	}

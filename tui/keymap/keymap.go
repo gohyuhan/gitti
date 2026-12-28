@@ -19,7 +19,7 @@ type Keymap struct {
 }
 
 // Default holds the default keys.
-var Default = build(nil)
+var Default = buildKeymap(nil)
 
 // Current holds the keys that gitti uses. Load sets it before the TUI starts.
 var Current = Default
@@ -33,7 +33,7 @@ const none = "none"
 //	first in the keys of an action, so they are the ones that hints show.
 //
 // ------------------------------------
-func build(user map[Mode]map[string]Action) *Keymap {
+func buildKeymap(user map[Mode]map[string]Action) *Keymap {
 	keymap := &Keymap{actions: map[Mode]map[string]Action{}, keys: map[Mode]map[Action][]string{}, userKeys: map[Mode]map[string]bool{}}
 	for _, group := range defaults {
 		actions, keys, userKeys := map[string]Action{}, map[Action][]string{}, map[string]bool{}
