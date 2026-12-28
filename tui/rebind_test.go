@@ -13,6 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/mode"
@@ -20,6 +21,7 @@ import (
 	discardPopUp "github.com/gohyuhan/gitti/tui/popup/discard"
 	failurePopUp "github.com/gohyuhan/gitti/tui/popup/failure"
 	interactiverebase "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
+	keybindingPopUp "github.com/gohyuhan/gitti/tui/popup/keybinding"
 )
 
 type userKeys = map[keymap.Mode]map[string]string
@@ -27,17 +29,21 @@ type userKeys = map[keymap.Mode]map[string]string
 // useKeys starts gitti with a keybinding.json.
 func useKeys(t *testing.T, modes userKeys) {
 	t.Helper()
+	t.Cleanup(func() { keymap.Current = keymap.Default })
+	loadKeys(t, filepath.Join(t.TempDir(), keymap.FileName), modes)
+}
+
+func loadKeys(t *testing.T, path string, modes userKeys) {
+	t.Helper()
 	data, err := json.Marshal(map[string]any{"version": 1, "modes": modes})
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(t.TempDir(), keymap.FileName)
 	if err := os.WriteFile(path, data, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	i18n.InitGittiLanguageMapping("EN")
 	keymap.Load(path)
-	t.Cleanup(func() { keymap.Current = keymap.Default })
 }
 
 // movedKeys gives every action of every mode one new key, and removes all default keys.
@@ -299,12 +305,22 @@ func TestAPrintableKeyOfAPopUpIsTextWhileTyping(t *testing.T) {
 func TestTheHelpTellsWhereToChangeTheKeys(t *testing.T) {
 	useKeys(t, userKeys{keymap.EverywhereMode: {"o": "push"}})
 	app := newTestApp(t)
-	app.resize(300, 100)
 	app.press("?")
-	for _, want := range []string{keymap.FileName + ", then start gitti again", "`gitti --doctor` shows them"} {
-		if screen := app.screen(); !strings.Contains(screen, want) {
-			t.Errorf("the help does not say %q:\n%s", want, screen)
+	path, err := settings.ConfigFilePath(keymap.FileName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var notes []string // the screen wraps a long path
+	for _, section := range app.model.PopUp.(*keybindingPopUp.KeybindingAndFeatureInstructionsPopUpModel).Sections {
+		notes = append(notes, section.Notes...)
+	}
+	for _, want := range []string{fmt.Sprintf(i18n.LANGUAGEMAPPING.HelpKeyFile, path), i18n.LANGUAGEMAPPING.HelpKeyWarnings} {
+		if !slices.Contains(notes, want) {
+			t.Errorf("the help has the notes %q, want %q", notes, want)
 		}
+	}
+	if screen := app.screen(); !strings.Contains(screen, "change the keys in") {
+		t.Errorf("the help does not show its notes:\n%s", screen)
 	}
 }
 
@@ -357,6 +373,8 @@ func TestABrokenKeyFileIsReportedBeforeTheSizeIsKnown(t *testing.T) {
 // Whatever file gitti accepts, the user can leave every popup, search and filter.
 func TestNoAcceptedFileTrapsTheUser(t *testing.T) {
 	app := newTestApp(t, manyCommits)
+	t.Cleanup(func() { keymap.Current = keymap.Default })
+	path := filepath.Join(t.TempDir(), keymap.FileName)
 	random := rand.New(rand.NewPCG(1, 2))
 	keys := []string{"enter", "esc", "tab", "space", "x", "q", "/", "n", "v", "ctrl+e", "ctrl+q", "ctrl+o", "up", "d", "alt+x"}
 	popUps := everyPopUp(app)
@@ -372,7 +390,7 @@ func TestNoAcceptedFileTrapsTheUser(t *testing.T) {
 			}
 			modes[of][keys[random.IntN(len(keys))]] = string(actions[random.IntN(len(actions))])
 		}
-		useKeys(t, modes)
+		loadKeys(t, path, modes)
 		if len(keymap.Current.Problems) > 0 {
 			continue
 		}
