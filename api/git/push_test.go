@@ -454,6 +454,68 @@ func TestPushToAnExcludedUpstream(t *testing.T) {
 	}
 }
 
+// An upstream such as "heads/topic" can be a branch of another name than the local one. Git refuses
+// to guess with push.default=simple, so both branches are offered.
+func TestPushAsksWhenAShortUpstreamCanBeAnotherBranch(t *testing.T) {
+	for _, test := range []struct{ branch, upstream, remoteRef, pushDefault, want string }{
+		{"heads/topic", "heads/topic", "refs/heads/topic", "current", "refs/heads/heads/topic heads/topic"},
+		{"heads/topic", "heads/topic", "refs/heads/topic", "simple", "refs/heads/heads/topic heads/topic"},
+		{"heads/topic", "heads/topic", "refs/heads/topic", "upstream", "heads/topic"},
+		{"topic", "heads/topic", "refs/heads/heads/topic", "current", "refs/heads/topic heads/topic"},
+		{"topic", "heads/topic", "refs/heads/heads/topic", "upstream", "heads/topic"},
+		{"topic", "topic", "refs/heads/topic", "current", "topic"},
+		{"heads/topic", "refs/heads/heads/topic", "refs/heads/heads/topic", "current", "refs/heads/heads/topic"},
+	} {
+		t.Run(strings.Join([]string{test.branch, test.upstream, test.pushDefault}, ","), func(t *testing.T) {
+			r := newPushRepo(t)
+			r.git("push", "-q", "origin", "main:"+test.remoteRef)
+			r.setRefspecs("fetch", "+"+test.upstream+":refs/remotes/origin/copy")
+			r.git("fetch", "-q")
+			r.git("checkout", "-q", "-b", test.branch)
+			r.git("config", "branch."+test.branch+".remote", "origin")
+			r.git("config", "branch."+test.branch+".merge", test.upstream)
+			r.git("config", "push.default", test.pushDefault)
+
+			targets := r.gitCommit.PushTargets("origin", test.branch)
+			var got []string
+			for _, target := range targets {
+				got = append(got, target.Ref)
+			}
+			if strings.Join(got, " ") != test.want {
+				t.Fatalf("got %q, want %q", got, test.want)
+			}
+			// each choice updates another branch; the upstream goes first, because its short name is
+			// ambiguous as soon as the remote has both branches
+			updated := map[string]bool{}
+			for _, target := range slices.Backward(targets) {
+				r.git("commit", "-q", "--allow-empty", "-m", "N")
+				if status := r.gitCommit.GitPush(context.Background(), target, PUSH, test.branch); status != 0 {
+					t.Fatalf("the push to %q failed: %q", target.Ref, r.gitCommit.GitRemotePushOutput())
+				}
+				updated[r.refsAtHead()] = true
+			}
+			if len(updated) != len(targets) || !updated[test.remoteRef] {
+				t.Fatalf("the pushes updated %v", updated)
+			}
+		})
+	}
+}
+
+func TestPushTargetDestination(t *testing.T) {
+	for ref, want := range map[string]string{
+		"refs/heads/topic":       "topic",
+		"refs/heads/heads/topic": "refs/heads/heads/topic", // "heads/topic" can mean "topic"
+		"refs/heads/refs/topic":  "refs/heads/refs/topic",
+		"topic":                  "topic",
+		"heads/topic":            "heads/topic",
+		"refs/for/main":          "refs/for/main",
+	} {
+		if got := (PushTarget{Remote: "origin", Ref: ref}).Destination(); got != want {
+			t.Errorf("%s: got %q, want %q", ref, got, want)
+		}
+	}
+}
+
 func TestPushTargetName(t *testing.T) {
 	for ref, want := range map[string]string{
 		"refs/heads/topic":       "origin/topic",

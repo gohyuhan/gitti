@@ -48,6 +48,20 @@ func (target PushTarget) Name() string {
 	return target.Remote + " " + target.Ref
 }
 
+// ------------------------------------
+//
+//	Return the target as a push command names it: without "refs/heads/", unless the short name can
+//	mean another ref. "refs/heads/heads/main" stays, because "heads/main" can be the branch "main".
+//
+// ------------------------------------
+func (target PushTarget) Destination() string {
+	shortName := strings.TrimPrefix(target.Ref, branchRefPrefix)
+	if slices.Equal(possibleRefs(shortName), []string{target.Ref}) {
+		return shortName
+	}
+	return target.Ref
+}
+
 const branchRefPrefix = "refs/heads/"
 
 // ------------------------------------
@@ -107,9 +121,10 @@ func upstreamOfBranch(branchName string) (branchUpstream, bool) {
 //
 //	Return where a push of branchName to remoteName can go, the recommended target first.
 //
-//	There is one target, except when the upstream is a branch of another name on this remote,
-//	e.g. "feature" that was created from and tracks "origin/main". Git refuses to guess then, and
-//	so does gitti: the targets are the branch of the same name and the upstream. With
+//	There is one target, except when the upstream is, or can be, a branch of another name on this
+//	remote, e.g. "feature" that was created from and tracks "origin/main", or an upstream with a
+//	short name such as "heads/main", see possibleRefs. Git refuses to guess then, and so does
+//	gitti: the targets are the branch of the same name and the upstream. With
 //	push.default=upstream the user has already chosen the upstream.
 //
 //	A destination in the settings of the remote comes before all of this, as it does for git.
@@ -163,7 +178,7 @@ func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTar
 	}
 
 	upstreamTarget := PushTarget{Remote: remoteName, Ref: upstream.ref, TrackingRef: upstream.trackingRef, Exclusions: exclusions}
-	if slices.Contains(possibleRefs(upstream.ref), sameName.Ref) {
+	if slices.Equal(possibleRefs(upstream.ref), []string{sameName.Ref}) {
 		return []PushTarget{upstreamTarget}
 	}
 	switch readConfig("--get", "push.default") {

@@ -2,7 +2,6 @@ package push
 
 import (
 	"fmt"
-	"strings"
 
 	"charm.land/bubbles/v2/list"
 	"github.com/gohyuhan/gitti/api/git"
@@ -61,7 +60,7 @@ func InitChoosePushTypePopUpModel(m *types.GittiModel, targets []git.PushTarget)
 			}
 			pushTypeOption = append(pushTypeOption, GitPushOptionItem{
 				Name:   fmt.Sprintf(name, target.Name()),
-				Info:   command + target.Remote + " " + m.CheckOutBranch + ":" + strings.TrimPrefix(target.Ref, "refs/heads/"),
+				Info:   command + target.Remote + " " + m.CheckOutBranch + ":" + target.Destination(),
 				Target: target,
 			})
 		}

@@ -20,6 +20,17 @@ func TestThePushPopUpShowsTheConfiguredDestination(t *testing.T) {
 			[]string{"several destinations", "Push to origin/one and track it", "Push to origin refs/for/main", "git push origin main:refs/for/main"},
 			[]string{"another name", "Force Push"},
 		},
+		"short upstream": {
+			[][]string{
+				{"remote.origin.fetch", "+heads/main:refs/remotes/origin/copy"},
+				{"branch.main.remote", "origin"}, {"branch.main.merge", "heads/main"},
+			},
+			[]string{
+				"another name", "Push to origin/main and track it", "git push -u origin main:main",
+				"Push to origin heads/main, the current upstream", "git push origin main:heads/main",
+			},
+			[]string{"Force Push"},
+		},
 		"mirror": {
 			[][]string{{"remote.origin.mirror", "true"}},
 			[]string{"git push --mirror (origin)"}, []string{"Force Push"},
@@ -30,9 +41,11 @@ func TestThePushPopUpShowsTheConfiguredDestination(t *testing.T) {
 				remote := filepath.Join(t.TempDir(), "remote.git")
 				app.git("init", "-q", "--bare", remote)
 				app.git("remote", "add", "origin", remote)
+				app.git("push", "-q", "origin", "main:main")
 				for _, setting := range test.config {
 					app.git("config", "--add", setting[0], setting[1])
 				}
+				app.git("fetch", "-q")
 			})
 			app.press("p")
 			screen := app.screen()
