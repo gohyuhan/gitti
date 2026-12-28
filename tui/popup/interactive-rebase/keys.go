@@ -44,7 +44,7 @@ func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) Actions() types.Ac
 }
 
 func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
-	if popUp.SelectionError == nil {
+	if popUp.SelectionError == nil && len(popUp.SortedSelectedCommits) > 0 {
 		InitInteractiveRebaseFixupSquashCommitPopUp(m, popUp.OriginalRetrievedCommitList, popUp.SortedSelectedCommits)
 	}
 	return nil

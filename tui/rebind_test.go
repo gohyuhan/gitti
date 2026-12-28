@@ -19,6 +19,7 @@ import (
 	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
 	discardPopUp "github.com/gohyuhan/gitti/tui/popup/discard"
 	failurePopUp "github.com/gohyuhan/gitti/tui/popup/failure"
+	interactiverebase "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
 )
 
 type userKeys = map[keymap.Mode]map[string]string
@@ -384,6 +385,13 @@ func TestNoAcceptedFileTrapsTheUser(t *testing.T) {
 	if accepted < 100 {
 		t.Errorf("only %d files were accepted", accepted)
 	}
+}
+
+func TestEnterWithoutSelectedCommitsKeepsTheSquashPopUp(t *testing.T) {
+	app := newTestApp(t, manyCommits)
+	app.open(popUpCase{"squash", interactiverebase.InitInteractiveRebaseFixupSquashSelectionPopUpModel})
+	app.press("enter")
+	app.wantPopUp((*interactiverebase.InteractiveRebaseFixupSquashSelectionPopUpModel)(nil))
 }
 
 func TestEveryActionAndModeHasAText(t *testing.T) {
