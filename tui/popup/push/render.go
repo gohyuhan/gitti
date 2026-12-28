@@ -2,6 +2,7 @@ package push
 
 import (
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -36,6 +37,10 @@ func (popUp *ChoosePushTypePopUpModel) Render(m *types.GittiModel) string {
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *ChoosePushTypePopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForChoosePushTypePopUp
+func (popUp *ChoosePushTypePopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForChoosePushTypePopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }

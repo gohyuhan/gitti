@@ -19,13 +19,13 @@ func TestTheHintLineFitsAndEndsWithTheLastHint(t *testing.T) {
 	for _, language := range []string{"EN", "JA", "ZH-HANS", "ZH-HANT"} {
 		app := newTestApp(t, func(app *testApp) { app.write("a.txt", "changed\n") })
 		i18n.InitGittiLanguageMapping(language)
-		help := i18n.LANGUAGEMAPPING.KeyBindingForGitStatusComponent
+		help := "[?] " + i18n.LANGUAGEMAPPING.Actions["help"].Hint
 		for _, width := range []int{200, 120, 100, constant.MinWidth} {
 			app.send(tea.WindowSizeMsg{Width: width, Height: 45})
 			for _, panel := range constant.ComponentPanelNavigationList[1:] {
 				app.selectPanel(panel)
 				line := hintLine(app)
-				if !strings.Contains(line, help[len(help)-1]) {
+				if !strings.Contains(line, help) {
 					t.Errorf("%s, %s at %d columns does not lead to all keys: %q", language, panel, width, line)
 				}
 				if got := ansi.StringWidth(line); got > width {

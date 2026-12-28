@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"slices"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/keymap"
 )
 
 // ------------------------------------
@@ -221,7 +223,7 @@ func InitGitAndAPI(repoPath string, updateChannel chan string, gittiLogging *log
 
 // ------------------------------------
 //
-//	Load settings from config file and initialize language mapping.
+//	Load settings from config file, initialize language mapping and load the user's keys.
 //	Exits with the reason when the settings file cannot be read.
 //
 // ------------------------------------
@@ -231,6 +233,56 @@ func InitGlobalSettingAndLanguage() {
 		os.Exit(1)
 	}
 	i18n.InitGittiLanguageMapping(settings.GITTICONFIGSETTINGS.LanguageCode)
+	if path, err := settings.ConfigFilePath(keymap.FileName); err == nil {
+		keymap.Load(path)
+	}
+}
+
+// ------------------------------------
+//
+//	Return every key with its mode and action. The problems of the user's keybinding.json are the error.
+//
+// ------------------------------------
+func ListKeys() (string, error) {
+	text := i18n.LANGUAGEMAPPING
+	list := keymap.Current.List(func(action keymap.Action) string {
+		return keymap.Current.Fill(text.DescribeAction(string(action)), text.KeyNotSet)
+	})
+	if problems := keymap.Current.Problems; len(problems) > 0 {
+		return list, fmt.Errorf("%s:\n%s", text.KeyFileProblems, strings.Join(problems, "\n"))
+	}
+	return list, nil
+}
+
+// ------------------------------------
+//
+//	Check the user's keybinding.json: "fail" is why gitti does not use it, "warn" is what may surprise
+//	the user. Only a file that is not used is an error.
+//
+// ------------------------------------
+func CheckKeys() (string, error) {
+	text := i18n.LANGUAGEMAPPING
+	path, err := settings.ConfigFilePath(keymap.FileName)
+	if err != nil {
+		return "", err
+	}
+	report := path
+	for _, problem := range keymap.Current.Problems {
+		report += "\n[fail] " + problem
+	}
+	for _, warning := range keymap.Current.Warnings {
+		report += "\n[warn] " + warning
+	}
+	_, statErr := os.Stat(path)
+	switch {
+	case len(keymap.Current.Problems) > 0:
+		return report, errors.New(text.KeyFileProblems)
+	case errors.Is(statErr, fs.ErrNotExist):
+		return report + "\n[ok] " + text.KeyFile.NoFile, nil
+	case len(keymap.Current.Warnings) > 0:
+		return report + "\n" + text.KeyFile.InUse, nil
+	}
+	return report + "\n[ok] " + text.KeyFile.Fine, nil
 }
 
 // ------------------------------------

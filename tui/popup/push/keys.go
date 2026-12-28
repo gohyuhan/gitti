@@ -5,13 +5,14 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
-func (popUp *ChoosePushTypePopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *ChoosePushTypePopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *ChoosePushTypePopUpModel) confirm(m *types.GittiModel) tea.Cmd {

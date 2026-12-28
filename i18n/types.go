@@ -1,16 +1,23 @@
 package i18n
 
-// this was use to structure for the global keybinding
+// the kinds of a line of the feature instructions
 const (
 	TITLE = "TITLE"
 	INFO  = "INFO"
 	WARN  = "WARN"
 )
 
-type KeyBindingMappingFormat struct {
-	KeyBindingLine  string
-	TitleOrInfoLine string
-	LineType        string
+// ActionText is what an action does: Hint for the hint line, and Help for the help popup when it says
+// more.
+type ActionText struct {
+	Hint string
+	Help string
+}
+
+// KeyText is a key that cannot be changed and what it does.
+type KeyText struct {
+	Key  string
+	Text string
 }
 
 type FeatureInstructionMappingFormat struct {
@@ -127,11 +134,7 @@ type LanguageMapping struct {
 	Push                        string
 	FileTypeUnSupportedPreview  string
 	WindowTooSmall              string
-	ShowAllPanelsHint           string
-	KeyBindingForSelection      []string
 	SearchNotFound              string
-	KeyBindingForTypingSearch   []string
-	KeyBindingForSearch         []string
 	CopyLinesSucceeded          string
 	CopySentToTerminal          string
 	PasteFailed                 string
@@ -153,124 +156,83 @@ type LanguageMapping struct {
 	CherryPickOpsSelectionTitle string
 	CherryPickApplyConfirmTitle string
 	// for Key Bindings
-	KeyBindingPausedOperationContinueAndAbort                  []string
-	KeyBindingPausedOperationSkip                              string
-	KeyBindingForGitStatusComponent                            []string
-	KeyBindingLocalBranchComponentIsCheckOut                   []string
-	KeyBindingLocalBranchComponentIsDetached                   []string
-	KeyBindingLocalBranchComponentDefault                      []string
-	KeyBindingLocalBranchComponentNone                         []string
-	KeyBindingTagComponentNone                                 []string
-	KeyBindingTagComponentDefault                              []string
-	KeyBindingRemoteComponentNone                              []string
-	KeyBindingRemoteComponentDefault                           []string
-	KeyBindingWorktreeComponentMainWorktree                    []string
-	KeyBindingWorktreeComponentMainWorktreeSwitchable          []string
-	KeyBindingWorktreeComponent                                []string
-	KeyBindingWorktreeComponentCurrentWorktree                 []string
-	KeyBindingWorktreeComponentSwitchable                      []string
-	KeyBindingModifiedFilesComponentConflict                   []string
-	KeyBindingModifiedFilesComponentIsStaged                   []string
-	KeyBindingModifiedFilesComponentDefault                    []string
-	KeyBindingModifiedFilesComponentUntracked                  []string
-	KeyBindingModifiedFilesComponentNone                       []string
-	KeyBindingCommitLogComponentNone                           []string
-	KeyBindingCommitLogComponent                               []string
-	KeyBindingCommitFilesComponentNone                         []string
-	KeyBindingCommitFilesComponent                             []string
-	KeyBindingRefLogComponentNone                              []string
-	KeyBindingRefLogComponent                                  []string
-	KeyBindingLogComponent                                     []string
-	KeyBindingKeyDetailComponent                               []string
-	KeyBindingKeyDetailComponentLineEditingEligible            []string
-	KeyBindingKeyDetailComponentLineEditing                    []string
-	KeyBindingKeyStashComponent                                []string
-	KeyBindingKeyStashComponentNone                            []string
-	KeyBindingForCommitPopUp                                   []string
-	KeyBindingForAmendCommitPopUp                              []string
-	KeyBindingForAddRemotePromptPopUp                          []string
-	KeyBindingForChooseRemotePopUp                             []string
-	KeyBindingForChoosePushTypePopUp                           []string
-	KeyBindingForChooseCopyValuePopUp                          []string
-	KeyBindingForChooseNewBranchTypePopUp                      []string
-	KeyBindingForCreateNewBranchPopUp                          []string
-	KeyBindingForWorktreeAddNewWorktreePopUp                   []string
-	KeyBindingForWorktreeLockReasonInputPopUp                  []string
-	KeyBindingForWorktreeRemoveConfirmationPopUp               []string
-	KeyBindingForChooseSwitchBranchTypePopUp                   []string
-	KeyBindingForChooseGitPullTypePopUp                        []string
-	KeyBindingForOutputPopUp                                   []string
-	KeyBindingForCancellableOutputPopUp                        []string
-	KeyBindingForGitOperationFailedPopUp                       []string
-	KeyBindingForConfirmPopUp                                  []string
-	KeyBindingForGitStashMessagePopUp                          []string
-	KeyBindingForGitDiscardTypeOptionPopUp                     []string
-	KeyBindingForGitResolveConflictOptionPopUp                 []string
-	KeyBindingForGitDiscardConfirmPromptPopUp                  []string
-	KeyBindingForGitCheckoutCommitFileConfirmPromptPopUp       []string
-	KeyBindingForGitStashConfirmPromptPopUp                    []string
-	KeyBindingForGitDeleteBranchConfirmPromptPopUp             []string
-	KeyBindingForCreateBranchBasedOnRemotePopUp                []string
-	KeyBindingForGitResetLatestCommitTypeOptionPopUp           []string
-	KeyBindingForGitResetLatestCommitConfirmPromptPopUp        []string
-	KeyBindingForGitResetToSelectedCommitTypeOptionPopUp       []string
-	KeyBindingForGitResetToSelectedCommitConfirmPromptPopUp    []string
-	KeyBindingForGitCherryPickOptionSelectionPopUp             []string
-	KeyBindingForGitCherryPickPopUp                            []string
-	KeyBindingForGitEditCherryPickPopUp                        []string
-	KeyBindingForGitCherryPickApplyConfirmPopUp                []string
-	KeyBindingForGitDiscardFileLineChangeConfirmPopUp          []string
-	KeyBindingForKeybindingAndFeatureInstructionsPopUp         []string
-	KeyBindingForCreateTagPopUp                                []string
-	KeyBindingForCreateTagConfirmationPopUp                    []string
-	KeyBindingForChooseTagActionPopUp                          []string
-	KeyBindingForChooseDeleteTagOptionPopUp                    []string
-	KeyBindingForChoosePushTagOptionPopUp                      []string
-	KeyBindingForChooseFetchTagOptionPopUp                     []string
-	KeyBindingForRemoveRemoteConfirmationPopUp                 []string
-	KeyBindingForRemoteAsTrackingUpstreamConfirmationPopUp     []string
-	KeyBindingForEditRemotePromptPopUp                         []string
-	KeyBindingForGitRevertParentOptionSelectionPopUp           []string
-	KeyBindingForGitRevertConfirmationPopUp                    []string
-	KeyBindingForGitCherryPickFromRefLogApplyConfirmationPopUp []string
-	KeyBindingForGitRebaseBranchInputPopUp                     []string
-	KeyBindingForChooseRemoteBranchOptionPopUp                 []string
-	KeyBindingForChooseBranchOptionForMergePopUp               []string
-	KeyBindingForBlamePopUpFilePathSelection                   []string
-	KeyBindingForBlamePopUpBlameView                           []string
-	KeyBindingForInteractiveRebaseOptionPopUp                  []string
-	KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp    []string
-	KeyBindingForInteractiveRebaseFixupSquashCommitPopUp       []string
-	KeyBindingForInteractiveRebaseRewordSelectionPopUp         []string
-	KeyBindingForInteractiveRebaseRewordCommitPopUp            []string
-	KeyBindingForInteractiveRebaseDropSelectionPopUp           []string
+	HintForCommitPopUp                                   string
+	HintForAmendCommitPopUp                              string
+	HintForAddRemotePromptPopUp                          string
+	HintForChooseRemotePopUp                             string
+	HintForChoosePushTypePopUp                           string
+	HintForChooseCopyValuePopUp                          string
+	HintForChooseNewBranchTypePopUp                      string
+	HintForCreateNewBranchPopUp                          string
+	HintForWorktreeAddNewWorktreePopUp                   string
+	HintForWorktreeLockReasonInputPopUp                  string
+	HintForWorktreeRemoveConfirmationPopUp               string
+	HintForChooseSwitchBranchTypePopUp                   string
+	HintForChooseGitPullTypePopUp                        string
+	HintForConfirmPopUp                                  string
+	HintForGitStashMessagePopUp                          string
+	HintForGitDiscardTypeOptionPopUp                     string
+	HintForGitResolveConflictOptionPopUp                 string
+	HintForGitDiscardConfirmPromptPopUp                  string
+	HintForGitCheckoutCommitFileConfirmPromptPopUp       string
+	HintForGitStashConfirmPromptPopUp                    string
+	HintForGitDeleteBranchConfirmPromptPopUp             string
+	HintForCreateBranchBasedOnRemotePopUp                string
+	HintForGitResetLatestCommitTypeOptionPopUp           string
+	HintForGitResetLatestCommitConfirmPromptPopUp        string
+	HintForGitResetToSelectedCommitTypeOptionPopUp       string
+	HintForGitResetToSelectedCommitConfirmPromptPopUp    string
+	HintForGitCherryPickOptionSelectionPopUp             string
+	HintForGitCherryPickApplyConfirmPopUp                string
+	HintForGitDiscardFileLineChangeConfirmPopUp          string
+	HintForCreateTagPopUp                                string
+	HintForCreateTagConfirmationPopUp                    string
+	HintForChooseTagActionPopUp                          string
+	HintForChooseDeleteTagOptionPopUp                    string
+	HintForChoosePushTagOptionPopUp                      string
+	HintForChooseFetchTagOptionPopUp                     string
+	HintForRemoveRemoteConfirmationPopUp                 string
+	HintForRemoteAsTrackingUpstreamConfirmationPopUp     string
+	HintForEditRemotePromptPopUp                         string
+	HintForGitRevertParentOptionSelectionPopUp           string
+	HintForGitRevertConfirmationPopUp                    string
+	HintForGitCherryPickFromRefLogApplyConfirmationPopUp string
+	HintForGitRebaseBranchInputPopUp                     string
+	HintForChooseRemoteBranchOptionPopUp                 string
+	HintForChooseBranchOptionForMergePopUp               string
+	HintForBlamePopUpFilePathSelection                   string
+	HintForInteractiveRebaseOptionPopUp                  string
+	HintForInteractiveRebaseFixupSquashSelectionPopUp    string
+	HintForInteractiveRebaseFixupSquashCommitPopUp       string
+	HintForInteractiveRebaseRewordSelectionPopUp         string
+	HintForInteractiveRebaseRewordCommitPopUp            string
+	HintForInteractiveRebaseDropSelectionPopUp           string
+	HintScroll                                           string
+	HintMarkMoreLines                                    string
+	HintMoveLine                                         string
+	HintUnstageFile                                      string
+	HintClose                                            string
+	HintCancel                                           string
+	HintNo                                               string
+	HintBackToFiles                                      string
+	HintKeepFilter                                       string
+	HintClearFilter                                      string
+	KeyNotSet                                            string
+	KeyFileProblems                                      string
+	FlagKeys                                             string
+	FlagDoctor                                           string
+	HelpKeyFile                                          string
+	HelpKeyWarnings                                      string
+	KeyFile                                              KeyFileText
+	HintTypeBranchFilter                                 string
+	HintTypeFileFilter                                   string
+	Actions                                              map[string]ActionText // by the name of the action in keybinding.json
+	ModeTitles                                           map[string]string     // by the name of the mode in keybinding.json
+	HelpNotes                                            []string
+	HelpFixedKeys                                        []KeyText
 	// -----------------
 	//  For Pop Up
 	// -----------------
-	// Global Key KeyBinding
-	GlobalKeyBinding []KeyBindingMappingFormat
-	// Local Branch Component KeyBinding
-	LocalBranchComponentKeyBinding []KeyBindingMappingFormat
-	// Tag Component KeyBinding
-	TagComponentKeyBinding []KeyBindingMappingFormat
-	// Remote Component KeyBinding
-	RemoteComponentKeyBinding []KeyBindingMappingFormat
-	// Worktree Component KeyBinding
-	WorktreeComponentKeyBinding []KeyBindingMappingFormat
-	// Modified Files Component KeyBinding
-	ModifiedFilesComponentKeyBinding []KeyBindingMappingFormat
-	// Commit Log Component KeyBinding
-	CommitLogComponentKeyBinding []KeyBindingMappingFormat
-	// Commit Files Component KeyBinding
-	CommitFilesComponentKeyBinding []KeyBindingMappingFormat
-	// Ref Log Component KeyBinding
-	RefLogComponentKeyBinding []KeyBindingMappingFormat
-	// Stash Component KeyBinding
-	StashComponentKeyBinding []KeyBindingMappingFormat
-	// Log Component KeyBinding
-	LogComponentKeyBinding []KeyBindingMappingFormat
-	// Detail Component KeyBinding
-	DetailComponentKeyBinding []KeyBindingMappingFormat
 	// Feature Instructions
 	FeatureInstructions []FeatureInstructionMappingFormat
 	// commit
@@ -585,4 +547,41 @@ type LanguageMapping struct {
 	InteractiveRebaseDropCommitCannotBeTheOldestCommit                       string
 	InteractiveRebaseDropPositionMismatchError                               string
 	ChooseInteractiveRebaseOption                                            string
+}
+
+// KeyFileText holds what gitti says about the user's keybinding.json.
+type KeyFileText struct {
+	Entry string // a mode, a key and what is wrong with it
+	Line  string
+
+	// why the file is not used
+	Version             string
+	UnknownMode         string
+	UnknownAction       string
+	OtherMode           string
+	SameKey             string
+	ForceQuit           string
+	TypesCharacter      string
+	UnknownKey          string
+	KeySequence         string
+	SpaceKey            string
+	ShiftCharacter      string
+	Uppercase           string
+	NeedsKey            string
+	NeedsKeyWhileTyping string
+	TakenFirst          string
+
+	// what may surprise the user
+	TakenIn     string
+	NeverRuns   string
+	Hides       string
+	NoKey       string
+	ConfirmsToo string
+	SentAs      string
+	RarelySent  string
+
+	SeeDoctor string
+	NoFile    string
+	Fine      string
+	InUse     string
 }

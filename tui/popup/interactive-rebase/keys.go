@@ -13,13 +13,14 @@ import (
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
-func (popUp *InteractiveRebaseOptionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *InteractiveRebaseOptionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *InteractiveRebaseOptionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -38,8 +39,8 @@ func (popUp *InteractiveRebaseOptionPopUpModel) confirm(m *types.GittiModel) tea
 	return nil
 }
 
-func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm, "space": popUp.pick, ">": popUp.showDetails, "<": popUp.showList}
+func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm, keymap.PickCommit: popUp.pick, keymap.ShowCommitDetails: popUp.showDetails, keymap.ShowCommitList: popUp.showList}
 }
 
 func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -81,8 +82,8 @@ func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) showList(m *types.
 	return nil
 }
 
-func (popUp *InteractiveRebaseRewordSelectionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *InteractiveRebaseRewordSelectionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *InteractiveRebaseRewordSelectionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -101,8 +102,8 @@ func (popUp *InteractiveRebaseRewordSelectionPopUpModel) confirm(m *types.GittiM
 	return nil
 }
 
-func (popUp *InteractiveRebaseDropSelectionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm, "space": popUp.pick}
+func (popUp *InteractiveRebaseDropSelectionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm, keymap.PickCommit: popUp.pick}
 }
 
 func (popUp *InteractiveRebaseDropSelectionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -138,8 +139,8 @@ func (popUp *InteractiveRebaseDropSelectionPopUpModel) pick(m *types.GittiModel)
 	return nil
 }
 
-func (popUp *InteractiveRebaseFixupSquashCommitPopUpModel) Keys() types.Keys {
-	return types.Keys{"ctrl+e": popUp.confirm}
+func (popUp *InteractiveRebaseFixupSquashCommitPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Submit: popUp.confirm}
 }
 
 func (popUp *InteractiveRebaseFixupSquashCommitPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -162,8 +163,8 @@ func (popUp *InteractiveRebaseFixupSquashCommitPopUpModel) confirm(m *types.Gitt
 	return nil
 }
 
-func (popUp *InteractiveRebaseRewordCommitPopUpModel) Keys() types.Keys {
-	return types.Keys{"ctrl+e": popUp.confirm}
+func (popUp *InteractiveRebaseRewordCommitPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Submit: popUp.confirm}
 }
 
 func (popUp *InteractiveRebaseRewordCommitPopUpModel) confirm(m *types.GittiModel) tea.Cmd {

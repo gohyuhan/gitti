@@ -4,18 +4,20 @@ import (
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
+	"github.com/gohyuhan/gitti/tui/keymap"
 )
 
-// PopUp is a window over the panels. Render draws it, Hints returns the keys for the hint line.
+// PopUp is a window over the panels. Render draws it, Hints returns the entries of the hint line.
 type PopUp interface {
 	Render(m *GittiModel) string
-	Hints() []string
-	Keys() Keys
+	Hints() []keymap.Hint
+	Actions() Actions
 }
 
-// Keys maps a key to what it does. A popup lists the keys that are its own; moving, scrolling and
-// typing work the same in every popup, and esc closes a popup that does not list it.
-type Keys map[string]func(m *GittiModel) tea.Cmd
+// Actions maps an action to what runs it. A popup lists the actions that are its own; moving,
+// scrolling and typing work the same in every popup, and a popup that does not list keymap.Close is
+// just closed.
+type Actions map[keymap.Action]func(m *GittiModel) tea.Cmd
 
 // ------------------------------------
 //

@@ -3,6 +3,7 @@ package interactiverebase
 import (
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -205,26 +206,56 @@ func (popUp *InteractiveRebaseDropSelectionPopUpModel) Render(m *types.GittiMode
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *InteractiveRebaseOptionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseOptionPopUp
+func (popUp *InteractiveRebaseOptionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForInteractiveRebaseOptionPopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp
+func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.PickCommit.Hint(),
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForInteractiveRebaseFixupSquashSelectionPopUp),
+		{Actions: []keymap.Action{keymap.ShowCommitList, keymap.ShowCommitDetails}},
+		keymap.UpDown,
+		keymap.LeftRight,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *InteractiveRebaseFixupSquashCommitPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseFixupSquashCommitPopUp
+func (popUp *InteractiveRebaseFixupSquashCommitPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Submit.As(i18n.LANGUAGEMAPPING.HintForInteractiveRebaseFixupSquashCommitPopUp),
+		keymap.NextInput.Hint(),
+		keymap.PreviousInput.Hint(),
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *InteractiveRebaseRewordSelectionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseRewordSelectionPopUp
+func (popUp *InteractiveRebaseRewordSelectionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForInteractiveRebaseRewordSelectionPopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *InteractiveRebaseRewordCommitPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseRewordCommitPopUp
+func (popUp *InteractiveRebaseRewordCommitPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Submit.As(i18n.LANGUAGEMAPPING.HintForInteractiveRebaseRewordCommitPopUp),
+		keymap.NextInput.Hint(),
+		keymap.PreviousInput.Hint(),
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *InteractiveRebaseDropSelectionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseDropSelectionPopUp
+func (popUp *InteractiveRebaseDropSelectionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.PickCommit.Hint(),
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForInteractiveRebaseDropSelectionPopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }

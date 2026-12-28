@@ -9,14 +9,15 @@ import (
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
-func (popUp *GitResetLatestCommitTypeOptionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *GitResetLatestCommitTypeOptionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *GitResetLatestCommitTypeOptionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -28,8 +29,8 @@ func (popUp *GitResetLatestCommitTypeOptionPopUpModel) confirm(m *types.GittiMod
 	return nil
 }
 
-func (popUp *GitResetLatestCommitConfirmPromptPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *GitResetLatestCommitConfirmPromptPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *GitResetLatestCommitConfirmPromptPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -39,8 +40,8 @@ func (popUp *GitResetLatestCommitConfirmPromptPopUpModel) confirm(m *types.Gitti
 	return nil
 }
 
-func (popUp *GitResetToSelectedCommitTypeOptionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *GitResetToSelectedCommitTypeOptionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *GitResetToSelectedCommitTypeOptionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -52,8 +53,8 @@ func (popUp *GitResetToSelectedCommitTypeOptionPopUpModel) confirm(m *types.Gitt
 	return nil
 }
 
-func (popUp *GitResetToSelectedCommitConfirmPromptPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *GitResetToSelectedCommitConfirmPromptPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *GitResetToSelectedCommitConfirmPromptPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -63,8 +64,8 @@ func (popUp *GitResetToSelectedCommitConfirmPromptPopUpModel) confirm(m *types.G
 	return nil
 }
 
-func (popUp *GitCommitPopUpModel) Keys() types.Keys {
-	return types.Keys{"ctrl+e": popUp.confirm, "esc": popUp.cancel}
+func (popUp *GitCommitPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Submit: popUp.confirm, keymap.Close: popUp.cancel}
 }
 
 func (popUp *GitCommitPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -81,8 +82,8 @@ func (popUp *GitCommitPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
 	return nil
 }
 
-func (popUp *GitAmendCommitPopUpModel) Keys() types.Keys {
-	return types.Keys{"ctrl+e": popUp.confirm, "esc": popUp.cancel}
+func (popUp *GitAmendCommitPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Submit: popUp.confirm, keymap.Close: popUp.cancel}
 }
 
 func (popUp *GitAmendCommitPopUpModel) confirm(m *types.GittiModel) tea.Cmd {

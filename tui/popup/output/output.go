@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -180,12 +181,19 @@ func (popUp *PopUp) Render(m *types.GittiModel) string {
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(lipgloss.JoinVertical(lipgloss.Left, parts...))
 }
 
-func (popUp *PopUp) Hints() []string {
+func (popUp *PopUp) Hints() []keymap.Hint {
 	switch {
 	case popUp.State != Running:
-		return i18n.LANGUAGEMAPPING.KeyBindingForOutputPopUp
+		return []keymap.Hint{
+			keymap.UpDown.As(i18n.LANGUAGEMAPPING.HintScroll),
+			keymap.StartSearch.Hint(),
+			keymap.Close.As(i18n.LANGUAGEMAPPING.HintClose),
+		}
 	case popUp.CanCancel:
-		return i18n.LANGUAGEMAPPING.KeyBindingForCancellableOutputPopUp
+		return []keymap.Hint{
+			keymap.UpDown.As(i18n.LANGUAGEMAPPING.HintScroll),
+			keymap.Close.As(i18n.LANGUAGEMAPPING.HintCancel),
+		}
 	}
-	return []string{"..."}
+	return []keymap.Hint{{Label: "..."}}
 }

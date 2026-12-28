@@ -4,6 +4,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/gohyuhan/gitti/tui/interaction/movement"
+	"github.com/gohyuhan/gitti/tui/keymap"
+	"github.com/gohyuhan/gitti/tui/mode"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -11,41 +13,39 @@ import (
 
 // ------------------------------------
 //
-//	Handle a key while a text is marked: the navigation keys mark more or fewer lines, "y" copies
-//	them, and "v" and esc end the marking. Any other key ends it too, and then does what it always
-//	does. "v" starts to mark lines of the focused text. Returns false for a key that is not used.
+//	Handle a key while a text is marked: the navigation actions mark more or fewer lines, and there
+//	are actions to copy them and to end the marking. Any other key ends it too, and then does what
+//	it always does. Returns false for a key that is not used.
 //
 // ------------------------------------
-func handleSelectionKey(m *types.GittiModel, key string) (cmd tea.Cmd, isUsed bool) {
-	if !textview.HasSelection(m) || key == "v" && m.Selection.State == types.SelectionCopied {
-		m.Selection = types.Selection{}
-		if key != "v" {
-			return nil, false
-		}
-		if text, line := textview.Focused(m); text != nil {
-			textview.StartWithKeys(m, text, line)
-		}
-		return nil, true
+func handleSelection(m *types.GittiModel, key string, keyMode keymap.Mode, action keymap.Action) (cmd tea.Cmd, isUsed bool) {
+	if !textview.HasSelection(m) {
+		return nil, false
 	}
-
-	if m.Selection.State == types.SelectionByKeys {
-		if move, ok := movement.OfKey(key); ok {
-			textview.MoveEnd(m, move.Index)
-			return nil, true
-		}
-		switch key {
-		case "y":
-			return copySelection(m), true
-		case "left", "h":
-			movement.ScrollSideways(m.Selection.Text, -1)
-			return nil, true
-		case "right", "l":
-			movement.ScrollSideways(m.Selection.Text, 1)
-			return nil, true
-		}
+	if mode.IsMarking(m) && (keyMode == keymap.MarkingMode || keyMode == keymap.NavigationMode) {
+		return runInMarking(m, action), true
 	}
+	isMarkingAgain := m.Selection.State == types.SelectionCopied && action == keymap.StartMarking
 	m.Selection = types.Selection{}
-	return nil, key == "esc" || key == "v"
+	return nil, !isMarkingAgain && keymap.Current.Action(keymap.MarkingMode, key) == keymap.EndMarking
+}
+
+func runInMarking(m *types.GittiModel, action keymap.Action) tea.Cmd {
+	if move, ok := movement.OfAction(action); ok {
+		textview.MoveEnd(m, move.Index)
+		return nil
+	}
+	switch action {
+	case keymap.CopyMarked:
+		return copySelection(m)
+	case keymap.EndMarking:
+		m.Selection = types.Selection{}
+	case keymap.ScrollLeft:
+		movement.ScrollSideways(m.Selection.Text, -1)
+	case keymap.ScrollRight:
+		movement.ScrollSideways(m.Selection.Text, 1)
+	}
+	return nil
 }
 
 // ------------------------------------

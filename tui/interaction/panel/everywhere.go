@@ -11,6 +11,7 @@ import (
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/layout"
 	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
 	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
@@ -25,48 +26,43 @@ import (
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
-var everywhereKeys = types.Keys{
+var everywhereActions = types.Actions{
 	// the panels
-	"1":         func(m *types.GittiModel) tea.Cmd { return focusPanel(m, 1) },
-	"2":         func(m *types.GittiModel) tea.Cmd { return focusPanel(m, 2) },
-	"3":         func(m *types.GittiModel) tea.Cmd { return focusPanel(m, 3) },
-	"4":         func(m *types.GittiModel) tea.Cmd { return focusPanel(m, 4) },
-	"/":         focusLog,
-	"tab":       func(m *types.GittiModel) tea.Cmd { return focusPanelNextTo(m, 1) },
-	"shift+tab": func(m *types.GittiModel) tea.Cmd { return focusPanelNextTo(m, -1) },
-	"<":         func(m *types.GittiModel) tea.Cmd { return showListNextTo(m, -1) },
-	">":         func(m *types.GittiModel) tea.Cmd { return showListNextTo(m, 1) },
-	"left":      func(m *types.GittiModel) tea.Cmd { return scrollDetailSideways(m, -1) },
-	"h":         func(m *types.GittiModel) tea.Cmd { return scrollDetailSideways(m, -1) },
-	"right":     func(m *types.GittiModel) tea.Cmd { return scrollDetailSideways(m, 1) },
-	"l":         func(m *types.GittiModel) tea.Cmd { return scrollDetailSideways(m, 1) },
-	"z":         zoom,
-	"-":         func(m *types.GittiModel) tea.Cmd { return changeLeftPanelRatio(m, -0.01) },
-	"+":         func(m *types.GittiModel) tea.Cmd { return changeLeftPanelRatio(m, 0.01) },
-	"F":         filterList,
-	"L":         editLines,
-	"y":         copyValue,
+	keymap.FocusBranches:    func(m *types.GittiModel) tea.Cmd { return focusPanel(m, 1) },
+	keymap.FocusFiles:       func(m *types.GittiModel) tea.Cmd { return focusPanel(m, 2) },
+	keymap.FocusCommits:     func(m *types.GittiModel) tea.Cmd { return focusPanel(m, 3) },
+	keymap.FocusStashes:     func(m *types.GittiModel) tea.Cmd { return focusPanel(m, 4) },
+	keymap.FocusLog:         focusLog,
+	keymap.NextPanel:        func(m *types.GittiModel) tea.Cmd { return focusPanelNextTo(m, 1) },
+	keymap.PreviousPanel:    func(m *types.GittiModel) tea.Cmd { return focusPanelNextTo(m, -1) },
+	keymap.PreviousList:     func(m *types.GittiModel) tea.Cmd { return showListNextTo(m, -1) },
+	keymap.NextList:         func(m *types.GittiModel) tea.Cmd { return showListNextTo(m, 1) },
+	keymap.Zoom:             zoom,
+	keymap.NarrowLeftPanels: func(m *types.GittiModel) tea.Cmd { return changeLeftPanelRatio(m, -0.01) },
+	keymap.WidenLeftPanels:  func(m *types.GittiModel) tea.Cmd { return changeLeftPanelRatio(m, 0.01) },
+	keymap.Filter:           filterList,
+	keymap.EditLines:        editLines,
+	keymap.Copy:             copyValue,
 
 	// git
-	"c":      openCommit,
-	"A":      amendCommit,
-	"b":      openBlame,
-	"p":      push,
-	"P":      pull,
-	"ctrl+f": func(m *types.GittiModel) tea.Cmd { services.GitFetchService(m); return nil },
-	"ctrl+s": func(m *types.GittiModel) tea.Cmd { services.GitStageAllChangesService(m); return nil },
-	"ctrl+u": func(m *types.GittiModel) tea.Cmd { services.GitUnstageAllChangesService(m); return nil },
-	"C":      continueOperation,
-	"ctrl+a": askBeforeOperation("abort"),
-	"ctrl+k": askBeforeOperation("skip"),
+	keymap.Commit:            openCommit,
+	keymap.AmendCommit:       amendCommit,
+	keymap.Blame:             openBlame,
+	keymap.Push:              push,
+	keymap.Pull:              pull,
+	keymap.Fetch:             func(m *types.GittiModel) tea.Cmd { services.GitFetchService(m); return nil },
+	keymap.StageAll:          func(m *types.GittiModel) tea.Cmd { services.GitStageAllChangesService(m); return nil },
+	keymap.UnstageAll:        func(m *types.GittiModel) tea.Cmd { services.GitUnstageAllChangesService(m); return nil },
+	keymap.ContinueOperation: continueOperation,
+	keymap.AbortOperation:    askBeforeOperation("abort"),
+	keymap.SkipOperation:     askBeforeOperation("skip"),
 
 	// gitti
-	"?":      openHelp,
-	"O":      func(m *types.GittiModel) tea.Cmd { return launchEditor(m, m.RepoPath) },
-	"ctrl+g": func(m *types.GittiModel) tea.Cmd { appUtils.OpenBrowser(constant.AUTHOR_GITHUB); return nil },
-	"ctrl+l": func(m *types.GittiModel) tea.Cmd { appUtils.OpenBrowser(constant.AUTHOR_LINKEDIN); return nil },
-	"q":      Quit,
-	"Q":      Quit,
+	keymap.Help:               openHelp,
+	keymap.OpenRepository:     func(m *types.GittiModel) tea.Cmd { return launchEditor(m, m.RepoPath) },
+	keymap.OpenAuthorGithub:   func(m *types.GittiModel) tea.Cmd { appUtils.OpenBrowser(constant.AUTHOR_GITHUB); return nil },
+	keymap.OpenAuthorLinkedin: func(m *types.GittiModel) tea.Cmd { appUtils.OpenBrowser(constant.AUTHOR_LINKEDIN); return nil },
+	keymap.Quit:               Quit,
 }
 
 func openHelp(m *types.GittiModel) tea.Cmd {

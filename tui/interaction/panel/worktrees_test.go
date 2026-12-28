@@ -31,14 +31,14 @@ func TestBackspaceDoesNotRemoveMainOrCurrentWorktree(t *testing.T) {
 		"current": {WorktreePath: "/repo-wt", IsInCurrentWorktree: true},
 	} {
 		m := newWorktreePanelModel(item)
-		HandleKey(m, "backspace")
+		pressKey(m, "backspace")
 		if m.PopUp != nil {
 			t.Errorf("%s worktree: expected no remove confirmation popup", name)
 		}
 	}
 
 	m := newWorktreePanelModel(worktree.GitWorktreeItem{WorktreePath: "/other-wt"})
-	HandleKey(m, "backspace")
+	pressKey(m, "backspace")
 	if _, ok := m.PopUp.(*worktreePopUp.WorktreeRemoveWorktreeConfirmationPopUpModel); !ok {
 		t.Errorf("expected remove confirmation popup for another worktree, got %T", m.PopUp)
 	}

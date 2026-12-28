@@ -3,12 +3,13 @@ package files
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/component/files"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
-func (popUp *GitDiscardFileLineChangeConfirmPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *GitDiscardFileLineChangeConfirmPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *GitDiscardFileLineChangeConfirmPopUpModel) confirm(m *types.GittiModel) tea.Cmd {

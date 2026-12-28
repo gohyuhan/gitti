@@ -5,17 +5,18 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/component/commitfiles"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	commitfilesPopUp "github.com/gohyuhan/gitti/tui/popup/commitfiles"
 	discardPopUp "github.com/gohyuhan/gitti/tui/popup/discard"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
-var commitFileKeys = types.Keys{
-	"enter": openDetail(constant.CommitFilesComponentPanel, func(m *types.GittiModel) *list.Model { return &m.CurrentRepoCommitFilesList }),
-	"c":     checkoutCommitFile,
-	"d":     discardCommitFile,
-	"esc":   leaveCommitFiles,
+var commitFileActions = types.Actions{
+	keymap.OpenCommitFile:     openDetail(constant.CommitFilesComponentPanel, func(m *types.GittiModel) *list.Model { return &m.CurrentRepoCommitFilesList }),
+	keymap.CheckoutCommitFile: checkoutCommitFile,
+	keymap.DiscardCommitFile:  discardCommitFile,
+	keymap.LeaveCommitFiles:   leaveCommitFiles,
 }
 
 func checkoutCommitFile(m *types.GittiModel) tea.Cmd {

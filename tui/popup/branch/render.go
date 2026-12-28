@@ -6,6 +6,7 @@ import (
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -203,33 +204,58 @@ func (popUp *ChooseBranchOptionForMergePopUpModel) Render(m *types.GittiModel) s
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *ChooseNewBranchTypeOptionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForChooseNewBranchTypePopUp
-}
-
-func (popUp *CreateNewBranchPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForCreateNewBranchPopUp
-}
-
-func (popUp *ChooseSwitchBranchTypePopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForChooseSwitchBranchTypePopUp
-}
-
-func (popUp *GitDeleteBranchConfirmPromptPopUpModel) Hints() []string {
-	if !popUp.IsCounted {
-		return i18n.LANGUAGEMAPPING.KeyBindingForGitDeleteBranchConfirmPromptPopUp[1:] // without enter
+func (popUp *ChooseNewBranchTypeOptionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForChooseNewBranchTypePopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
 	}
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitDeleteBranchConfirmPromptPopUp
 }
 
-func (popUp *CreateBranchBasedOnRemotePopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForCreateBranchBasedOnRemotePopUp
+func (popUp *CreateNewBranchPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForCreateNewBranchPopUp), keymap.Close.Hint()}
 }
 
-func (popUp *ChooseRemoteBranchOptionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForChooseRemoteBranchOptionPopUp
+func (popUp *ChooseSwitchBranchTypePopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForChooseSwitchBranchTypePopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *ChooseBranchOptionForMergePopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForChooseBranchOptionForMergePopUp
+func (popUp *GitDeleteBranchConfirmPromptPopUpModel) Hints() []keymap.Hint {
+	if !popUp.IsCounted {
+		return []keymap.Hint{keymap.Close.Hint()}
+	}
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitDeleteBranchConfirmPromptPopUp),
+		keymap.Close.Hint(),
+	}
+}
+
+func (popUp *CreateBranchBasedOnRemotePopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForCreateBranchBasedOnRemotePopUp),
+		keymap.Close.Hint(),
+	}
+}
+
+func (popUp *ChooseRemoteBranchOptionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForChooseRemoteBranchOptionPopUp),
+		{Label: i18n.LANGUAGEMAPPING.HintTypeBranchFilter},
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
+}
+
+func (popUp *ChooseBranchOptionForMergePopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.PickBranch.Hint(),
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForChooseBranchOptionForMergePopUp),
+		{Actions: []keymap.Action{keymap.NextBranchList, keymap.PreviousBranchList}},
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }

@@ -2,11 +2,12 @@ package confirm
 
 import (
 	tea "charm.land/bubbletea/v2"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
-func (popUp *ConfirmPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm, "esc": popUp.close}
+func (popUp *ConfirmPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm, keymap.Close: popUp.close}
 }
 
 func (popUp *ConfirmPopUpModel) confirm(m *types.GittiModel) tea.Cmd {

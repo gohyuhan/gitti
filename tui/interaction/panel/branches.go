@@ -7,6 +7,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/tui/component/branch"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	rebasePopUp "github.com/gohyuhan/gitti/tui/popup/rebase"
 	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
@@ -14,13 +15,13 @@ import (
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
-var branchKeys = types.Keys{
-	"enter": switchBranch,
-	"n":     newBranch,
-	"e":     renameBranch,
-	"d":     deleteBranch,
-	"m":     mergeBranches,
-	"r":     rebaseBranch,
+var branchActions = types.Actions{
+	keymap.SwitchBranch:  switchBranch,
+	keymap.NewBranch:     newBranch,
+	keymap.RenameBranch:  renameBranch,
+	keymap.DeleteBranch:  deleteBranch,
+	keymap.MergeBranches: mergeBranches,
+	keymap.RebaseBranch:  rebaseBranch,
 }
 
 func switchBranch(m *types.GittiModel) tea.Cmd {

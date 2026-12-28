@@ -131,7 +131,7 @@ func TestCommitFilesDrillDownEnterAndEsc(t *testing.T) {
 	}
 
 	// 3. Press Esc in DetailComponentPanel -> should return to CommitFilesComponentPanel
-	HandleKey(m, "esc")
+	pressKey(m, "esc")
 	if m.CurrentSelectedComponent != constant.CommitFilesComponentPanel {
 		t.Fatalf("expected CurrentSelectedComponent to return to CommitFilesComponentPanel, got %s", m.CurrentSelectedComponent)
 	}
@@ -140,7 +140,7 @@ func TestCommitFilesDrillDownEnterAndEsc(t *testing.T) {
 	m.PanelFilterQuery[constant.CommitFilesComponentPanel] = "test"
 
 	// 4. Press Esc in CommitFilesComponentPanel -> should return to CommitLogOrRefLogComponentPanel
-	HandleKey(m, "esc")
+	pressKey(m, "esc")
 	if m.CurrentSelectedComponent != constant.CommitLogOrRefLogComponentPanel {
 		t.Fatalf("expected CurrentSelectedComponent to return to CommitLogOrRefLogComponentPanel, got %s", m.CurrentSelectedComponent)
 	}
@@ -203,7 +203,7 @@ func TestCommitFilesCheckoutAndDiscard(t *testing.T) {
 	}
 
 	// Pressing 'c' should open GitCheckoutCommitFileConfirmPromptPopUp
-	HandleKey(m, "c")
+	pressKey(m, "c")
 	if _, ok := m.PopUp.(*commitfilesPopUp.GitCheckoutCommitFileConfirmPromptPopUpModel); !ok {
 		t.Fatalf("expected 'c' on CommitFilesComponentPanel to open GitCheckoutCommitFileConfirmPromptPopUp, got %T", m.PopUp)
 	}
@@ -219,7 +219,7 @@ func TestCommitFilesCheckoutAndDiscard(t *testing.T) {
 	})
 
 	// Pressing 'd' should open GitDiscardConfirmPromptPopUp
-	HandleKey(m, "d")
+	pressKey(m, "d")
 	if _, ok := m.PopUp.(*discardPopUp.GitDiscardConfirmPromptPopUpModel); !ok {
 		t.Fatalf("expected 'd' on CommitFilesComponentPanel to open GitDiscardConfirmPromptPopUp, got %T", m.PopUp)
 	}
@@ -241,7 +241,7 @@ func TestCommitLogSpaceFocusDetail(t *testing.T) {
 	m.CurrentSelectedComponent = constant.CommitLogOrRefLogComponentPanel
 	m.CurrentCommitLogOrRefLogComponentShowing = constant.SHOW_COMMITLOG
 
-	HandleKey(m, "space")
+	pressKey(m, "space")
 	if m.CurrentSelectedComponent != constant.DetailComponentPanel {
 		t.Errorf("expected CurrentSelectedComponent to be DetailComponentPanel, got %s", m.CurrentSelectedComponent)
 	}
@@ -255,7 +255,7 @@ func TestCommitFilesCopy(t *testing.T) {
 	m.CurrentSelectedComponent = constant.CommitFilesComponentPanel
 	m.CurrentRepoCommitFilesList.Select(0)
 
-	HandleKey(m, "y")
+	pressKey(m, "y")
 	if m.PopUp == nil {
 		t.Fatalf("expected a popup after pressing 'y'")
 	}
@@ -275,7 +275,7 @@ func TestCommitFilesFilterMode(t *testing.T) {
 	m, _, _ := setupTestModel(t)
 	m.CurrentSelectedComponent = constant.CommitFilesComponentPanel
 
-	HandleKey(m, "F")
+	pressKey(m, "F")
 	if !m.IsPanelFiltering.Load() {
 		t.Errorf("expected IsPanelFiltering to be true after pressing 'F'")
 	}

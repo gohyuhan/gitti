@@ -2,14 +2,12 @@ package tui
 
 import (
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/interaction/movement"
-	"github.com/gohyuhan/gitti/tui/interaction/panel"
-	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/keymap"
+	"github.com/gohyuhan/gitti/tui/mode"
 )
 
 func keysOfHint(hint string) []string {
@@ -23,15 +21,13 @@ func keysOfHint(hint string) []string {
 	return strings.Split(match[1], "/")
 }
 
-func actsInPanel(app *testApp, key string) bool {
+func actsNow(app *testApp, key string) bool {
 	arrows := map[string]string{"↑": "up", "↓": "down", "←": "left", "→": "right"}
 	if arrow, ok := arrows[key]; ok {
 		key = arrow
 	}
-	if _, isMove := movement.OfKey(key); isMove {
-		return true
-	}
-	return slices.ContainsFunc(panel.KeysOf(app.model), func(keys types.Keys) bool { return keys[key] != nil })
+	_, action := mode.Resolve(keymap.Current, app.model, key)
+	return action != ""
 }
 
 // The hint line of a panel names no key that does nothing there.
@@ -50,7 +46,7 @@ func TestEveryPanelHandlesTheKeysOfItsHints(t *testing.T) {
 		t.Helper()
 		for _, hint := range strings.Split(strings.TrimSpace(hintLine(app)), " | ") {
 			for _, key := range keysOfHint(hint) {
-				if !actsInPanel(app, key) {
+				if !actsNow(app, key) {
 					t.Errorf("%s: the key %q of the hint %q does nothing", where, key, hint)
 				}
 			}

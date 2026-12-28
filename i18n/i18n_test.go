@@ -4,14 +4,12 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
-	"strings"
 	"testing"
 )
 
 var (
-	placeholder = regexp.MustCompile(`%(\[\d+\])?[a-z]`)
+	placeholder = regexp.MustCompile(`%(\[\d+\])?[a-z]|\{[a-z/-]+\}`)
 	leadingKey  = regexp.MustCompile(`^\[[^\]]+\]`)
-	wholeText   = regexp.MustCompile(`^.*$`)
 )
 
 // Every language has every text, with the keys and placeholders of English. A list has as many lines as
@@ -53,10 +51,18 @@ func compareTexts(t *testing.T, name string, english reflect.Value, translated r
 		}
 	case reflect.Struct:
 		for i := range english.NumField() {
-			if english.Type().Field(i).Name == "KeyBindingLine" && !strings.Contains(english.Field(i).String(), "click") && english.Field(i).String() != "drag" {
-				wantSame(t, name, wholeText, english.Field(i), translated.Field(i))
-			}
 			compareTexts(t, name, english.Field(i), translated.Field(i))
+		}
+	case reflect.Map:
+		if english.Len() != translated.Len() {
+			t.Errorf("%s has %d entries, in English %d", name, translated.Len(), english.Len())
+		}
+		for _, key := range english.MapKeys() {
+			if entry := translated.MapIndex(key); entry.IsValid() {
+				compareTexts(t, name+" "+key.String(), english.MapIndex(key), entry)
+			} else {
+				t.Errorf("%s has no %s", name, key)
+			}
 		}
 	default:
 		t.Fatalf("%s has the unexpected type %s", name, english.Type())

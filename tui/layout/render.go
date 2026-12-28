@@ -10,13 +10,12 @@ import (
 	"github.com/gohyuhan/gitti/tui/textview"
 
 	"charm.land/lipgloss/v2"
-	"github.com/gohyuhan/gitti/api/git"
 	gitticonst "github.com/gohyuhan/gitti/constant"
 	"github.com/gohyuhan/gitti/i18n"
-	branchComponent "github.com/gohyuhan/gitti/tui/component/branch"
 	filesComponent "github.com/gohyuhan/gitti/tui/component/files"
-	worktreeComponent "github.com/gohyuhan/gitti/tui/component/worktree"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
+	"github.com/gohyuhan/gitti/tui/mode"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -167,7 +166,7 @@ func commitPanel(m *types.GittiModel) string {
 func renderLogComponentPanel(m *types.GittiModel) string {
 	isSelected := m.CurrentSelectedComponent == constant.LogComponentPanel
 	return drawPanel(m, "log", style.Frame{
-		Title:      style.TitleCurrentComponentStyle.Render("[/] " + i18n.LANGUAGEMAPPING.LogTitle),
+		Title:      style.TitleCurrentComponentStyle.Render(keyLabel(keymap.FocusLog) + i18n.LANGUAGEMAPPING.LogTitle),
 		Footer:     scrollPosition(&m.CurrentLogComponentViewport),
 		Width:      m.Places.Log.Width,
 		Height:     m.Places.Log.Height,
@@ -198,168 +197,9 @@ func fitKeyBindingLine(keys []string, width int) string {
 //
 // ------------------------------------
 func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
-	keys := i18n.LANGUAGEMAPPING.KeyBindingForGitStatusComponent // the hints that hold everywhere, for a panel without its own
-
-	if textview.IsTypingSearch(m) {
-		keys = i18n.LANGUAGEMAPPING.KeyBindingForTypingSearch
-	} else if m.Selection.State == types.SelectionByKeys && textview.HasSelection(m) {
-		keys = i18n.LANGUAGEMAPPING.KeyBindingForSelection
-	} else if m.PopUp != nil {
-		keys = m.PopUp.Hints()
-	} else {
-		//-----------------------------
-		//
-		// for non-popup keybinding render
-		//
-		//-----------------------------
-		switch m.CurrentSelectedComponent {
-		case constant.GitStatusComponentPanel:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitStatusComponent
-		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-			switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
-			case constant.SHOW_LOCAL_BRANCH:
-				currentSelectedBranch := m.CurrentRepoBranchesInfoList.SelectedItem()
-				if currentSelectedBranch == nil {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingLocalBranchComponentNone
-				} else {
-					isCurrentSelectedBranchCheckedOutBranch := currentSelectedBranch.(branchComponent.GitBranchItem).IsCheckedOut
-					if currentSelectedBranch.(branchComponent.GitBranchItem).IsDetached {
-						keys = i18n.LANGUAGEMAPPING.KeyBindingLocalBranchComponentIsDetached
-					} else if isCurrentSelectedBranchCheckedOutBranch {
-						keys = i18n.LANGUAGEMAPPING.KeyBindingLocalBranchComponentIsCheckOut
-					} else {
-						keys = i18n.LANGUAGEMAPPING.KeyBindingLocalBranchComponentDefault
-					}
-				}
-			case constant.SHOW_TAG:
-				currentSelectedTag := m.CurrentRepoTagInfoList.SelectedItem()
-				if currentSelectedTag == nil {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingTagComponentNone
-				} else {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingTagComponentDefault
-				}
-			case constant.SHOW_REMOTE:
-				currentSelectedRemote := m.CurrentRepoRemoteInfoList.SelectedItem()
-				if currentSelectedRemote == nil {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingRemoteComponentNone
-				} else {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingRemoteComponentDefault
-				}
-			case constant.SHOW_WORKTREE:
-				currentSelectedWorktree := m.CurrentRepoWorktreeInfoList.SelectedItem()
-				if currentSelectedWorktree != nil {
-					selectedWorktree := currentSelectedWorktree.(worktreeComponent.GitWorktreeItem)
-					// switchable variants append the [enter] switch hint; used only when the
-					// worktree is a valid switch target (not current and not prunable). the main
-					// worktree can't be removed/locked so it keeps its own reduced key set.
-					if selectedWorktree.IsMain {
-						if selectedWorktree.IsInCurrentWorktree {
-							keys = i18n.LANGUAGEMAPPING.KeyBindingWorktreeComponentMainWorktree
-						} else {
-							keys = i18n.LANGUAGEMAPPING.KeyBindingWorktreeComponentMainWorktreeSwitchable
-						}
-					} else {
-						if selectedWorktree.IsInCurrentWorktree {
-							// gitti runs inside the current worktree, so it cannot be removed from here
-							keys = i18n.LANGUAGEMAPPING.KeyBindingWorktreeComponentCurrentWorktree
-						} else if selectedWorktree.IsPrunable {
-							keys = i18n.LANGUAGEMAPPING.KeyBindingWorktreeComponent
-						} else {
-							keys = i18n.LANGUAGEMAPPING.KeyBindingWorktreeComponentSwitchable
-						}
-					}
-				}
-			}
-		case constant.ModifiedFilesComponentPanel:
-			CurrentSelectedFile := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
-			if CurrentSelectedFile == nil {
-				keys = i18n.LANGUAGEMAPPING.KeyBindingModifiedFilesComponentNone
-			} else {
-				file := CurrentSelectedFile.(filesComponent.GitModifiedFilesItem)
-				if file.HasConflict {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingModifiedFilesComponentConflict
-				} else {
-					if file.IndexState == "?" && file.WorkTree == "?" {
-						// not tracked
-						keys = i18n.LANGUAGEMAPPING.KeyBindingModifiedFilesComponentUntracked
-					} else if file.IndexState != " " && file.WorkTree != " " {
-						// staged but have modification later
-						keys = i18n.LANGUAGEMAPPING.KeyBindingModifiedFilesComponentDefault
-					} else if file.IndexState != " " && file.WorkTree == " " {
-						// staged and no latest modification
-						keys = i18n.LANGUAGEMAPPING.KeyBindingModifiedFilesComponentIsStaged
-					} else if file.IndexState == " " && file.WorkTree != " " {
-						// tracked but not staged
-						keys = i18n.LANGUAGEMAPPING.KeyBindingModifiedFilesComponentDefault
-					}
-				}
-			}
-		case constant.CommitLogOrRefLogComponentPanel:
-			switch m.CurrentCommitLogOrRefLogComponentShowing {
-			case constant.SHOW_COMMITLOG:
-				if len(m.CurrentRepoCommitLogInfoList.Items()) > 0 {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingCommitLogComponent
-				} else {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingCommitLogComponentNone
-				}
-			case constant.SHOW_REFLOG:
-				if len(m.CurrentRepoRefLogInfoList.Items()) > 0 {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingRefLogComponent
-				} else {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingRefLogComponentNone
-				}
-			}
-		case constant.CommitFilesComponentPanel:
-			if len(m.CurrentRepoCommitFilesList.Items()) > 0 {
-				keys = i18n.LANGUAGEMAPPING.KeyBindingCommitFilesComponent
-			} else {
-				keys = i18n.LANGUAGEMAPPING.KeyBindingCommitFilesComponentNone
-			}
-		case constant.DetailComponentPanel:
-			if m.IsLineEditingState.Load() {
-				keys = i18n.LANGUAGEMAPPING.KeyBindingKeyDetailComponentLineEditing
-			} else if m.DetailPanelParentComponent == constant.ModifiedFilesComponentPanel {
-				keys = i18n.LANGUAGEMAPPING.KeyBindingKeyDetailComponentLineEditingEligible
-			} else {
-				keys = i18n.LANGUAGEMAPPING.KeyBindingKeyDetailComponent
-			}
-
-		case constant.DetailComponentPanelTwo:
-			if m.IsLineEditingState.Load() {
-				keys = i18n.LANGUAGEMAPPING.KeyBindingKeyDetailComponentLineEditing
-			} else if m.DetailPanelParentComponent == constant.ModifiedFilesComponentPanel {
-				keys = i18n.LANGUAGEMAPPING.KeyBindingKeyDetailComponentLineEditingEligible
-			} else {
-				keys = i18n.LANGUAGEMAPPING.KeyBindingKeyDetailComponent
-			}
-		case constant.StashComponentPanel:
-			if len(m.CurrentRepoStashInfoList.Items()) > 0 {
-				keys = i18n.LANGUAGEMAPPING.KeyBindingKeyStashComponent
-			} else {
-				keys = i18n.LANGUAGEMAPPING.KeyBindingKeyStashComponentNone
-			}
-		case constant.LogComponentPanel:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingLogComponent
-		}
-	}
-
-	if m.CurrentGitRepoStatus != "" && m.PopUp == nil && !m.IsLineEditingState.Load() {
-		pausedOperationKeys := slices.Clone(i18n.LANGUAGEMAPPING.KeyBindingPausedOperationContinueAndAbort)
-		if git.CanSkipGitState(m.CurrentGitRepoStatus) {
-			pausedOperationKeys = append(pausedOperationKeys, i18n.LANGUAGEMAPPING.KeyBindingPausedOperationSkip)
-		}
-		keys = append(pausedOperationKeys, keys...)
-	}
-
-	if m.IsZoomed && m.PopUp == nil {
-		keys = append([]string{i18n.LANGUAGEMAPPING.ShowAllPanelsHint}, keys...)
-	}
-
+	keys := mode.HintTexts(m, currentHints(m))
 	search := ""
 	if text, _ := textview.Focused(m); text != nil && text == m.Search.Text && textview.HasSearch(m) {
-		if !m.Search.IsTyping {
-			keys = append(slices.Clone(i18n.LANGUAGEMAPPING.KeyBindingForSearch), keys...)
-		}
 		search = textview.SearchStatus(m, width) + "  "
 	}
 	right := ""

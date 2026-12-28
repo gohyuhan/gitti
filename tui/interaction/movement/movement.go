@@ -11,11 +11,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
-// Move is how far a key or the mouse wheel moves a selection or scrolls a text.
+// Move is how far an action or the mouse wheel moves a selection or scrolls a text.
 type Move int
 
 const (
@@ -29,22 +30,22 @@ const (
 
 // ------------------------------------
 //
-//	Return the move of a navigation key, or false for any other key
+//	Return the move of a navigation action, or false for any other action
 //
 // ------------------------------------
-func OfKey(key string) (Move, bool) {
-	switch key {
-	case "up", "k":
+func OfAction(action keymap.Action) (Move, bool) {
+	switch action {
+	case keymap.MoveUp:
 		return LineUp, true
-	case "down", "j":
+	case keymap.MoveDown:
 		return LineDown, true
-	case "pgup":
+	case keymap.PageUp:
 		return PageUp, true
-	case "pgdown":
+	case keymap.PageDown:
 		return PageDown, true
-	case "home", "g":
+	case keymap.GoToStart:
 		return Top, true
-	case "end", "G":
+	case keymap.GoToEnd:
 		return Bottom, true
 	}
 	return 0, false

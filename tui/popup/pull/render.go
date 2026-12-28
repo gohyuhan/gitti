@@ -2,6 +2,7 @@ package pull
 
 import (
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -28,6 +29,10 @@ func (popUp *ChooseGitPullTypePopUpModel) Render(m *types.GittiModel) string {
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *ChooseGitPullTypePopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForChooseGitPullTypePopUp
+func (popUp *ChooseGitPullTypePopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForChooseGitPullTypePopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }

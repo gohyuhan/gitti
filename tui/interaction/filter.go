@@ -14,38 +14,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
-	"github.com/gohyuhan/gitti/tui/utils"
 )
-
-// ------------------------------------
-//
-//	Handle key presses while the user is typing a panel list filter query
-//	(entered with 'F'). Other keys edit the query through the panel filter text
-//	input, enter exits typing mode keeping the query applied, and esc clears the
-//	query and exits. The focused list is rebuilt whenever the query changes.
-//
-// ------------------------------------
-func handlePanelFilterKeyInput(msg tea.KeyPressMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	filterKey := utils.CurrentPanelFilterKey(m)
-	if filterKey == "" {
-		m.IsPanelFiltering.Store(false)
-		return m, nil
-	}
-
-	switch msg.String() {
-	case "enter":
-		m.IsPanelFiltering.Store(false)
-	case "esc":
-		if m.PanelFilterQuery[filterKey] != "" {
-			delete(m.PanelFilterQuery, filterKey)
-			reinitFilteredList(m, filterKey)
-		}
-		m.IsPanelFiltering.Store(false)
-	default:
-		return updatePanelFilterInput(msg, m, filterKey)
-	}
-	return m, nil
-}
 
 // ------------------------------------
 //

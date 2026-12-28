@@ -10,6 +10,7 @@ import (
 
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -71,6 +72,10 @@ func describe(err error) (title string, reason string) {
 		}
 		return fmt.Sprintf(i18n.LANGUAGEMAPPING.GitOperationFailedTitle, utils.EscapeControlCharacters(operationErr.Command)), reason
 	}
+	var fileErr keymap.FileError
+	if errors.As(err, &fileErr) {
+		return i18n.LANGUAGEMAPPING.KeyFileProblems, fileErr.Error() + "\n\n" + i18n.LANGUAGEMAPPING.KeyFile.SeeDoctor
+	}
 	if errors.Is(err, git.ErrGitBusy) {
 		return i18n.LANGUAGEMAPPING.GitOperationNotStartedTitle, i18n.LANGUAGEMAPPING.OtherGitOpsIsRunningWarning
 	}
@@ -108,6 +113,9 @@ func (popUp *GitOperationFailedPopUpModel) Render(m *types.GittiModel) string {
 		Render(lipgloss.JoinVertical(lipgloss.Left, title, "", tuiutils.PopUpPart(m, &popUp.Viewport)))
 }
 
-func (popUp *GitOperationFailedPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitOperationFailedPopUp
+func (popUp *GitOperationFailedPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.UpDown.As(i18n.LANGUAGEMAPPING.HintScroll),
+		keymap.Close.As(i18n.LANGUAGEMAPPING.HintClose),
+	}
 }

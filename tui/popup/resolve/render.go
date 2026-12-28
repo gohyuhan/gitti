@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -30,6 +31,10 @@ func (popUp *GitResolveConflictOptionPopUpModel) Render(m *types.GittiModel) str
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *GitResolveConflictOptionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitResolveConflictOptionPopUp
+func (popUp *GitResolveConflictOptionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitResolveConflictOptionPopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }

@@ -7,6 +7,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -45,6 +46,9 @@ func (popUp *GitRebaseBranchInputPopUpModel) Render(m *types.GittiModel) string 
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *GitRebaseBranchInputPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitRebaseBranchInputPopUp
+func (popUp *GitRebaseBranchInputPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitRebaseBranchInputPopUp),
+		keymap.Close.Hint(),
+	}
 }

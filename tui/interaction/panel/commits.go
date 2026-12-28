@@ -7,6 +7,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/commitlog"
 	"github.com/gohyuhan/gitti/tui/component/reflog"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
 	commitLogPopUp "github.com/gohyuhan/gitti/tui/popup/commitlog"
@@ -17,23 +18,23 @@ import (
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
-var commitKeys = types.Keys{
-	"enter":  showCommitFiles,
-	"space":  openDetail(constant.CommitLogOrRefLogComponentPanel, func(m *types.GittiModel) *list.Model { return &m.CurrentRepoCommitLogInfoList }),
-	"i":      openInteractiveRebase,
-	"r":      resetToCommit,
-	"R":      resetLatestCommit,
-	"t":      createTag,
-	"ctrl+r": revertCommit,
-	"ctrl+p": cherryPickCommits,
+var commitActions = types.Actions{
+	keymap.OpenCommitFiles:   showCommitFiles,
+	keymap.OpenCommit:        openDetail(constant.CommitLogOrRefLogComponentPanel, func(m *types.GittiModel) *list.Model { return &m.CurrentRepoCommitLogInfoList }),
+	keymap.InteractiveRebase: openInteractiveRebase,
+	keymap.ResetToCommit:     resetToCommit,
+	keymap.ResetLatestCommit: resetLatestCommit,
+	keymap.CreateTag:         createTag,
+	keymap.RevertCommit:      revertCommit,
+	keymap.CherryPick:        cherryPickCommits,
 }
 
-var reflogKeys = types.Keys{
-	"enter":  openDetail(constant.CommitLogOrRefLogComponentPanel, func(m *types.GittiModel) *list.Model { return &m.CurrentRepoRefLogInfoList }),
-	"i":      openInteractiveRebase,
-	"n":      newBranchFromReflog,
-	"r":      resetToReflogEntry,
-	"ctrl+p": cherryPickReflogEntry,
+var reflogActions = types.Actions{
+	keymap.OpenReflogEntry:       openDetail(constant.CommitLogOrRefLogComponentPanel, func(m *types.GittiModel) *list.Model { return &m.CurrentRepoRefLogInfoList }),
+	keymap.InteractiveRebase:     openInteractiveRebase,
+	keymap.NewBranchFromReflog:   newBranchFromReflog,
+	keymap.ResetToReflogEntry:    resetToReflogEntry,
+	keymap.CherryPickReflogEntry: cherryPickReflogEntry,
 }
 
 func showCommitFiles(m *types.GittiModel) tea.Cmd {

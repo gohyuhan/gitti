@@ -3,15 +3,16 @@ package panel
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/component/remote"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
-var remoteKeys = types.Keys{
-	"enter": trackRemote,
-	"n":     addRemote,
-	"e":     editRemote,
-	"d":     removeRemote,
+var remoteActions = types.Actions{
+	keymap.TrackRemote:  trackRemote,
+	keymap.AddRemote:    addRemote,
+	keymap.EditRemote:   editRemote,
+	keymap.RemoveRemote: removeRemote,
 }
 
 func trackRemote(m *types.GittiModel) tea.Cmd {

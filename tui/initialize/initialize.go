@@ -22,6 +22,7 @@ import (
 	"github.com/gohyuhan/gitti/settings"
 
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -96,6 +97,9 @@ func InitGittiModel(tuiUpdateChannel chan interface{}, repoPath string, repoName
 		CherryPickedCommitInfo:                                    types.CherryPickedCommitInfo{LatestSequenceCounter: 0, CherryPickedCommitMap: make(map[string]git.CherryPickedCommitLog)},
 		PanelFilterQuery:                                          make(map[string]string),
 		PanelFilterInput:                                          panelFilterInput,
+	}
+	if problems := keymap.Current.Problems; len(problems) > 0 {
+		gittiModel.UnseenGitOperationFailures = []types.GitOperationFailure{{Err: keymap.FileError{Problems: problems}}}
 	}
 	gittiModel.IsRenderInit.Store(false)
 	gittiModel.IsDetailComponentPanelInfoFetchProcessing.Store(false)
