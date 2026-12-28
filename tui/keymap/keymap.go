@@ -77,7 +77,7 @@ func (keymap *Keymap) Keys(mode Mode, action Action) []string {
 
 // ------------------------------------
 //
-//	Return the key of an action as a text shows it, or "" when it has none
+//	Return the key of an action in its own mode as a text shows it, or "" when it has none there
 //
 // ------------------------------------
 func (keymap *Keymap) KeyOf(action Action) string {
@@ -87,6 +87,25 @@ func (keymap *Keymap) KeyOf(action Action) string {
 		}
 	}
 	return ""
+}
+
+// ------------------------------------
+//
+//	Return the key of an action for a sentence. An action that only has keys in some panels is shown
+//	with them, e.g. "ctrl+o (files)".
+//
+// ------------------------------------
+func (keymap *Keymap) keyForSentence(action Action) string {
+	if key := keymap.KeyOf(action); key != "" {
+		return key
+	}
+	var panelKeys []string
+	for _, panel := range panelModes {
+		if keys := keymap.keys[panel][action]; len(keys) > 0 {
+			panelKeys = append(panelKeys, Show(keys[0])+" ("+string(panel)+")")
+		}
+	}
+	return strings.Join(panelKeys, ", ")
 }
 
 func hasAction(bindings []binding, action Action) bool {
@@ -105,7 +124,7 @@ func (keymap *Keymap) Fill(text string, notSet string) string {
 	return placeholder.ReplaceAllStringFunc(text, func(match string) string {
 		var keys []string
 		for name := range strings.SplitSeq(strings.Trim(match, "{}"), "/") {
-			if key := keymap.KeyOf(Action(name)); key != "" {
+			if key := keymap.keyForSentence(Action(name)); key != "" {
 				keys = append(keys, key)
 			}
 		}

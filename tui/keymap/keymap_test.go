@@ -83,6 +83,13 @@ func TestTheKeysOfTheUserWin(t *testing.T) {
 	if got := keys.Fill("{push} {move-up/move-down} {delete-branch} {none of it}", "-"); got != "ctrl+p ↑/↓ - {none of it}" {
 		t.Errorf("the text is %q", got)
 	}
+	keys = parseFile(inModes(`"everywhere": {"p": "none"}, "files": {"ctrl+o": "push"}, "stashes": {"x": "push"}`))
+	if got := keys.Fill("{push} {fetch}", "-"); got != "ctrl+o (files), x (stashes) ctrl+f" {
+		t.Errorf("the text of a key that only works in some panels is %q", got)
+	}
+	if got := keys.KeyOf(Push); got != "" {
+		t.Errorf("push has the key %q in every panel", got)
+	}
 	if Default.Action(EverywhereMode, "p") != Push {
 		t.Error("the user's keys changed the default ones")
 	}
