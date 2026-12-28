@@ -278,15 +278,21 @@ func configuredDestinations(refspecs []string, exclusions []string, branchName s
 //
 // ------------------------------------
 func isExcluded(name string, exclusions []string) bool {
-	for _, ref := range possibleRefs(name) {
-		if !slices.ContainsFunc(exclusions, func(exclusion string) bool {
+	return len(allowedRefs(name, exclusions)) == 0
+}
+
+// ------------------------------------
+//
+//	Return the refs that a name in the settings can mean and that the exclusions do not cover
+//
+// ------------------------------------
+func allowedRefs(name string, exclusions []string) []string {
+	return slices.DeleteFunc(possibleRefs(name), func(ref string) bool {
+		return slices.ContainsFunc(exclusions, func(exclusion string) bool {
 			_, isMatch := matchRefPattern(strings.TrimPrefix(exclusion, "^"), ref)
 			return isMatch
-		}) {
-			return false
-		}
-	}
-	return true
+		})
+	})
 }
 
 // ------------------------------------
@@ -315,7 +321,7 @@ func (gc *GitCommit) preparePush(target PushTarget, pushType string, branchName 
 		return []string{"push", "--mirror", "--progress", target.Remote}, nil
 	}
 	if isExcluded(target.Ref, target.Exclusions) {
-		return nil, []string{fmt.Sprintf(i18n.LANGUAGEMAPPING.PushStoppedExcluded, target.Remote, target.Name())}
+		return nil, excludedProblem(target)
 	}
 	gitArgs = []string{"push"}
 	if target.SetUpstream {
@@ -345,6 +351,15 @@ func (gc *GitCommit) preparePush(target PushTarget, pushType string, branchName 
 	// git ignores remote.<name>.push when a push names its refs, so the exclusions go along: only
 	// git knows which ref a short name is on the remote
 	return append(gitArgs, target.Exclusions...), nil
+}
+
+// ------------------------------------
+//
+//	Return the explanation for a push to a ref that the settings of the remote exclude
+//
+// ------------------------------------
+func excludedProblem(target PushTarget) []string {
+	return []string{fmt.Sprintf(i18n.LANGUAGEMAPPING.PushStoppedExcluded, target.Remote, target.Name())}
 }
 
 // ------------------------------------
@@ -389,8 +404,8 @@ func (gc *GitCommit) unseenRemoteCommits(target PushTarget, remoteTip string, br
 // ------------------------------------
 //
 //	Push currentCheckOutBranch to target. Returns the exit status of git (0 on success), -1 when
-//	it could not run or was cancelled, and 1 when the push was stopped before git ran; the reason
-//	is in GitRemotePushOutput.
+//	it could not run or was cancelled, and 1 when the push was stopped before git ran or when git
+//	skipped it because of the settings of the remote; the reason is in GitRemotePushOutput.
 //
 // ------------------------------------
 func (gc *GitCommit) GitPush(ctx context.Context, target PushTarget, pushType string, currentCheckOutBranch string) int {
@@ -405,10 +420,15 @@ func (gc *GitCommit) GitPush(ctx context.Context, target PushTarget, pushType st
 
 	gitArgs, problem := gc.preparePush(target, pushType, currentCheckOutBranch)
 	if len(problem) > 0 {
-		gc.SetGitRemotePushOutput(problem)
-		gc.logging.RegisterNewLog(logging.GIT_PUSH_OPS, "", logging.WARN, problem[0], true)
-		gc.updateChannel <- GIT_REMOTE_PUSH_OUTPUT_UPDATE
-		return 1
+		return gc.reportStoppedPush(problem)
+	}
+
+	// Only some of the refs that the target can mean are excluded, and only the remote knows which
+	// one it means. Git reports success also when it skips the push, but with --porcelain it names
+	// the ref of every push that it did not skip, even without new commits.
+	canBeSkipped := len(allowedRefs(target.Ref, target.Exclusions)) < len(possibleRefs(target.Ref))
+	if canBeSkipped {
+		gitArgs = slices.Insert(gitArgs, 1, "--porcelain")
 	}
 
 	cmd := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
@@ -481,7 +501,24 @@ func (gc *GitCommit) GitPush(ctx context.Context, target PushTarget, pushType st
 		return -1
 	}
 
+	if canBeSkipped && !slices.ContainsFunc(gc.GitRemotePushOutput(), func(line string) bool {
+		return strings.Contains(line, "\t"+branchRefPrefix+currentCheckOutBranch+":")
+	}) {
+		return gc.reportStoppedPush(excludedProblem(target))
+	}
 	return 0
+}
+
+// ------------------------------------
+//
+//	Show why a push did not happen as its output, and return its status
+//
+// ------------------------------------
+func (gc *GitCommit) reportStoppedPush(problem []string) int {
+	gc.SetGitRemotePushOutput(problem)
+	gc.logging.RegisterNewLog(logging.GIT_PUSH_OPS, "", logging.WARN, problem[0], true)
+	gc.updateChannel <- GIT_REMOTE_PUSH_OUTPUT_UPDATE
+	return 1
 }
 
 // ------------------------------------

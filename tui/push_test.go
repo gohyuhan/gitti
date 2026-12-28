@@ -66,20 +66,33 @@ func TestThePushPopUpShowsTheConfiguredDestination(t *testing.T) {
 	}
 }
 
-// The settings of the remote exclude the branch. The push says so, and the remote stays as it is.
-func TestAPushOfAnExcludedBranchSaysWhyItStops(t *testing.T) {
-	app := newTestApp(t, func(app *testApp) {
-		remote := filepath.Join(t.TempDir(), "remote.git")
-		app.git("init", "-q", "--bare", remote)
-		app.git("remote", "add", "origin", remote)
-		app.git("config", "remote.origin.push", "^refs/heads/main")
-	})
-	app.press("p", "enter")
-	app.settle()
-	if screen := app.screen(); !strings.Contains(screen, "remote.origin.push") || !strings.Contains(screen, "origin/main") {
-		t.Errorf("the reason is not on the screen:\n%s", screen)
-	}
-	if refs := app.git("ls-remote", "origin"); refs != "" {
-		t.Errorf("the push updated %s", refs)
+// The settings of the remote exclude the destination. The push says so, and the remote stays as it
+// is. For "heads/review" only git finds out, because the remote has the branch "review".
+func TestAPushToAnExcludedBranchSaysWhyItStops(t *testing.T) {
+	for target, refspecs := range map[string][]string{
+		"origin/main":         {"^refs/heads/main"},
+		"origin heads/review": {"main:heads/review", "^refs/heads/review"},
+	} {
+		t.Run(target, func(t *testing.T) {
+			app := newTestApp(t, func(app *testApp) {
+				remote := filepath.Join(t.TempDir(), "remote.git")
+				app.git("init", "-q", "--bare", remote)
+				app.git("remote", "add", "origin", remote)
+				app.git("push", "-q", "origin", "main:main", "main:refs/heads/review")
+				for _, refspec := range refspecs {
+					app.git("config", "--add", "remote.origin.push", refspec)
+				}
+				app.commit("b.txt", "b\n", "second commit")
+			})
+			before := app.git("ls-remote", "origin")
+			app.press("p", "enter")
+			app.waitFor("the result of the push", func() bool { return strings.Contains(app.screen(), "remote.origin.push") })
+			if screen := app.screen(); !strings.Contains(screen, target) {
+				t.Errorf("%q is not on the screen:\n%s", target, screen)
+			}
+			if after := app.git("ls-remote", "origin"); after != before {
+				t.Errorf("the push updated the remote:\n%s", after)
+			}
+		})
 	}
 }

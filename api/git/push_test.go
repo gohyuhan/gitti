@@ -396,7 +396,8 @@ func TestSafeForcePushToAShortName(t *testing.T) {
 }
 
 // "^refs/heads/review" excludes only one of the two branches that "heads/review" can mean. The
-// expected refs are the ones that "git push origin" itself updates, "" for none.
+// expected refs are the ones that "git push origin" itself updates, "" for none. Git reports success
+// for a push that it skips, gitti does not.
 func TestExcludedShortDestination(t *testing.T) {
 	for _, test := range []struct{ exclusion, remoteRef, want string }{
 		{"^refs/heads/review", "refs/heads/review", ""},
@@ -419,10 +420,19 @@ func TestExcludedShortDestination(t *testing.T) {
 				if updates := strings.Contains(output, "refs/heads/main:"); updates != (test.want != "") || !strings.Contains(output, test.want) {
 					t.Fatalf("git itself does not push to %q: %s", test.want, output)
 				}
-				if _, output := r.push(pushType); r.refsAtHead() != test.want {
+				status, output := r.push(pushType)
+				if r.refsAtHead() != test.want {
 					t.Fatalf("%s went to %q, want %q: %s", pushType, r.refsAtHead(), test.want, output)
 				}
+				isSkipped := test.want == ""
+				if (status != 0) != isSkipped || strings.Contains(output, "remote.origin.push") != isSkipped {
+					t.Fatalf("%s, skipped: %v, status %d: %s", pushType, isSkipped, status, output)
+				}
 				r.git("fetch", "-q")
+				// a push without new commits is no skipped push
+				if status, output := r.push(pushType); (status != 0) != isSkipped {
+					t.Fatalf("%s again, skipped: %v, status %d: %s", pushType, isSkipped, status, output)
+				}
 			}
 			if merge := r.git("config", "branch.main.merge"); merge != "refs/heads/main" {
 				t.Fatalf("main tracks %q", merge)
