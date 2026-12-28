@@ -6,6 +6,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -121,26 +122,55 @@ func (popUp *GitRevertConfirmationPopUpModel) Render(m *types.GittiModel) string
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.GitRevertConfirmationTitle, style.NewStyle.Foreground(style.ColorYellowWarm).Render(popUp.CommitHash)))
 }
 
-func (popUp *GitCherryPickOptionSelectionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickOptionSelectionPopUp
+func (popUp *GitCherryPickOptionSelectionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitCherryPickOptionSelectionPopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *GitCherryPickPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickPopUp
+func (popUp *GitCherryPickPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.PickCherryCommit.Hint(),
+		keymap.ApplyCherryPicks.Hint(),
+		keymap.EditCherryPicks.Hint(),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *GitEditCherryPickPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitEditCherryPickPopUp
+func (popUp *GitEditCherryPickPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.ApplyCherryPicks.Hint(),
+		keymap.RemoveCherryPick.Hint(),
+		keymap.ClearCherryPicks.Hint(),
+		keymap.ChooseCherryPicks.Hint(),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *GitCherryPickApplyConfirmPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickApplyConfirmPopUp
+func (popUp *GitCherryPickApplyConfirmPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitCherryPickApplyConfirmPopUp),
+		keymap.EditCherryPicks.Hint(),
+		keymap.ChooseCherryPicks.Hint(),
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *GitRevertParentOptionSelectionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitRevertParentOptionSelectionPopUp
+func (popUp *GitRevertParentOptionSelectionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitRevertParentOptionSelectionPopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *GitRevertConfirmationPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitRevertConfirmationPopUp
+func (popUp *GitRevertConfirmationPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitRevertConfirmationPopUp),
+		keymap.Close.Hint(),
+	}
 }

@@ -5,6 +5,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -126,26 +127,50 @@ func (popUp *ChooseTagActionPopUpModel) Render(m *types.GittiModel) string {
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *CreateTagPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForCreateTagPopUp
+func (popUp *CreateTagPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Submit.As(i18n.LANGUAGEMAPPING.HintForCreateTagPopUp),
+		keymap.NextInput.Hint(),
+		keymap.PreviousInput.Hint(),
+		keymap.Close.As(i18n.LANGUAGEMAPPING.HintClose),
+	}
 }
 
-func (popUp *CreateTagConfirmationPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForCreateTagConfirmationPopUp
+func (popUp *CreateTagConfirmationPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForCreateTagConfirmationPopUp),
+		keymap.Close.As(i18n.LANGUAGEMAPPING.HintClose),
+	}
 }
 
-func (popUp *ChooseDeleteTagOptionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForChooseDeleteTagOptionPopUp
+func (popUp *ChooseDeleteTagOptionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForChooseDeleteTagOptionPopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *ChoosePushTagOptionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForChoosePushTagOptionPopUp
+func (popUp *ChoosePushTagOptionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForChoosePushTagOptionPopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *ChooseFetchTagOptionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForChooseFetchTagOptionPopUp
+func (popUp *ChooseFetchTagOptionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForChooseFetchTagOptionPopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *ChooseTagActionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForChooseTagActionPopUp
+func (popUp *ChooseTagActionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForChooseTagActionPopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }

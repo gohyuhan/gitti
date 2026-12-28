@@ -5,6 +5,7 @@ import (
 
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -59,10 +60,13 @@ func (popUp *GitStashConfirmPromptPopUpModel) Render(m *types.GittiModel) string
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *GitStashMessagePopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitStashMessagePopUp
+func (popUp *GitStashMessagePopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitStashMessagePopUp), keymap.Close.Hint()}
 }
 
-func (popUp *GitStashConfirmPromptPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitStashConfirmPromptPopUp
+func (popUp *GitStashConfirmPromptPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitStashConfirmPromptPopUp),
+		keymap.Close.Hint(),
+	}
 }

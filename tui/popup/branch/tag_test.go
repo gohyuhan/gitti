@@ -14,6 +14,7 @@ import (
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/tui/internal/apptest"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -73,7 +74,7 @@ func TestTypingEnter_CreateNewBranchBasedOnTag(t *testing.T) {
 	}
 	t.Cleanup(func() { apptest.FinishBackgroundWork(t, m) })
 
-	popUpModel.Keys()["enter"](m)
+	popUpModel.Actions()[keymap.Confirm](m)
 
 	if m.PopUp != nil {
 		t.Errorf("expected no popup after submission")

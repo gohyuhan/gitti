@@ -23,7 +23,7 @@ const doubleClickTime = 500 * time.Millisecond
 // ------------------------------------
 //
 //	Handle a left mouse click: focus the clicked panel, show the clicked tab and select the clicked
-//	row. The second click on a row is the enter key. A click on the border between the left and
+//	row. The second click on a row does what enter does by default. A click on the border between the left and
 //	the right panels starts to drag it. While a popup is open, only the popup is clicked.
 //
 // ------------------------------------
@@ -105,7 +105,7 @@ func clickListPanel(m *types.GittiModel, component string, mouse tea.Mouse, row 
 		services.FetchDetailComponentPanelInfoService(m, true)
 	}
 	if isDoubleClick(m, clickedList, index, mouse.Y) {
-		return GittiKeyInteraction(tea.KeyPressMsg{Code: tea.KeyEnter}, m)
+		return m, runDefaultKey(m, "enter")
 	}
 	return m, nil
 }
@@ -160,11 +160,11 @@ func clickPopUp(m *types.GittiModel, mouse tea.Mouse) (*types.GittiModel, tea.Cm
 				view.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, view)
 			}
 			if isDoubleClick(m, view, index, mouse.Y) {
-				key := tea.KeyPressMsg{Code: tea.KeyEnter}
+				key := "enter"
 				if _, ok := m.PopUp.(types.PickPopUp); ok {
-					key = tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
+					key = "space"
 				}
-				return GittiKeyInteraction(key, m)
+				return m, runDefaultKey(m, key)
 			}
 		}
 		break

@@ -5,12 +5,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
-func (popUp *WorktreeRemoveWorktreeConfirmationPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *WorktreeRemoveWorktreeConfirmationPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *WorktreeRemoveWorktreeConfirmationPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -19,8 +20,8 @@ func (popUp *WorktreeRemoveWorktreeConfirmationPopUpModel) confirm(m *types.Gitt
 	return nil
 }
 
-func (popUp *WorktreeAddNewWorktreePopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *WorktreeAddNewWorktreePopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *WorktreeAddNewWorktreePopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -33,8 +34,8 @@ func (popUp *WorktreeAddNewWorktreePopUpModel) confirm(m *types.GittiModel) tea.
 	return nil
 }
 
-func (popUp *WorktreeLockReasonInputPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *WorktreeLockReasonInputPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *WorktreeLockReasonInputPopUpModel) confirm(m *types.GittiModel) tea.Cmd {

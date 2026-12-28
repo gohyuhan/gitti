@@ -4,6 +4,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/component/files"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/layout"
 	filesPopUp "github.com/gohyuhan/gitti/tui/popup/files"
 	"github.com/gohyuhan/gitti/tui/services"
@@ -11,22 +12,13 @@ import (
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
-var detailKeys = types.Keys{
-	"space": stageOrUnstageLine,
-	"d":     discardLine,
-	"esc":   leaveDetail,
-	"[":     showDetail(constant.DetailComponentPanel),
-	"]":     showDetail(constant.DetailComponentPanelTwo),
-}
-
-// ------------------------------------
-//
-//	Return the keys of the list whose details are shown that also work in its details
-//
-// ------------------------------------
-func detailKeysOf(m *types.GittiModel) types.Keys {
-	keys := listKeys(m, m.DetailPanelParentComponent)
-	return types.Keys{"f": keys["f"], "ctrl+p": keys["ctrl+p"]}
+var detailActions = types.Actions{
+	keymap.StageLine:         stageOrUnstageLine,
+	keymap.DiscardLine:       discardLine,
+	keymap.LeaveLineEditing:  leaveLineEditing,
+	keymap.LeaveDetails:      leaveDetail,
+	keymap.ShowFirstDetails:  showDetail(constant.DetailComponentPanel),
+	keymap.ShowSecondDetails: showDetail(constant.DetailComponentPanelTwo),
 }
 
 func stageOrUnstageLine(m *types.GittiModel) tea.Cmd {
@@ -55,13 +47,15 @@ func discardLine(m *types.GittiModel) tea.Cmd {
 	return nil
 }
 
+func leaveLineEditing(m *types.GittiModel) tea.Cmd {
+	layout.LeaveLineEditing(m)
+	return nil
+}
+
 func leaveDetail(m *types.GittiModel) tea.Cmd {
-	if m.IsLineEditingState.Load() {
-		layout.LeaveLineEditing(m)
-	} else {
-		m.CurrentSelectedComponent = m.DetailPanelParentComponent
-		m.DetailPanelParentComponent = ""
-	}
+	layout.LeaveLineEditing(m) // the user can give this action a key of its own
+	m.CurrentSelectedComponent = m.DetailPanelParentComponent
+	m.DetailPanelParentComponent = ""
 	return nil
 }
 

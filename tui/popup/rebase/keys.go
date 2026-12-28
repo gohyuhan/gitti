@@ -8,13 +8,14 @@ import (
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
-func (popUp *GitRebaseBranchInputPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *GitRebaseBranchInputPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *GitRebaseBranchInputPopUpModel) confirm(m *types.GittiModel) tea.Cmd {

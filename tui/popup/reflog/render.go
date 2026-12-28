@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -25,6 +26,9 @@ func (popUp *GitCherryPickFromRefLogApplyConfirmationPopUpModel) Render(m *types
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *GitCherryPickFromRefLogApplyConfirmationPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickFromRefLogApplyConfirmationPopUp
+func (popUp *GitCherryPickFromRefLogApplyConfirmationPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitCherryPickFromRefLogApplyConfirmationPopUp),
+		keymap.Close.Hint(),
+	}
 }

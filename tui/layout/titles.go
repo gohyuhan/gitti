@@ -8,15 +8,13 @@ import (
 
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
-const (
-	tabSeparator = " • "
-	numberFormat = "[%d] "
-)
+const tabSeparator = " • "
 
 // tab is one of the lists that share a panel. Its icon is from https://www.nerdfonts.com/cheat-sheet
 type tab struct {
@@ -26,30 +24,42 @@ type tab struct {
 
 // ------------------------------------
 //
-//	Return the number of a left panel and the tabs in its title
+//	Return the key of an action for a title, e.g. "[1] ", or "" when the action has no key
 //
 // ------------------------------------
-func panelTabs(component string) (number int, tabs []tab) {
+func keyLabel(action keymap.Action) string {
+	if key := keymap.Current.KeyOf(action); key != "" {
+		return "[" + key + "] "
+	}
+	return ""
+}
+
+// ------------------------------------
+//
+//	Return the label of the key of a left panel and the tabs in its title
+//
+// ------------------------------------
+func panelTabs(component string) (label string, tabs []tab) {
 	text := i18n.LANGUAGEMAPPING
 	switch component {
 	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-		return 1, []tab{
+		return keyLabel(keymap.FocusBranches), []tab{
 			{constant.SHOW_LOCAL_BRANCH, "\uf418", text.Branches, "B"},
 			{constant.SHOW_TAG, "\uf412", text.Tag, "T"},
 			{constant.SHOW_REMOTE, "\ueb39", text.Remote, "R"},
 			{constant.SHOW_WORKTREE, "\ueb86", text.Worktree, "W"},
 		}
 	case constant.ModifiedFilesComponentPanel:
-		return 2, []tab{{"", "\ueae9", text.ModifiedFiles, "F"}}
+		return keyLabel(keymap.FocusFiles), []tab{{"", "\ueae9", text.ModifiedFiles, "F"}}
 	case constant.CommitLogOrRefLogComponentPanel:
-		return 3, []tab{
+		return keyLabel(keymap.FocusCommits), []tab{
 			{constant.SHOW_COMMITLOG, "\ue729", text.CommitLog, "C"},
 			{constant.SHOW_REFLOG, "\uf4ed", text.RefLog, "R"},
 		}
 	case constant.StashComponentPanel:
-		return 4, []tab{{"", "\uf0c7", text.Stash, "S"}}
+		return keyLabel(keymap.FocusStashes), []tab{{"", "\uf0c7", text.Stash, "S"}}
 	}
-	return 0, nil
+	return "", nil
 }
 
 func shownTab(m *types.GittiModel, component string) string {
@@ -91,21 +101,20 @@ func tabLabels(tabs []tab, shown string, width int) []string {
 
 // ------------------------------------
 //
-//	Return the title of a left panel: its number and its tabs, with the shown tab highlighted
+//	Return the title of a left panel: its key and its tabs, with the shown tab highlighted
 //
 // ------------------------------------
 func panelTitle(m *types.GittiModel, component string, width int) string {
 	if component == constant.CommitFilesComponentPanel {
 		hash := m.CommitFilesCommitHash[:min(7, len(m.CommitFilesCommitHash))]
 		title := fmt.Sprintf(i18n.LANGUAGEMAPPING.CommitFilesTitleFormat, hash, len(m.CurrentRepoCommitFilesList.Items()))
-		return style.TitleCurrentComponentStyle.Render(ansi.Truncate("[3] "+title, width, "…"))
+		return style.TitleCurrentComponentStyle.Render(ansi.Truncate(keyLabel(keymap.FocusCommits)+title, width, "…"))
 	}
 	shown := shownTab(m, component)
 	return m.Drawing.Part("title"+component, types.DrawingInput{Width: width, Contents: [5]string{shown}}, func() string {
-		number, tabs := panelTabs(component)
-		numberLabel := fmt.Sprintf(numberFormat, number)
-		title := style.TitleCurrentComponentStyle.Render(numberLabel)
-		for i, label := range tabLabels(tabs, shown, width-len(numberLabel)) {
+		key, tabs := panelTabs(component)
+		title := style.TitleCurrentComponentStyle.Render(key)
+		for i, label := range tabLabels(tabs, shown, width-ansi.StringWidth(key)) {
 			if i > 0 {
 				title += style.TitleNonCurrentComponentStyle.Render(tabSeparator)
 			}
@@ -126,13 +135,13 @@ func panelTitle(m *types.GittiModel, component string, width int) string {
 // ------------------------------------
 func TabAt(m *types.GittiModel, component string, x int) string {
 	place := m.Places.Left[indexOfPanel(component)]
-	number, tabs := panelTabs(component)
-	numberWidth := len(fmt.Sprintf(numberFormat, number))
-	left := place.X + 2 + numberWidth
+	key, tabs := panelTabs(component)
+	keyWidth := ansi.StringWidth(key)
+	left := place.X + 2 + keyWidth
 	if place.Height == 1 {
 		left--
 	}
-	for i, label := range tabLabels(tabs, shownTab(m, component), titleWidth(place)-numberWidth) {
+	for i, label := range tabLabels(tabs, shownTab(m, component), titleWidth(place)-keyWidth) {
 		right := left + ansi.StringWidth(label)
 		if x >= left && x < right {
 			return tabs[i].component

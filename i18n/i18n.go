@@ -42,3 +42,16 @@ func InitGittiLanguageMapping(languageCode string) {
 func IsLanguageCodeSupported(languageCode string) bool {
 	return utils.Contains(SUPPORTED_LANGUAGE_CODE, strings.ToUpper(languageCode))
 }
+
+// ------------------------------------
+//
+//	Return what an action of the keymap does
+//
+// ------------------------------------
+func (language *LanguageMapping) DescribeAction(action string) string {
+	text := language.Actions[action]
+	if text.Help != "" {
+		return text.Help
+	}
+	return text.Hint
+}

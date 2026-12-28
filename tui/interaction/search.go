@@ -1,57 +1,52 @@
 package interaction
 
 import (
-	tea "charm.land/bubbletea/v2"
-
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
 //
-//	Handle a key while a search is typed: enter ends the typing and esc the search. Every other key
-//	is for the input.
+//	End the typing of a search or a panel filter, and keep the text or drop it
 //
 // ------------------------------------
-func handleSearchInput(m *types.GittiModel, msg tea.KeyPressMsg) tea.Cmd {
-	switch msg.String() {
-	case "enter":
+func endQuery(m *types.GittiModel, action keymap.Action) {
+	isKept := action == keymap.KeepQuery
+	switch {
+	case m.IsPanelFiltering.Load():
+		filterKey := utils.CurrentPanelFilterKey(m)
+		if !isKept && m.PanelFilterQuery[filterKey] != "" {
+			delete(m.PanelFilterQuery, filterKey)
+			reinitFilteredList(m, filterKey)
+		}
+		m.IsPanelFiltering.Store(false)
+	case isKept:
 		textview.KeepSearch(m)
-	case "esc":
-		textview.EndSearch(m)
 	default:
-		return textview.UpdateSearch(m, msg)
+		textview.EndSearch(m)
 	}
-	return nil
 }
 
 // ------------------------------------
 //
-//	Handle the keys of the search in the focused text: "/" starts one, "n" and "N" show the next and
-//	the previous match, and esc ends it. Returns false for a key that is not used.
+//	Run an action of the focused text: start a search or the marking of lines, show the next or the
+//	previous match, or end the search
 //
 // ------------------------------------
-func handleSearchKey(m *types.GittiModel, key string) (isUsed bool) {
+func runInText(m *types.GittiModel, action keymap.Action) {
 	text, line := textview.Focused(m)
-	if text == nil {
-		return false
-	}
-	if key == "/" {
+	switch action {
+	case keymap.StartSearch:
 		textview.StartSearch(m, text, line)
-		return true
-	}
-	if !textview.HasSearch(m) || m.Search.Text != text {
-		return false
-	}
-	switch key {
-	case "n":
+	case keymap.StartMarking:
+		textview.StartWithKeys(m, text, line)
+	case keymap.NextMatch:
 		textview.NextMatch(m, 1)
-	case "N":
+	case keymap.PreviousMatch:
 		textview.NextMatch(m, -1)
-	case "esc":
+	case keymap.EndSearch:
 		textview.EndSearch(m)
-	default:
-		return false
 	}
-	return true
 }

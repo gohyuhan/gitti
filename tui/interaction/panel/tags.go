@@ -3,18 +3,19 @@ package panel
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/component/tag"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	remotePopUp "github.com/gohyuhan/gitti/tui/popup/remote"
 	tagPopUp "github.com/gohyuhan/gitti/tui/popup/tag"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
-var tagKeys = types.Keys{
-	"enter":  openTagActions,
-	"n":      newBranchFromTag,
-	"d":      deleteTag,
-	"f":      fetchTags,
-	"ctrl+p": pushTag,
+var tagActions = types.Actions{
+	keymap.OpenTagActions:   openTagActions,
+	keymap.NewBranchFromTag: newBranchFromTag,
+	keymap.DeleteTag:        deleteTag,
+	keymap.FetchTags:        fetchTags,
+	keymap.PushTag:          pushTag,
 }
 
 func openTagActions(m *types.GittiModel) tea.Cmd {

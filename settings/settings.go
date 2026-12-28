@@ -74,10 +74,10 @@ var GittiDefaultConfigSettings = GittiConfigSettings{
 
 // ------------------------------------
 //
-//	Get the config path (creates directories if needed)
+//	Get the path of a file in the config directory (creates directories if needed)
 //
 // ------------------------------------
-func getConfigPath() (string, error) {
+func ConfigFilePath(name string) (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
@@ -86,7 +86,11 @@ func getConfigPath() (string, error) {
 	if err := os.MkdirAll(appDir, 0o755); err != nil {
 		return "", err
 	}
-	return filepath.Join(appDir, "config.json"), nil
+	return filepath.Join(appDir, name), nil
+}
+
+func getConfigPath() (string, error) {
+	return ConfigFilePath("config.json")
 }
 
 // ------------------------------------

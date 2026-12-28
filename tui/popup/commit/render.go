@@ -5,6 +5,7 @@ import (
 
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -242,26 +243,50 @@ func (popUp *GitResetToSelectedCommitConfirmPromptPopUpModel) Render(m *types.Gi
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *GitCommitPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForCommitPopUp
+func (popUp *GitCommitPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Submit.As(i18n.LANGUAGEMAPPING.HintForCommitPopUp),
+		keymap.NextInput.Hint(),
+		keymap.PreviousInput.Hint(),
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *GitAmendCommitPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForAmendCommitPopUp
+func (popUp *GitAmendCommitPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Submit.As(i18n.LANGUAGEMAPPING.HintForAmendCommitPopUp),
+		keymap.NextInput.Hint(),
+		keymap.PreviousInput.Hint(),
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *GitResetLatestCommitTypeOptionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitResetLatestCommitTypeOptionPopUp
+func (popUp *GitResetLatestCommitTypeOptionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitResetLatestCommitTypeOptionPopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *GitResetLatestCommitConfirmPromptPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitResetLatestCommitConfirmPromptPopUp
+func (popUp *GitResetLatestCommitConfirmPromptPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitResetLatestCommitConfirmPromptPopUp),
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *GitResetToSelectedCommitTypeOptionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitResetToSelectedCommitTypeOptionPopUp
+func (popUp *GitResetToSelectedCommitTypeOptionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitResetToSelectedCommitTypeOptionPopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *GitResetToSelectedCommitConfirmPromptPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitResetToSelectedCommitConfirmPromptPopUp
+func (popUp *GitResetToSelectedCommitConfirmPromptPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitResetToSelectedCommitConfirmPromptPopUp),
+		keymap.Close.Hint(),
+	}
 }

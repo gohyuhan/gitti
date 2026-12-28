@@ -14,7 +14,14 @@ import (
 // ------------------------------------
 type KeybindingAndFeatureInstructionsPopUpModel struct {
 	GlobalKeyBindingViewport viewport.Model
-	PanelKeys                []i18n.KeyBindingMappingFormat // of the panel that was focused, nil if it has none
+	Sections                 []Section // the keys, one section per mode
+}
+
+// Section is the help of one mode.
+type Section struct {
+	Title string
+	Notes []string
+	Rows  []i18n.KeyText
 }
 
 func (popUp *KeybindingAndFeatureInstructionsPopUpModel) FocusedViewport() *viewport.Model {

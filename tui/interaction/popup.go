@@ -8,94 +8,35 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"github.com/atotto/clipboard"
-	"github.com/gohyuhan/gitti/tui/interaction/movement"
-	"github.com/gohyuhan/gitti/tui/interaction/panel"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
 // ------------------------------------
 //
-//	Handle a key while a popup is open: the popup's own keys first, then the keys that work the
-//	same in every popup. Every other key belongs to the panels behind the popup and is ignored.
+//	Run an action of the focused input of a popup
 //
 // ------------------------------------
-func handlePopUpKey(m *types.GittiModel, msg tea.KeyPressMsg) (*types.GittiModel, tea.Cmd) {
-	key := msg.String()
-	if action, ok := m.PopUp.Keys()[key]; ok {
-		return m, action(m)
-	}
-	if key == "esc" {
-		m.PopUp = nil
-		return m, nil
-	}
-	if m.IsTyping() {
-		return m, handleInputKey(m, msg)
-	}
-	if move, ok := movement.OfKey(key); ok {
-		movement.MovePopUp(m, move)
-		return m, nil
-	}
-	switch key {
-	case "left", "h":
-		movement.ScrollPopUpSideways(m, -1)
-	case "right", "l":
-		movement.ScrollPopUpSideways(m, 1)
-	case "ctrl+s", "ctrl+u", "ctrl+g", "ctrl+l":
-		return m, panel.HandleKey(m, key)
-	}
-	return m, nil
-}
-
-// ------------------------------------
-//
-//	Handle a key in a popup with inputs
-//
-// ------------------------------------
-func handleInputKey(m *types.GittiModel, msg tea.KeyPressMsg) tea.Cmd {
+func runInInput(m *types.GittiModel, action keymap.Action) tea.Cmd {
 	input := m.FocusedInput()
-	switch msg.String() {
-	case "tab":
+	switch action {
+	case keymap.NextInput:
 		moveFocus(m, 1)
-		return nil
-	case "shift+tab":
+	case keymap.PreviousInput:
 		moveFocus(m, -1)
-		return nil
-	case "enter":
-		if _, isMultiLine := input.(*textarea.Model); !isMultiLine {
-			return nil
-		}
-	case "ctrl+p":
+	case keymap.Paste:
 		// read in the background, PasteFromClipboard inserts the text when it arrives
 		popUp := m.PopUp
 		return func() tea.Msg {
 			content, err := clipboard.ReadAll()
 			return types.ClipboardReadMsg{PopUp: popUp, Input: input, Content: content, Err: err}
 		}
-	case "ctrl+y":
+	case keymap.CopyInput:
 		cmd, _ := services.StartCopy(m, input.Value())
 		return cmd
 	}
-	if _, ok := m.PopUp.(types.FilterPopUp); ok && moveFilteredList(m, msg.String()) {
-		return nil
-	}
-	return updateInput(m, msg)
-}
-
-// ------------------------------------
-//
-//	Handle the navigation keys in a popup whose input filters a list: the arrow and page keys
-//	move the selection. Returns false for a key that belongs to the input.
-//
-// ------------------------------------
-func moveFilteredList(m *types.GittiModel, key string) bool {
-	switch key {
-	case "up", "down", "pgup", "pgdown":
-		move, _ := movement.OfKey(key)
-		movement.MovePopUp(m, move)
-		return true
-	}
-	return false
+	return nil
 }
 
 // ------------------------------------

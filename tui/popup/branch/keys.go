@@ -12,13 +12,14 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
-func (popUp *ChooseNewBranchTypeOptionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *ChooseNewBranchTypeOptionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *ChooseNewBranchTypeOptionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -41,8 +42,8 @@ func (popUp *ChooseNewBranchTypeOptionPopUpModel) confirm(m *types.GittiModel) t
 	return nil
 }
 
-func (popUp *ChooseSwitchBranchTypePopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *ChooseSwitchBranchTypePopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *ChooseSwitchBranchTypePopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -54,8 +55,8 @@ func (popUp *ChooseSwitchBranchTypePopUpModel) confirm(m *types.GittiModel) tea.
 	return services.GitSwitchBranchService(m, popUp.BranchName, selectedOption.SwitchBranchType, popUp.IsTag)
 }
 
-func (popUp *GitDeleteBranchConfirmPromptPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *GitDeleteBranchConfirmPromptPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *GitDeleteBranchConfirmPromptPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -65,8 +66,8 @@ func (popUp *GitDeleteBranchConfirmPromptPopUpModel) confirm(m *types.GittiModel
 	return services.GitDeleteBranchService(m, popUp.BranchName)
 }
 
-func (popUp *ChooseBranchOptionForMergePopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm, "space": popUp.pick, "tab": popUp.next, "shift+tab": popUp.previous}
+func (popUp *ChooseBranchOptionForMergePopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm, keymap.PickBranch: popUp.pick, keymap.NextBranchList: popUp.next, keymap.PreviousBranchList: popUp.previous}
 }
 
 func (popUp *ChooseBranchOptionForMergePopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -102,8 +103,8 @@ func (popUp *ChooseBranchOptionForMergePopUpModel) previous(m *types.GittiModel)
 	return nil
 }
 
-func (popUp *CreateNewBranchPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *CreateNewBranchPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *CreateNewBranchPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -148,8 +149,8 @@ func (popUp *CreateNewBranchPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
 	return nil
 }
 
-func (popUp *CreateBranchBasedOnRemotePopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *CreateBranchBasedOnRemotePopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *CreateBranchBasedOnRemotePopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -162,8 +163,8 @@ func (popUp *CreateBranchBasedOnRemotePopUpModel) confirm(m *types.GittiModel) t
 	return nil
 }
 
-func (popUp *ChooseRemoteBranchOptionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm, "esc": popUp.close}
+func (popUp *ChooseRemoteBranchOptionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm, keymap.Close: popUp.close}
 }
 
 func (popUp *ChooseRemoteBranchOptionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {

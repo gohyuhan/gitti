@@ -13,6 +13,7 @@ import (
 	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/keymap"
 )
 
 type result struct {
@@ -187,10 +188,72 @@ func TestHelpListsEveryFlagInEveryLanguage(t *testing.T) {
 			t.Errorf("%s: the help shows the values of switches:\n%s", language, got.stdout)
 		}
 		for _, name := range []string{"version", "language string", "init-dbranch string", "global", "auto-update string", "update", "editor",
-			"max-commit-log-count int", "max-reflog-count int", "allow-commit-graph-write string", "max-log-count int", "show-x-log int",
+			"max-commit-log-count int", "max-reflog-count int", "allow-commit-graph-write string", "max-log-count int", "show-x-log int", "keys", "doctor",
 			"override-signing-ui-suspend string", "ff-merge string"} {
 			if !strings.Contains(got.stdout, "--"+name+" ") {
 				t.Errorf("%s: the help does not list --%s", language, name)
+			}
+		}
+	}
+}
+
+func TestKeysListsTheKeysAndTheProblemsOfTheFile(t *testing.T) {
+	home := newHome(t)
+	path := filepath.Join(home, keymap.FileName)
+	t.Cleanup(func() { keymap.Current = keymap.Default })
+	for _, test := range []struct {
+		file   string
+		code   int
+		row    string
+		stderr string
+	}{
+		{`{"version": 1, "modes": {"everywhere": {"ctrl+p": "push"}}}`, 0, "everywhere ctrl+p push user", ""},
+		{`{"version": 1, "modes": {"everywhere": {"ctrl+p": "explode"}}}`, 1, "everywhere p push default", "explode"},
+	} {
+		if err := os.WriteFile(path, []byte(test.file), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		keymap.Load(path)
+		got := gitti(t, home, "--keys")
+		if got.code != test.code || !strings.Contains(got.stderr, test.stderr) || (got.stderr == "") != (test.stderr == "") || got.openedTui {
+			t.Errorf("%s: code %d, stderr %q", test.file, got.code, got.stderr)
+		}
+		if !strings.Contains(strings.Join(strings.Fields(got.stdout), " "), test.row) {
+			t.Errorf("%s: the list has no row %q:\n%s", test.file, test.row, got.stdout)
+		}
+	}
+}
+
+func TestDoctorChecksTheKeyFile(t *testing.T) {
+	home := newHome(t)
+	path, err := settings.ConfigFilePath(keymap.FileName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { keymap.Current = keymap.Default })
+	for _, test := range []struct {
+		file string // "" for no file
+		code int
+		says []string
+	}{
+		{"", 0, []string{path, "[ok] the file does not exist"}},
+		{`{"version": 1, "modes": {"everywhere": {"ctrl+o": "push"}}}`, 0, []string{path, "[ok] no problems"}},
+		{`{"version": 1, "modes": {"everywhere": {"o": "push"}}}`, 0, []string{`[warn] everywhere, "o"`, "gitti uses the keys of the file"}},
+		{`{"version": 1, "modes": {"everywhere": {"o": "explode"}, "popup": {"foo": "close"}}}`, 1, []string{`[fail] everywhere, "o"`, `[fail] popup, "foo"`}},
+	} {
+		if test.file != "" {
+			if err := os.WriteFile(path, []byte(test.file), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		keymap.Load(path)
+		got := gitti(t, home, "--doctor")
+		if got.code != test.code || (got.stderr != "") != (test.code != 0) || got.openedTui {
+			t.Errorf("%s: %+v, want code %d", test.file, got, test.code)
+		}
+		for _, want := range test.says {
+			if !strings.Contains(got.stdout, want) {
+				t.Errorf("%s: the report is\n%s\nwant %q", test.file, got.stdout, want)
 			}
 		}
 	}

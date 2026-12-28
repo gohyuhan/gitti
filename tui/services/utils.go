@@ -21,6 +21,7 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/tag"
 	"github.com/gohyuhan/gitti/tui/component/worktree"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -491,7 +492,7 @@ func generateAboutGittiContent() string {
 
 	vpLine.WriteString(strings.Join(logoLineArray, "\n"))
 	vpLine.WriteRune('\n')
-	vpLine.WriteString(strings.Join(aboutLines, "\n"))
+	vpLine.WriteString(keymap.Current.Fill(strings.Join(aboutLines, "\n"), i18n.LANGUAGEMAPPING.KeyNotSet))
 
 	return vpLine.String()
 }

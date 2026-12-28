@@ -5,16 +5,17 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
-func (popUp *BlamePopUpModel) Keys() types.Keys {
+func (popUp *BlamePopUpModel) Actions() types.Actions {
 	if popUp.ShowingBlameInfo {
-		return types.Keys{"esc": popUp.close}
+		return types.Actions{keymap.Close: popUp.close}
 	}
-	return types.Keys{"enter": popUp.confirm, "esc": popUp.close}
+	return types.Actions{keymap.Confirm: popUp.confirm, keymap.Close: popUp.close}
 }
 
 func (popUp *BlamePopUpModel) confirm(m *types.GittiModel) tea.Cmd {

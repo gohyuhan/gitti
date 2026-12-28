@@ -10,13 +10,14 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
-func (popUp *CreateTagConfirmationPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *CreateTagConfirmationPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *CreateTagConfirmationPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -29,8 +30,8 @@ func (popUp *CreateTagConfirmationPopUpModel) confirm(m *types.GittiModel) tea.C
 	return nil
 }
 
-func (popUp *ChooseTagActionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *ChooseTagActionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *ChooseTagActionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -49,8 +50,8 @@ func (popUp *ChooseTagActionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
 	return nil
 }
 
-func (popUp *ChooseDeleteTagOptionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *ChooseDeleteTagOptionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *ChooseDeleteTagOptionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -76,8 +77,8 @@ func (popUp *ChooseDeleteTagOptionPopUpModel) deleteFrom(m *types.GittiModel, re
 	return services.DeleteTagService(m, remoteName, popUp.TagName, git.TAGDELETEREMOTE)
 }
 
-func (popUp *ChoosePushTagOptionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *ChoosePushTagOptionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *ChoosePushTagOptionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -95,8 +96,8 @@ func (popUp *ChoosePushTagOptionPopUpModel) confirm(m *types.GittiModel) tea.Cmd
 	return nil
 }
 
-func (popUp *ChooseFetchTagOptionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *ChooseFetchTagOptionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *ChooseFetchTagOptionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -109,8 +110,8 @@ func (popUp *ChooseFetchTagOptionPopUpModel) confirm(m *types.GittiModel) tea.Cm
 	return nil
 }
 
-func (popUp *CreateTagPopUpModel) Keys() types.Keys {
-	return types.Keys{"ctrl+e": popUp.confirm}
+func (popUp *CreateTagPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Submit: popUp.confirm}
 }
 
 func (popUp *CreateTagPopUpModel) confirm(m *types.GittiModel) tea.Cmd {

@@ -3,6 +3,7 @@ package files
 import (
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -25,6 +26,9 @@ func (popUp *GitDiscardFileLineChangeConfirmPopUpModel) Render(m *types.GittiMod
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *GitDiscardFileLineChangeConfirmPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardFileLineChangeConfirmPopUp
+func (popUp *GitDiscardFileLineChangeConfirmPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitDiscardFileLineChangeConfirmPopUp),
+		keymap.Close.Hint(),
+	}
 }

@@ -5,6 +5,7 @@ import (
 
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -58,10 +59,17 @@ func (popUp *GitDiscardConfirmPromptPopUpModel) Render(m *types.GittiModel) stri
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *GitDiscardTypeOptionPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardTypeOptionPopUp
+func (popUp *GitDiscardTypeOptionPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitDiscardTypeOptionPopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *GitDiscardConfirmPromptPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardConfirmPromptPopUp
+func (popUp *GitDiscardConfirmPromptPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitDiscardConfirmPromptPopUp),
+		keymap.Close.Hint(),
+	}
 }

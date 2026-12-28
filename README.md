@@ -62,6 +62,7 @@ Gitti is built for terminal-focused developers who need visual Git operations wi
 - 🌍 **Multi-language Support** - English, Japanese, 简体中文, 繁體中文
 - ⚡ **Real-time Updates** - File system monitoring for instant status updates
 - ⌨️ **Keyboard-driven** - Efficient navigation without touching the mouse
+- 🎛️ **Your Own Keys** - Keep the default keys, or give any action another key in `keybinding.json`. The hints and the help show your keys, and `gitti --doctor` finds clashes ([guide](KEYBINDING.md))
 - 🖱️ **Mouse Support** - Click panels, tabs, rows and inputs, double click instead of `enter`, scroll what is under the mouse, and drag the border between the left and the right panels
 - 📋 **Copy Text** - Drag over a diff, the log or an output to copy it, or press `v`, move and press `y`. It also works over SSH if your terminal allows it
 - 🔎 **Search in Texts** - Press `/` in the details, the log or an output to search it, then `n` and `N` for the next and the previous match
@@ -283,6 +284,26 @@ Animations:
 An animation is played after the action succeeded, inside the open popup or the selected panel. It never blocks a key.
 
 Only turn on `--override-signing-ui-suspend` if signing needs no passphrase or another tool enters it for you.
+
+### Keys
+
+Every key except `ctrl+c` can be changed in `keybinding.json`. The keys that you do not change stay as they are:
+
+```json
+{
+  "version": 1,
+  "modes": {
+    "everywhere": { "ctrl+o": "push", "p": "none" }
+  }
+}
+```
+
+```bash
+gitti --doctor  # Show the path of the file, and check it for problems and clashes
+gitti --keys    # List every mode, key and action
+```
+
+[KEYBINDING.md](KEYBINDING.md) explains the file, and lists every mode, action and default key.
 
 Each flag above runs, then exits without opening the TUI. Pass one flag per command. The only pair is `--init-dbranch` with `--global`.
 

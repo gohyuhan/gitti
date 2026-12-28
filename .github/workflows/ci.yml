@@ -68,8 +68,9 @@ jobs:
       - name: Build
         run: go build ./...
 
+      # Starting git is slow on Windows: api/git takes about 10 minutes there, the default limit.
       - name: Test
-        run: go test -race ./...
+        run: go test -race -timeout 18m ./...
 
   # The README promises support from this version on.
   oldest-git:

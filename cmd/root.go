@@ -108,6 +108,8 @@ func newRootCommand(repoPath string, runTui func()) *cobra.Command {
 		return "", nil
 	})
 	run("editor", text.FlagEditor, config.ChooseAndSetEditor)
+	run("keys", text.FlagKeys, config.ListKeys)
+	run("doctor", text.FlagDoctor, config.CheckKeys)
 	setNumber("max-commit-log-count", text.FlagMaxCommitLogCount, config.SetMaxCommitLogCount)
 	setNumber("max-reflog-count", text.FlagMaxRefLogCount, config.SetMaxRefLogCount)
 	setText("allow-commit-graph-write", text.FlagAllowCommitGraphWrite, config.SetAllowCommitGraphWrite)
@@ -142,10 +144,12 @@ func newRootCommand(repoPath string, runTui func()) *cobra.Command {
 			return nil
 		case 1:
 			message, err := actions[given[0]]()
+			if message != "" || err == nil {
+				fmt.Fprintln(command.OutOrStdout(), message)
+			}
 			if err != nil {
 				return failedError{err}
 			}
-			fmt.Fprintln(command.OutOrStdout(), message)
 			return nil
 		default:
 			return fmt.Errorf(text.FlagsOneAtATime, "--"+strings.Join(given, ", --"))

@@ -3,6 +3,7 @@ package copypopup
 import (
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -16,4 +17,10 @@ func (popUp *Model) Render(m *types.GittiModel) string {
 	return style.PopUpBorderStyle.Width(width).Render(content)
 }
 
-func (popUp *Model) Hints() []string { return i18n.LANGUAGEMAPPING.KeyBindingForChooseCopyValuePopUp }
+func (popUp *Model) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForChooseCopyValuePopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
+}

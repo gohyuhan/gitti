@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -222,22 +223,37 @@ func (popUp *EditRemotePromptPopUpModel) Render(m *types.GittiModel) string {
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *AddRemotePromptPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForAddRemotePromptPopUp
+func (popUp *AddRemotePromptPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForAddRemotePromptPopUp),
+		keymap.NextInput.Hint(),
+		keymap.PreviousInput.Hint(),
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *ChooseRemotePopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForChooseRemotePopUp
+func (popUp *ChooseRemotePopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForChooseRemotePopUp),
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *RemoveRemoteConfirmationPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForRemoveRemoteConfirmationPopUp
+func (popUp *RemoveRemoteConfirmationPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForRemoveRemoteConfirmationPopUp),
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *RemoteAsTrackingUpstreamConfirmationPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForRemoteAsTrackingUpstreamConfirmationPopUp
+func (popUp *RemoteAsTrackingUpstreamConfirmationPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForRemoteAsTrackingUpstreamConfirmationPopUp),
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *EditRemotePromptPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForEditRemotePromptPopUp
+func (popUp *EditRemotePromptPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForEditRemotePromptPopUp), keymap.Close.Hint()}
 }

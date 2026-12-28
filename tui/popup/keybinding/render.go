@@ -6,6 +6,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -32,20 +33,24 @@ func (popUp *KeybindingAndFeatureInstructionsPopUpModel) Render(m *types.GittiMo
 
 // ------------------------------------
 //
-//	Return the text of the popup in lines of at most width cells: the keys of the panel, the keys
-//	that work everywhere, and the features with their steps
+//	Return the text of the popup in lines of at most width cells: the keys and the features with
+//	their steps
 //
 // ------------------------------------
 func (popUp *KeybindingAndFeatureInstructionsPopUpModel) text(width int) string {
 	const sectionEnd = "\n\n\n"
 	var text strings.Builder
 	text.WriteRune('\n')
-	if popUp.PanelKeys != nil {
-		writeKeys(&text, popUp.PanelKeys, width)
+	column := 0
+	for _, section := range popUp.Sections {
+		for _, row := range section.Rows {
+			column = max(column, ansi.StringWidth(row.Key))
+		}
+	}
+	for _, section := range popUp.Sections {
+		writeSection(&text, section, min(column, width/3), width)
 		text.WriteString(sectionEnd)
 	}
-	writeKeys(&text, i18n.LANGUAGEMAPPING.GlobalKeyBinding, width)
-	text.WriteString(sectionEnd)
 	writeFeatures(&text, width)
 	text.WriteString(sectionEnd)
 	return text.String()
@@ -53,77 +58,34 @@ func (popUp *KeybindingAndFeatureInstructionsPopUpModel) text(width int) string 
 
 // ------------------------------------
 //
-//	Return the key instructions of the focused panel, nil if it has none
+//	Write the title and the notes of a section, and one line per row with what its keys do in a
+//	column of its own
 //
 // ------------------------------------
-func keysOfFocusedPanel(m *types.GittiModel) []i18n.KeyBindingMappingFormat {
-	switch m.CurrentSelectedComponent {
-	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-		switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
-		case constant.SHOW_LOCAL_BRANCH:
-			return i18n.LANGUAGEMAPPING.LocalBranchComponentKeyBinding
-		case constant.SHOW_TAG:
-			return i18n.LANGUAGEMAPPING.TagComponentKeyBinding
-		case constant.SHOW_REMOTE:
-			return i18n.LANGUAGEMAPPING.RemoteComponentKeyBinding
-		case constant.SHOW_WORKTREE:
-			return i18n.LANGUAGEMAPPING.WorktreeComponentKeyBinding
-		}
-	case constant.ModifiedFilesComponentPanel:
-		return i18n.LANGUAGEMAPPING.ModifiedFilesComponentKeyBinding
-	case constant.CommitLogOrRefLogComponentPanel:
-		switch m.CurrentCommitLogOrRefLogComponentShowing {
-		case constant.SHOW_COMMITLOG:
-			return i18n.LANGUAGEMAPPING.CommitLogComponentKeyBinding
-		case constant.SHOW_REFLOG:
-			return i18n.LANGUAGEMAPPING.RefLogComponentKeyBinding
-		}
-	case constant.CommitFilesComponentPanel:
-		return i18n.LANGUAGEMAPPING.CommitFilesComponentKeyBinding
-	case constant.StashComponentPanel:
-		return i18n.LANGUAGEMAPPING.StashComponentKeyBinding
-	case constant.DetailComponentPanel, constant.DetailComponentPanelTwo:
-		return i18n.LANGUAGEMAPPING.DetailComponentKeyBinding
-	case constant.LogComponentPanel:
-		return i18n.LANGUAGEMAPPING.LogComponentKeyBinding
+func writeSection(text *strings.Builder, section Section, column int, width int) {
+	write(text, " ", " ", section.Title, style.KeyBindingAndFeatureInstructionsTitleLineStyle.Render, width)
+	for _, note := range section.Notes {
+		write(text, " ", " ", note, style.KeyBindingAndFeatureInstructionsWarnStyle.Render, width)
 	}
-	return nil
-}
-
-// ------------------------------------
-//
-//	Write one key per line, with what the keys do in a column of its own
-//
-// ------------------------------------
-func writeKeys(text *strings.Builder, keys []i18n.KeyBindingMappingFormat, width int) {
-	column := 0
-	for _, key := range keys {
-		column = max(column, ansi.StringWidth(key.KeyBindingLine))
-	}
+	text.WriteRune('\n')
 	indent := strings.Repeat(" ", column+3)
-	for _, key := range keys {
-		pad := strings.Repeat(" ", column-ansi.StringWidth(key.KeyBindingLine)+2)
-		switch key.LineType {
-		case i18n.TITLE:
-			write(text, " "+key.KeyBindingLine+pad, indent, key.TitleOrInfoLine, style.KeyBindingAndFeatureInstructionsTitleLineStyle.Render, width)
-		case i18n.INFO:
-			write(text, " "+style.KeyBindingKeyMappingInfoStyle.Render(key.KeyBindingLine)+pad, indent, key.TitleOrInfoLine, nil, width)
-		case i18n.WARN:
-			write(text, " "+style.KeyBindingKeyMappingInfoStyle.Render(key.KeyBindingLine), " ", key.TitleOrInfoLine, style.KeyBindingAndFeatureInstructionsWarnStyle.Render, width)
-		}
+	for _, row := range section.Rows {
+		pad := strings.Repeat(" ", max(0, column-ansi.StringWidth(row.Key))+2)
+		write(text, " "+style.KeyBindingKeyMappingInfoStyle.Render(row.Key)+pad, indent, row.Text, nil, width)
 	}
 }
 
 func writeFeatures(text *strings.Builder, width int) {
+	fill := func(line string) string { return keymap.Current.Fill(line, i18n.LANGUAGEMAPPING.KeyNotSet) }
 	for _, feature := range i18n.LANGUAGEMAPPING.FeatureInstructions {
-		lines := strings.Join(feature.InstructionLines, " ")
+		lines := fill(strings.Join(feature.InstructionLines, " "))
 		switch feature.LineType {
 		case i18n.TITLE:
 			write(text, " "+feature.Feature+"       ", " ", lines, style.KeyBindingAndFeatureInstructionsTitleLineStyle.Render, width)
 		case i18n.INFO:
 			write(text, " ", " ", "// "+feature.Feature+" //", style.FeatureInfoLineStyle.Bold(true).Render, width)
 			for _, line := range feature.InstructionLines {
-				write(text, "   ", "      ", line, nil, width)
+				write(text, "   ", "      ", fill(line), nil, width)
 			}
 			text.WriteRune('\n')
 		case i18n.WARN:
@@ -153,6 +115,6 @@ func write(text *strings.Builder, start string, indent string, content string, r
 	}
 }
 
-func (popUp *KeybindingAndFeatureInstructionsPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForKeybindingAndFeatureInstructionsPopUp
+func (popUp *KeybindingAndFeatureInstructionsPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{keymap.StartSearch.Hint(), keymap.Close.As(i18n.LANGUAGEMAPPING.HintClose)}
 }

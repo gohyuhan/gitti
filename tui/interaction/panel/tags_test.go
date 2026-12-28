@@ -21,6 +21,7 @@ import (
 	"github.com/gohyuhan/gitti/logging"
 	tagComponent "github.com/gohyuhan/gitti/tui/component/tag"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
 	tagPopUp "github.com/gohyuhan/gitti/tui/popup/tag"
 	"github.com/gohyuhan/gitti/tui/types"
@@ -333,7 +334,7 @@ func TestTagEnter_SelectCreateBranchOption(t *testing.T) {
 func TestTagNKey_DirectlyOpensCreateBranchPopUp(t *testing.T) {
 	m, _ := setupTagModel(t, "v4.0.0")
 
-	HandleKey(m, "n")
+	pressKey(m, "n")
 
 	if m.PopUp == nil {
 		t.Fatalf("expected a popup")
@@ -377,7 +378,7 @@ func gitOutput(t *testing.T, dir string, args ...string) string {
 
 func enter(m *types.GittiModel) tea.Cmd {
 	if m.PopUp != nil {
-		return m.PopUp.Keys()["enter"](m)
+		return m.PopUp.Actions()[keymap.Confirm](m)
 	}
-	return HandleKey(m, "enter")
+	return pressKey(m, "enter")
 }

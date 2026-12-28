@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -19,6 +20,9 @@ func (popUp *GitCheckoutCommitFileConfirmPromptPopUpModel) Render(m *types.Gitti
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *GitCheckoutCommitFileConfirmPromptPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForGitCheckoutCommitFileConfirmPromptPopUp
+func (popUp *GitCheckoutCommitFileConfirmPromptPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForGitCheckoutCommitFileConfirmPromptPopUp),
+		keymap.Close.Hint(),
+	}
 }

@@ -7,6 +7,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -47,9 +48,19 @@ func (popUp *BlamePopUpModel) Render(m *types.GittiModel) string {
 	return style.PopUpBorderStyle.Width(width).Height(height).Render(content)
 }
 
-func (popUp *BlamePopUpModel) Hints() []string {
+func (popUp *BlamePopUpModel) Hints() []keymap.Hint {
 	if popUp.ShowingBlameInfo {
-		return i18n.LANGUAGEMAPPING.KeyBindingForBlamePopUpBlameView
+		return []keymap.Hint{
+			keymap.UpDown,
+			keymap.LeftRight,
+			keymap.StartSearch.Hint(),
+			keymap.Close.As(i18n.LANGUAGEMAPPING.HintBackToFiles),
+		}
 	}
-	return i18n.LANGUAGEMAPPING.KeyBindingForBlamePopUpFilePathSelection
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForBlamePopUpFilePathSelection),
+		{Label: i18n.LANGUAGEMAPPING.HintTypeFileFilter},
+		keymap.UpDown,
+		keymap.Close.Hint(),
+	}
 }

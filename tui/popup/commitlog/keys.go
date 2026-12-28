@@ -8,13 +8,14 @@ import (
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
-func (popUp *GitCherryPickOptionSelectionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *GitCherryPickOptionSelectionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *GitCherryPickOptionSelectionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -33,8 +34,8 @@ func (popUp *GitCherryPickOptionSelectionPopUpModel) confirm(m *types.GittiModel
 	return nil
 }
 
-func (popUp *GitCherryPickApplyConfirmPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm, "e": popUp.edit, "ctrl+p": popUp.choose}
+func (popUp *GitCherryPickApplyConfirmPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm, keymap.EditCherryPicks: popUp.edit, keymap.ChooseCherryPicks: popUp.choose}
 }
 
 func (popUp *GitCherryPickApplyConfirmPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -78,8 +79,8 @@ func (popUp *GitCherryPickApplyConfirmPopUpModel) choose(m *types.GittiModel) te
 	return nil
 }
 
-func (popUp *GitRevertParentOptionSelectionPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *GitRevertParentOptionSelectionPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *GitRevertParentOptionSelectionPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -93,8 +94,8 @@ func (popUp *GitRevertParentOptionSelectionPopUpModel) confirm(m *types.GittiMod
 	return nil
 }
 
-func (popUp *GitRevertConfirmationPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *GitRevertConfirmationPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *GitRevertConfirmationPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -109,8 +110,8 @@ func (popUp *GitRevertConfirmationPopUpModel) confirm(m *types.GittiModel) tea.C
 	return nil
 }
 
-func (popUp *GitCherryPickPopUpModel) Keys() types.Keys {
-	return types.Keys{"space": popUp.pick, "e": popUp.edit, "a": popUp.apply}
+func (popUp *GitCherryPickPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.PickCherryCommit: popUp.pick, keymap.EditCherryPicks: popUp.edit, keymap.ApplyCherryPicks: popUp.apply}
 }
 
 func (popUp *GitCherryPickPopUpModel) pick(m *types.GittiModel) tea.Cmd {
@@ -147,8 +148,8 @@ func (popUp *GitCherryPickPopUpModel) apply(m *types.GittiModel) tea.Cmd {
 	return nil
 }
 
-func (popUp *GitEditCherryPickPopUpModel) Keys() types.Keys {
-	return types.Keys{"backspace": popUp.clear, "d": popUp.remove, "a": popUp.apply, "ctrl+p": popUp.choose}
+func (popUp *GitEditCherryPickPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.ClearCherryPicks: popUp.clear, keymap.RemoveCherryPick: popUp.remove, keymap.ApplyCherryPicks: popUp.apply, keymap.ChooseCherryPicks: popUp.choose}
 }
 
 func (popUp *GitEditCherryPickPopUpModel) clear(m *types.GittiModel) tea.Cmd {

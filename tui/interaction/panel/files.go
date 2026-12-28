@@ -10,6 +10,7 @@ import (
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/tui/component/files"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	discardPopUp "github.com/gohyuhan/gitti/tui/popup/discard"
 	resolvePopUp "github.com/gohyuhan/gitti/tui/popup/resolve"
 	stashPopUp "github.com/gohyuhan/gitti/tui/popup/stash"
@@ -17,15 +18,15 @@ import (
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
-var fileKeys = types.Keys{
-	"enter": openDetail(constant.ModifiedFilesComponentPanel, func(m *types.GittiModel) *list.Model { return &m.CurrentRepoModifiedFilesInfoList }),
-	"space": stageOrUnstageFile,
-	"d":     discardFile,
-	"e":     editFile,
-	"i":     ignoreFile,
-	"r":     resolveConflict,
-	"s":     stashFile,
-	"S":     stashAllFiles,
+var fileActions = types.Actions{
+	keymap.OpenFile:        openDetail(constant.ModifiedFilesComponentPanel, func(m *types.GittiModel) *list.Model { return &m.CurrentRepoModifiedFilesInfoList }),
+	keymap.StageFile:       stageOrUnstageFile,
+	keymap.DiscardFile:     discardFile,
+	keymap.EditFile:        editFile,
+	keymap.IgnoreFile:      ignoreFile,
+	keymap.ResolveConflict: resolveConflict,
+	keymap.StashFile:       stashFile,
+	keymap.StashAll:        stashAllFiles,
 }
 
 func stageOrUnstageFile(m *types.GittiModel) tea.Cmd {

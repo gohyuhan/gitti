@@ -10,13 +10,14 @@ import (
 
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
-func (popUp *ChooseRemotePopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *ChooseRemotePopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *ChooseRemotePopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -26,8 +27,8 @@ func (popUp *ChooseRemotePopUpModel) confirm(m *types.GittiModel) tea.Cmd {
 	return nil
 }
 
-func (popUp *RemoveRemoteConfirmationPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *RemoveRemoteConfirmationPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *RemoveRemoteConfirmationPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -36,8 +37,8 @@ func (popUp *RemoveRemoteConfirmationPopUpModel) confirm(m *types.GittiModel) te
 	return nil
 }
 
-func (popUp *RemoteAsTrackingUpstreamConfirmationPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *RemoteAsTrackingUpstreamConfirmationPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *RemoteAsTrackingUpstreamConfirmationPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -46,8 +47,8 @@ func (popUp *RemoteAsTrackingUpstreamConfirmationPopUpModel) confirm(m *types.Gi
 	return nil
 }
 
-func (popUp *AddRemotePromptPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm, "esc": popUp.cancel}
+func (popUp *AddRemotePromptPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm, keymap.Close: popUp.cancel}
 }
 
 func (popUp *AddRemotePromptPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
@@ -58,8 +59,8 @@ func (popUp *AddRemotePromptPopUpModel) confirm(m *types.GittiModel) tea.Cmd {
 	return nil
 }
 
-func (popUp *EditRemotePromptPopUpModel) Keys() types.Keys {
-	return types.Keys{"enter": popUp.confirm}
+func (popUp *EditRemotePromptPopUpModel) Actions() types.Actions {
+	return types.Actions{keymap.Confirm: popUp.confirm}
 }
 
 func (popUp *EditRemotePromptPopUpModel) confirm(m *types.GittiModel) tea.Cmd {

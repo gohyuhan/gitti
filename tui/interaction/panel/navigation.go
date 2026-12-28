@@ -41,13 +41,12 @@ func Move(m *types.GittiModel, component string, move movement.Move) {
 	}
 }
 
-func scrollDetailSideways(m *types.GittiModel, columns int) tea.Cmd {
+func ScrollDetailSideways(m *types.GittiModel, columns int) {
 	detail := &m.Details[0]
 	if m.CurrentSelectedComponent == constant.DetailComponentPanelTwo {
 		detail = &m.Details[1]
 	}
 	movement.ScrollSideways(&detail.Viewport, columns)
-	return nil
 }
 
 func focusPanel(m *types.GittiModel, index int) tea.Cmd {

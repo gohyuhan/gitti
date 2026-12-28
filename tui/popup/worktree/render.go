@@ -5,6 +5,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -63,14 +64,25 @@ func (popUp *WorktreeRemoveWorktreeConfirmationPopUpModel) Render(m *types.Gitti
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
-func (popUp *WorktreeAddNewWorktreePopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForWorktreeAddNewWorktreePopUp
+func (popUp *WorktreeAddNewWorktreePopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForWorktreeAddNewWorktreePopUp),
+		keymap.NextInput.Hint(),
+		keymap.PreviousInput.Hint(),
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *WorktreeLockReasonInputPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForWorktreeLockReasonInputPopUp
+func (popUp *WorktreeLockReasonInputPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForWorktreeLockReasonInputPopUp),
+		keymap.Close.Hint(),
+	}
 }
 
-func (popUp *WorktreeRemoveWorktreeConfirmationPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForWorktreeRemoveConfirmationPopUp
+func (popUp *WorktreeRemoveWorktreeConfirmationPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForWorktreeRemoveConfirmationPopUp),
+		keymap.Close.Hint(),
+	}
 }

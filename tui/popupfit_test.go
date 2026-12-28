@@ -2,7 +2,6 @@ package tui
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -10,6 +9,8 @@ import (
 	"charm.land/bubbles/v2/textinput"
 
 	"github.com/gohyuhan/gitti/api/git"
+	"github.com/gohyuhan/gitti/tui/keymap"
+	"github.com/gohyuhan/gitti/tui/mode"
 	"github.com/gohyuhan/gitti/tui/popup/blame"
 	"github.com/gohyuhan/gitti/tui/popup/branch"
 	"github.com/gohyuhan/gitti/tui/popup/commit"
@@ -105,7 +106,7 @@ func everyPopUp(app *testApp) []popUpCase {
 		{"BlamePopUp", blame.InitBlamePopUpModel},
 		{"BlamePopUp with the text", func(m *types.GittiModel) {
 			blame.InitBlamePopUpModel(m)
-			m.PopUp.Keys()["enter"](m)
+			m.PopUp.Actions()[keymap.Confirm](m)
 		}},
 		{"InteractiveRebaseOptionPopUp", interactiverebase.InitInteractiveRebaseOptionPopUpModel},
 		{"InteractiveRebaseFixupSquashSelectionPopUp", interactiverebase.InitInteractiveRebaseFixupSquashSelectionPopUpModel},
@@ -138,45 +139,30 @@ func (app *testApp) open(popUp popUpCase) {
 	app.settle()
 }
 
-// The hint line of a popup names every key of the popup, and no key that does nothing.
+// The hint line of a popup names every action of the popup, and no action without a key.
 func TestEveryPopUpHandlesTheKeysOfItsHints(t *testing.T) {
-	inEveryPopUp := []string{"esc", "/", "↑", "↓", "←", "→", "j", "k", "h", "l", "pgup", "pgdown", "home", "end"}
-	inInputs := []string{"tab", "shift+tab", "ctrl+p", "ctrl+y", "type <char>"}
 	app := newTestApp(t, manyCommits)
-	hintKeys := regexp.MustCompile(`^\[([^\]]+)\]`)
 	for _, popUp := range everyPopUp(app) {
 		app.open(popUp)
-		keys := app.model.PopUp.Keys()
-		var shown []string
+		var shown []keymap.Action
 		for _, hint := range app.model.PopUp.Hints() {
-			match := hintKeys.FindStringSubmatch(hint)
-			if match == nil {
-				if hint != "..." {
-					t.Errorf("%s: the hint %q names no key", popUp.name, hint)
-				}
-				continue
-			}
-			names := []string{match[1]}
-			if match[1] != "/" {
-				names = strings.Split(match[1], "/")
-			}
-			shown = append(shown, names...)
-			for _, key := range names {
-				if keys[key] == nil && !slices.Contains(inEveryPopUp, key) && !(app.model.IsTyping() && slices.Contains(inInputs, key)) {
-					t.Errorf("%s: the key %q of the hint %q does nothing", popUp.name, key, hint)
-				}
+			shown = append(shown, hint.Actions...)
+		}
+		for _, action := range shown {
+			if len(mode.Keys(app.model, action)) == 0 {
+				t.Errorf("%s: the action %q of the hints has no key", popUp.name, action)
 			}
 		}
-		if slices.Contains(shown, "/") {
+		if slices.Contains(shown, keymap.StartSearch) {
 			app.press("/")
 			if !textview.IsTypingSearch(app.model) {
 				t.Errorf("%s: the key \"/\" does not start a search", popUp.name)
 			}
 			app.press("esc")
 		}
-		for key := range keys {
-			if !slices.Contains(shown, key) {
-				t.Errorf("%s: the key %q is not in the hints", popUp.name, key)
+		for action := range app.model.PopUp.Actions() {
+			if !slices.Contains(shown, action) {
+				t.Errorf("%s: the action %q is not in the hints", popUp.name, action)
 			}
 		}
 		app.model.PopUp = nil

@@ -26,9 +26,11 @@ func TestTheHelpIsWrapped(t *testing.T) {
 				}
 			}
 			squeeze := strings.NewReplacer(" ", "", "\n", "")
-			for _, key := range i18n.LANGUAGEMAPPING.GlobalKeyBinding {
-				if !strings.Contains(squeeze.Replace(content), squeeze.Replace(key.KeyBindingLine+key.TitleOrInfoLine)) {
-					t.Fatalf("%s at %d columns: %q is missing", language, width, key.TitleOrInfoLine)
+			for _, section := range app.model.PopUp.(*keybindingPopUp.KeybindingAndFeatureInstructionsPopUpModel).Sections {
+				for _, row := range section.Rows {
+					if !strings.Contains(squeeze.Replace(content), squeeze.Replace(row.Key+row.Text)) {
+						t.Fatalf("%s at %d columns: %q is missing", language, width, row.Text)
+					}
 				}
 			}
 		}

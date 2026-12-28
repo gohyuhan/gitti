@@ -5,6 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/keymap"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -70,6 +71,9 @@ func (popUp *ConfirmPopUpModel) Render(m *types.GittiModel) string {
 	return style.PopUpBorderStyle.Width(popUpWidth).Render(lipgloss.JoinVertical(lipgloss.Left, lines...))
 }
 
-func (popUp *ConfirmPopUpModel) Hints() []string {
-	return i18n.LANGUAGEMAPPING.KeyBindingForConfirmPopUp
+func (popUp *ConfirmPopUpModel) Hints() []keymap.Hint {
+	return []keymap.Hint{
+		keymap.Confirm.As(i18n.LANGUAGEMAPPING.HintForConfirmPopUp),
+		keymap.Close.As(i18n.LANGUAGEMAPPING.HintNo),
+	}
 }
