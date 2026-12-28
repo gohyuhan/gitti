@@ -14,7 +14,7 @@ type ActionText struct {
 	Help string
 }
 
-// KeyText is a key that cannot be changed and what it does.
+// KeyText is a row of the help: a key and what it does.
 type KeyText struct {
 	Key  string
 	Text string
