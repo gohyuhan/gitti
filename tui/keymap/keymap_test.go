@@ -157,6 +157,7 @@ func TestTheWarningsNameEveryClash(t *testing.T) {
 		"paste comes first":       {`"navigation": {"ctrl+p": "move-up"}`, []string{`navigation, "ctrl+p": the key does something else in input, cherry-pick, tags, worktrees, commits, reflog`}},
 		"hides a panel key":       {`"files": {"p": "stash-all"}`, []string{`files, "p": this hides "push", which has no other key there`}},
 		"hidden with another key": {`"everywhere": {"ctrl+o": "push"}, "files": {"p": "stash-all"}`, nil},
+		"hidden with a panel key": {`"files": {"p": "stash-all", "ctrl+o": "push"}`, nil},
 		"asks and confirms":       {`"files": {"enter": "discard-file"}`, []string{`files, "enter": the key also confirms, so pressing it twice runs "discard-file" before you can read the question`, `files: "open-file" has no key any more`}},
 		"confirm on a git key":    {`"popup": {"d": "confirm"}`, []string{`branches, "d": the key also confirms`, `stashes, "d": the key also confirms`, `cherry-pick`}},
 		"same byte":               {`"everywhere": {"ctrl+i": "push"}`, []string{`everywhere, "ctrl+i": many terminals send "tab" for this key`}},

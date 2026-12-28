@@ -206,7 +206,7 @@ func (keymap *Keymap) clashes(mode Mode, key string, action Action) (warnings []
 		}
 		for _, later := range stack[slices.Index(stack, mode)+1:] {
 			hidden := keymap.actions[later][key]
-			if hidden == "" || hidden == action || !WorksIn(stack, later, hidden) || keymap.isReachable(stack, later, hidden) {
+			if hidden == "" || hidden == action || !WorksIn(stack, later, hidden) || keymap.isReachable(stack, hidden) {
 				continue
 			}
 			if warning := fmt.Sprintf(text.Hides, mode, key, hidden); !slices.Contains(warnings, warning) {
@@ -223,8 +223,15 @@ func (keymap *Keymap) clashes(mode Mode, key string, action Action) (warnings []
 	return warnings
 }
 
-func (keymap *Keymap) isReachable(stack []Mode, mode Mode, action Action) bool {
-	return slices.ContainsFunc(keymap.keys[mode][action], func(key string) bool {
-		return keymap.takenBy(stack, mode, key, action) == ""
+// ------------------------------------
+//
+//	Report whether a key of any mode of a stack runs an action
+//
+// ------------------------------------
+func (keymap *Keymap) isReachable(stack []Mode, action Action) bool {
+	return slices.ContainsFunc(stack, func(mode Mode) bool {
+		return WorksIn(stack, mode, action) && slices.ContainsFunc(keymap.keys[mode][action], func(key string) bool {
+			return keymap.takenBy(stack, mode, key, action) == ""
+		})
 	})
 }
