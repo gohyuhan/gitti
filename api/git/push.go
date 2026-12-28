@@ -22,11 +22,12 @@ const MAX_LISTED_UNSEEN_COMMITS = 10
 // PushTarget is the ref on a remote that a push updates.
 type PushTarget struct {
 	Remote       string
-	Ref          string // e.g. "refs/heads/main", or a name as the settings have it, see possibleRefs; "" for a mirror
-	TrackingRef  string // the local copy of a remote branch, e.g. "refs/remotes/origin/main", or ""
-	SetUpstream  bool   // track the remote branch from now on
-	IsConfigured bool   // named by the setting remote.<name>.push
-	IsMirror     bool   // the remote gets a copy of every ref of the repository
+	Ref          string   // e.g. "refs/heads/main", or a name as the settings have it, see possibleRefs; "" for a mirror
+	TrackingRef  string   // the local copy of a remote branch, e.g. "refs/remotes/origin/main", or ""
+	SetUpstream  bool     // track the remote branch from now on
+	IsConfigured bool     // named by the setting remote.<name>.push
+	IsMirror     bool     // the remote gets a copy of every ref of the repository
+	Exclusions   []string // the refs that remote.<name>.push excludes from every push, e.g. "^refs/heads/main"
 }
 
 // ------------------------------------
@@ -112,6 +113,7 @@ func upstreamOfBranch(branchName string) (branchUpstream, bool) {
 //	push.default=upstream the user has already chosen the upstream.
 //
 //	A destination in the settings of the remote comes before all of this, as it does for git.
+//	Every target carries the exclusions of these settings, and preparePush applies them.
 //
 // ------------------------------------
 func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTarget {
@@ -121,10 +123,16 @@ func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTar
 	upstream, hasUpstream := upstreamOfBranch(branchName)
 
 	refspecs := strings.Split(readConfig("--get-all", "remote."+remoteName+".push"), "\n")
-	if destinations := configuredDestinations(refspecs, branchName); len(destinations) > 0 {
+	var exclusions []string
+	for _, refspec := range refspecs {
+		if strings.HasPrefix(refspec, "^") {
+			exclusions = append(exclusions, refspec)
+		}
+	}
+	if destinations := configuredDestinations(refspecs, exclusions, branchName); len(destinations) > 0 {
 		var targets []PushTarget
 		for _, destination := range destinations {
-			target := PushTarget{Remote: remoteName, Ref: destination, IsConfigured: true}
+			target := PushTarget{Remote: remoteName, Ref: destination, IsConfigured: true, Exclusions: exclusions}
 			for _, ref := range possibleRefs(destination) {
 				branch, isBranch := strings.CutPrefix(ref, branchRefPrefix)
 				if !isBranch {
@@ -144,6 +152,7 @@ func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTar
 		Remote:      remoteName,
 		Ref:         branchRefPrefix + branchName,
 		TrackingRef: trackingRef(remoteName, branchName),
+		Exclusions:  exclusions,
 	}
 	if !hasUpstream {
 		sameName.SetUpstream = true
@@ -153,7 +162,7 @@ func (gc *GitCommit) PushTargets(remoteName string, branchName string) []PushTar
 		return []PushTarget{sameName}
 	}
 
-	upstreamTarget := PushTarget{Remote: remoteName, Ref: upstream.ref, TrackingRef: upstream.trackingRef}
+	upstreamTarget := PushTarget{Remote: remoteName, Ref: upstream.ref, TrackingRef: upstream.trackingRef, Exclusions: exclusions}
 	if slices.Contains(possibleRefs(upstream.ref), sameName.Ref) {
 		return []PushTarget{upstreamTarget}
 	}
@@ -213,10 +222,10 @@ func readConfig(arguments ...string) string {
 //
 //	Return the destinations that the refspecs of remote.<name>.push give the checked out branch, by
 //	the rules of git and as the settings have them, see possibleRefs. None when they are only about
-//	other refs.
+//	other refs. An excluded destination is left out, unless all of them are excluded.
 //
 // ------------------------------------
-func configuredDestinations(refspecs []string, branchName string) []string {
+func configuredDestinations(refspecs []string, exclusions []string, branchName string) []string {
 	branchRef := branchRefPrefix + branchName
 	var destinations []string
 	for _, refspec := range refspecs {
@@ -238,20 +247,31 @@ func configuredDestinations(refspecs []string, branchName string) []string {
 			destinations = append(destinations, destination)
 		}
 	}
-	return slices.DeleteFunc(destinations, func(destination string) bool {
-		refs := possibleRefs(destination)
-		for _, refspec := range refspecs {
-			excluded, isNegative := strings.CutPrefix(refspec, "^")
-			if !isNegative {
-				continue
-			}
-			refs = slices.DeleteFunc(refs, func(ref string) bool {
-				_, isMatch := matchRefPattern(excluded, ref)
-				return isMatch
-			})
-		}
-		return len(refs) == 0
+	allowed := slices.DeleteFunc(slices.Clone(destinations), func(destination string) bool {
+		return isExcluded(destination, exclusions)
 	})
+	if len(allowed) == 0 {
+		return destinations
+	}
+	return allowed
+}
+
+// ------------------------------------
+//
+//	Report whether the exclusions of remote.<name>.push, e.g. "^refs/heads/main", cover every ref
+//	that a name in the settings can mean
+//
+// ------------------------------------
+func isExcluded(name string, exclusions []string) bool {
+	for _, ref := range possibleRefs(name) {
+		if !slices.ContainsFunc(exclusions, func(exclusion string) bool {
+			_, isMatch := matchRefPattern(strings.TrimPrefix(exclusion, "^"), ref)
+			return isMatch
+		}) {
+			return false
+		}
+	}
+	return true
 }
 
 // ------------------------------------
@@ -279,6 +299,9 @@ func (gc *GitCommit) preparePush(target PushTarget, pushType string, branchName 
 	if target.IsMirror {
 		return []string{"push", "--mirror", "--progress", target.Remote}, nil
 	}
+	if isExcluded(target.Ref, target.Exclusions) {
+		return nil, []string{fmt.Sprintf(i18n.LANGUAGEMAPPING.PushStoppedExcluded, target.Remote, target.Name())}
+	}
 	gitArgs = []string{"push"}
 	if target.SetUpstream {
 		gitArgs = append(gitArgs, "-u")
@@ -303,7 +326,10 @@ func (gc *GitCommit) preparePush(target PushTarget, pushType string, branchName 
 	}
 
 	// full ref names: a tag could have the same name
-	return append(gitArgs, target.Remote, branchRefPrefix+branchName+":"+target.Ref), nil
+	gitArgs = append(gitArgs, target.Remote, branchRefPrefix+branchName+":"+target.Ref)
+	// git ignores remote.<name>.push when a push names its refs, so the exclusions go along: only
+	// git knows which ref a short name is on the remote
+	return append(gitArgs, target.Exclusions...), nil
 }
 
 // ------------------------------------

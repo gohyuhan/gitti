@@ -1,6 +1,7 @@
 package git
 
 import (
+	"cmp"
 	"context"
 	"path/filepath"
 	"slices"
@@ -223,25 +224,28 @@ func TestPushFollowsTheConfiguredDestination(t *testing.T) {
 	for _, test := range []struct {
 		refspecs string
 		want     string // the destinations of the branch, "" when the settings do not name one
+		excluded string // the destination when the settings exclude all of them
 	}{
-		{"refs/heads/main:refs/for/main", "refs/for/main"},
-		{"HEAD:refs/for/main", "refs/for/main"},
-		{"@:refs/for/main", "refs/for/main"},
-		{"main:refs/for/main", "refs/for/main"},
-		{"heads/main:refs/for/main", "refs/for/main"},
-		{"+refs/heads/*:refs/heads/me/*", "refs/heads/me/main"},
-		{"refs/heads/m*n:refs/x/*/y", "refs/x/ai/y"},
-		{"main", "refs/heads/main"},
-		{"HEAD", "refs/heads/main"},
-		{"refs/heads/main", "refs/heads/main"},
-		{"main:refs/heads/one main:refs/heads/two", "refs/heads/one refs/heads/two"},
-		{":", ""},
-		{"refs/heads/other:refs/heads/z", ""},
-		{"refs/tags/*", ""},
-		{"refs/heads/* ^refs/heads/m*", ""},
-		{"refs/heads/*:refs/x/* ^refs/heads/main", "refs/x/main"},
-		{"refs/heads/*:refs/x/* ^refs/x/main", ""},
-		{"main:review ^refs/heads/review", ""},
+		{"refs/heads/main:refs/for/main", "refs/for/main", ""},
+		{"HEAD:refs/for/main", "refs/for/main", ""},
+		{"@:refs/for/main", "refs/for/main", ""},
+		{"main:refs/for/main", "refs/for/main", ""},
+		{"heads/main:refs/for/main", "refs/for/main", ""},
+		{"+refs/heads/*:refs/heads/me/*", "refs/heads/me/main", ""},
+		{"refs/heads/m*n:refs/x/*/y", "refs/x/ai/y", ""},
+		{"main", "refs/heads/main", ""},
+		{"HEAD", "refs/heads/main", ""},
+		{"refs/heads/main", "refs/heads/main", ""},
+		{"main:refs/heads/one main:refs/heads/two", "refs/heads/one refs/heads/two", ""},
+		{":", "", ""},
+		{"refs/heads/other:refs/heads/z", "", ""},
+		{"refs/tags/*", "", ""},
+		{"refs/heads/* ^refs/heads/m*", "", "refs/heads/main"},
+		{"refs/heads/*:refs/x/* ^refs/heads/main", "refs/x/main", ""},
+		{"refs/heads/*:refs/x/* ^refs/x/main", "", "refs/x/main"},
+		{"main:review ^refs/heads/review", "", "review"},
+		{"main:refs/heads/one main:refs/heads/two ^refs/heads/two", "refs/heads/one", ""},
+		{"refs/heads/other ^refs/heads/main", "", "refs/heads/main"},
 	} {
 		t.Run(test.refspecs, func(t *testing.T) {
 			r := newPushRepo(t)
@@ -270,12 +274,22 @@ func TestPushFollowsTheConfiguredDestination(t *testing.T) {
 			for _, target := range r.gitCommit.PushTargets("origin", "main") {
 				got = append(got, target.Ref)
 			}
-			want := test.want
-			if want == "" {
-				want = "refs/heads/main"
-			}
-			if strings.Join(got, " ") != want {
+			if want := cmp.Or(test.want, test.excluded, "refs/heads/main"); strings.Join(got, " ") != want {
 				t.Fatalf("got %q, want %q", got, want)
+			}
+
+			before := r.git("ls-remote", "origin")
+			for _, pushType := range []string{PUSH, FORCEPUSHSAFE, FORCEPUSHDANGEROUS} {
+				status, output := r.push(pushType)
+				if test.excluded == "" {
+					if status != 0 {
+						t.Fatalf("%s failed: %s", pushType, output)
+					}
+					continue
+				}
+				if status == 0 || r.git("ls-remote", "origin") != before || !strings.Contains(output, "remote.origin.push") {
+					t.Fatalf("%s to an excluded ref, status %d: %s", pushType, status, output)
+				}
 			}
 		})
 	}
@@ -381,11 +395,62 @@ func TestSafeForcePushToAShortName(t *testing.T) {
 	}
 }
 
-// "^refs/heads/review" excludes only one of the two branches that "heads/review" can mean.
+// "^refs/heads/review" excludes only one of the two branches that "heads/review" can mean. The
+// expected refs are the ones that "git push origin" itself updates, "" for none.
 func TestExcludedShortDestination(t *testing.T) {
-	got := configuredDestinations([]string{"main:heads/review", "^refs/heads/review"}, "main")
-	if !slices.Equal(got, []string{"heads/review"}) {
-		t.Fatalf("got %q", got)
+	for _, test := range []struct{ exclusion, remoteRef, want string }{
+		{"^refs/heads/review", "refs/heads/review", ""},
+		{"^refs/heads/review", "refs/heads/heads/review", "refs/heads/heads/review"},
+		{"^refs/heads/review", "", "refs/heads/heads/review"},
+		{"^refs/heads/heads/*", "refs/heads/review", "refs/heads/review"},
+		{"^refs/heads/heads/*", "refs/heads/heads/review", ""},
+		{"^refs/heads/heads/*", "", ""},
+	} {
+		t.Run(test.exclusion+","+test.remoteRef, func(t *testing.T) {
+			r := newPushRepo(t)
+			r.setRefspecs("push", "main:heads/review "+test.exclusion)
+			if test.remoteRef != "" {
+				r.git("push", "-q", "origin", "main:"+test.remoteRef)
+				r.git("fetch", "-q")
+			}
+			for _, pushType := range []string{PUSH, FORCEPUSHSAFE, FORCEPUSHDANGEROUS} {
+				r.git("commit", "-q", "--allow-empty", "-m", pushType)
+				output, _ := r.gitErr("push", "--dry-run", "--porcelain", "origin")
+				if updates := strings.Contains(output, "refs/heads/main:"); updates != (test.want != "") || !strings.Contains(output, test.want) {
+					t.Fatalf("git itself does not push to %q: %s", test.want, output)
+				}
+				if _, output := r.push(pushType); r.refsAtHead() != test.want {
+					t.Fatalf("%s went to %q, want %q: %s", pushType, r.refsAtHead(), test.want, output)
+				}
+				r.git("fetch", "-q")
+			}
+			if merge := r.git("config", "branch.main.merge"); merge != "refs/heads/main" {
+				t.Fatalf("main tracks %q", merge)
+			}
+		})
+	}
+}
+
+// Without a configured destination, a branch and its upstream are both possible targets, and an
+// exclusion counts for each of them.
+func TestPushToAnExcludedUpstream(t *testing.T) {
+	r := newPushRepo(t)
+	r.git("checkout", "-q", "-b", "feature", "origin/main")
+	r.commit("n.txt", "n\n", "N")
+	r.setRefspecs("push", "^refs/heads/main")
+	targets := r.gitCommit.PushTargets("origin", "feature")
+	if len(targets) != 2 {
+		t.Fatalf("got %+v", targets)
+	}
+	before := r.remoteLog("main")
+	if gitArgs, canPush := r.gitCommit.GitPushWithSigning(targets[1], PUSH, "feature"); canPush {
+		t.Fatalf("the push with signing is not stopped: %q", gitArgs)
+	}
+	if status := r.gitCommit.GitPush(context.Background(), targets[1], PUSH, "feature"); status == 0 || r.remoteLog("main") != before {
+		t.Fatalf("the excluded upstream was updated: %q", r.gitCommit.GitRemotePushOutput())
+	}
+	if status := r.gitCommit.GitPush(context.Background(), targets[0], PUSH, "feature"); status != 0 {
+		t.Fatalf("the push to the same name failed: %q", r.gitCommit.GitRemotePushOutput())
 	}
 }
 

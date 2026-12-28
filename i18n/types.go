@@ -340,6 +340,7 @@ type LanguageMapping struct {
 	PushNotOnABranch               string
 	PushNoCommitYet                string
 	PushSafetyCheckFailed          string // error
+	PushStoppedExcluded            string // remote, remote branch
 	PushStoppedUnseenCommits       string // remote branch, number of commits
 	PushStoppedUnseenCommitsAdvice string // name of the dangerous force push option
 	// Create New Branch

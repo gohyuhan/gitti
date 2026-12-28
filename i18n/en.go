@@ -761,6 +761,7 @@ var eN = LanguageMapping{
 	PushNotOnABranch:                                             "You are not on a branch, so there is nothing to push. Create or switch to a branch first.",
 	PushNoCommitYet:                                              "There is no commit to push yet.",
 	PushSafetyCheckFailed:                                        "Could not check the remote branch for new commits: %s",
+	PushStoppedExcluded:                                          "Push stopped: the setting remote.%s.push excludes %s. To push it, change this setting.",
 	PushStoppedUnseenCommits:                                     "Push stopped: %s has %d commit(s) that your branch never contained.",
 	PushStoppedUnseenCommitsAdvice:                               "Pull them first. To delete them on the remote, use \"%s\".",
 	CreateNewBranchPrompt:                                        "Enter the new branch name",

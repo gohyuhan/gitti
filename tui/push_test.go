@@ -52,3 +52,21 @@ func TestThePushPopUpShowsTheConfiguredDestination(t *testing.T) {
 		})
 	}
 }
+
+// The settings of the remote exclude the branch. The push says so, and the remote stays as it is.
+func TestAPushOfAnExcludedBranchSaysWhyItStops(t *testing.T) {
+	app := newTestApp(t, func(app *testApp) {
+		remote := filepath.Join(t.TempDir(), "remote.git")
+		app.git("init", "-q", "--bare", remote)
+		app.git("remote", "add", "origin", remote)
+		app.git("config", "remote.origin.push", "^refs/heads/main")
+	})
+	app.press("p", "enter")
+	app.settle()
+	if screen := app.screen(); !strings.Contains(screen, "remote.origin.push") || !strings.Contains(screen, "origin/main") {
+		t.Errorf("the reason is not on the screen:\n%s", screen)
+	}
+	if refs := app.git("ls-remote", "origin"); refs != "" {
+		t.Errorf("the push updated %s", refs)
+	}
+}

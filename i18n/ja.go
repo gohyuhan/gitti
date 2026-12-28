@@ -762,6 +762,7 @@ var jA = LanguageMapping{
 	PushNotOnABranch:                                             "ブランチ上にいないため、プッシュするものがありません。先にブランチを作成するか、切り替えてください。",
 	PushNoCommitYet:                                              "プッシュするコミットがまだありません。",
 	PushSafetyCheckFailed:                                        "リモートブランチに新しいコミットがあるか確認できませんでした: %s",
+	PushStoppedExcluded:                                          "プッシュを中止しました: 設定 remote.%s.push で %s が除外されています。プッシュするには、この設定を変更してください。",
 	PushStoppedUnseenCommits:                                     "プッシュを中止しました: %s には、このブランチに一度も含まれていないコミットが %d 件あります。",
 	PushStoppedUnseenCommitsAdvice:                               "先にプルしてください。リモートから削除する場合は「%s」を使ってください。",
 	CreateNewBranchPrompt:                                        "新しいブランチ名を入力してください",

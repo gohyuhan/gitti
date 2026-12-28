@@ -762,6 +762,7 @@ var zH_HANS = LanguageMapping{
 	PushNotOnABranch:                                             "您当前不在任何分支上，没有可推送的内容。请先创建或切换到一个分支。",
 	PushNoCommitYet:                                              "还没有可推送的提交。",
 	PushSafetyCheckFailed:                                        "无法检查远程分支是否有新提交：%s",
+	PushStoppedExcluded:                                          "已停止推送：设置 remote.%s.push 排除了 %s。要推送它，请更改此设置。",
 	PushStoppedUnseenCommits:                                     "已停止推送：%s 中有 %d 个提交从未包含在您的分支中。",
 	PushStoppedUnseenCommitsAdvice:                               "请先拉取这些提交。如果要在远程删除它们，请使用“%s”。",
 	CreateNewBranchPrompt:                                        "请输入新的分支名称",
