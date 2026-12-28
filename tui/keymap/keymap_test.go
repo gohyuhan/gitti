@@ -1,6 +1,7 @@
 package keymap
 
 import (
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -168,5 +169,44 @@ func TestTheWarningsNameEveryClash(t *testing.T) {
 		if (len(test.want) == 0) != (all == "") || name != "confirm on a git key" && len(keys.Warnings) != len(test.want) {
 			t.Errorf("%s: the warnings are\n%s\nwant %d", name, all, len(test.want))
 		}
+	}
+}
+
+// KEYBINDING.md lists every action with its default keys, and its examples are files without problems.
+func TestTheGuideMatchesTheKeys(t *testing.T) {
+	data, err := os.ReadFile("../../KEYBINDING.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	guide := strings.ReplaceAll(string(data), "\r\n", "\n")
+	_, tables, _ := strings.Cut(guide, "\n## Modes and actions\n")
+	tables, _, _ = strings.Cut(tables, "\n## ")
+	var got, want []string
+	for line := range strings.Lines(tables) {
+		if cells := strings.Split(line, "|"); strings.HasPrefix(line, "### ") {
+			got = append(got, strings.TrimSpace(line))
+		} else if strings.HasPrefix(line, "| `") {
+			got = append(got, strings.TrimSpace(cells[1])+" "+strings.TrimSpace(cells[2]))
+		}
+	}
+	for _, group := range defaults {
+		want = append(want, "### `"+string(group.mode)+"`")
+		for _, binding := range group.bindings {
+			want = append(want, "`"+string(binding.action)+"` `"+strings.Join(binding.keys, "`, `")+"`")
+		}
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("the guide lists\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+
+	examples := strings.Split(guide, "```json\n")[1:]
+	for _, example := range examples {
+		example, _, _ = strings.Cut(example, "```")
+		if keys := parse([]byte(example)); keys == Default || len(keys.Problems)+len(keys.Warnings) > 0 {
+			t.Errorf("the example\n%s\nhas the problems %q and the warnings %q", example, keys.Problems, keys.Warnings)
+		}
+	}
+	if len(examples) == 0 {
+		t.Error("the guide has no example")
 	}
 }

@@ -62,7 +62,7 @@ Gitti is built for terminal-focused developers who need visual Git operations wi
 - 🌍 **Multi-language Support** - English, Japanese, 简体中文, 繁體中文
 - ⚡ **Real-time Updates** - File system monitoring for instant status updates
 - ⌨️ **Keyboard-driven** - Efficient navigation without touching the mouse
-- 🎛️ **Your Own Keys** - Keep the default keys, or give any action another key in `keybinding.json`. The hints and the help show your keys, and `gitti --doctor` finds clashes
+- 🎛️ **Your Own Keys** - Keep the default keys, or give any action another key in `keybinding.json`. The hints and the help show your keys, and `gitti --doctor` finds clashes ([guide](KEYBINDING.md))
 - 🖱️ **Mouse Support** - Click panels, tabs, rows and inputs, double click instead of `enter`, scroll what is under the mouse, and drag the border between the left and the right panels
 - 📋 **Copy Text** - Drag over a diff, the log or an output to copy it, or press `v`, move and press `y`. It also works over SSH if your terminal allows it
 - 🔎 **Search in Texts** - Press `/` in the details, the log or an output to search it, then `n` and `N` for the next and the previous match
@@ -287,41 +287,23 @@ Only turn on `--override-signing-ui-suspend` if signing needs no passphrase or a
 
 ### Keys
 
-To change keys, create `keybinding.json` in the configuration folder of gitti:
-
-- macOS: `~/Library/Application Support/gitti/keybinding.json`
-- Linux: `~/.config/gitti/keybinding.json`
-- Windows: `%APPDATA%\gitti\keybinding.json`
-
-Each entry ties a key to an action in a mode. A mode is a panel, a kind of popup or a state, such as `files`, `popup` or `marking`:
+Every key except `ctrl+c` can be changed in `keybinding.json`. The keys that you do not change stay as they are:
 
 ```json
 {
   "version": 1,
   "modes": {
-    "everywhere": { "ctrl+o": "push", "p": "none" },
-    "files": { "x": "discard-file", "d": "none" },
-    "form": { "ctrl+s": "submit" }
+    "everywhere": { "ctrl+o": "push", "p": "none" }
   }
 }
 ```
 
 ```bash
+gitti --doctor  # Show the path of the file, and check it for problems and clashes
 gitti --keys    # List every mode, key and action
-gitti --doctor  # Check the file for problems and clashes
 ```
 
-- The keys that the file does not name keep their action. `none` removes a key.
-- The keys of the focused panel win over the keys of `everywhere`. A panel mode also accepts the actions of `everywhere`.
-- Write keys as `x`, `X`, `f5`, `space`, `enter`, `esc`, `tab`, `up`, `pgdown`, `ctrl+x`, `alt+x` or `shift+tab`. Many terminals cannot send keys such as `ctrl+shift+x`, `ctrl+1`, `ctrl+enter` or `super+x`; the doctor warns about them. For `alt` keys in the macOS Terminal, turn on "Use Option as Meta key" in the keyboard settings of the profile.
-- While you type, only keys that type no character run an action.
-- `ctrl+c` always quits gitti.
-- gitti reads the file when it starts. After a change, start gitti again.
-
-The doctor reports two kinds of findings:
-
-- `[fail]`: a mistake, such as an unknown action, or a change that would leave you stuck, such as a popup that no key closes. gitti then uses the default keys, and shows the mistake when it starts.
-- `[warn]`: gitti uses the file, but a key may surprise you. For example, another mode uses the key first, an action lost its only key, or the same key opens a question and confirms it.
+[KEYBINDING.md](KEYBINDING.md) explains the file, and lists every mode, action and default key.
 
 Each flag above runs, then exits without opening the TUI. Pass one flag per command. The only pair is `--init-dbranch` with `--global`.
 
