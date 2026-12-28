@@ -66,7 +66,7 @@ func (grl *GitRefLog) GetLatestRefLog() {
 
 	// --no-decorate/--no-color: a user's log.decorate or color.ui=always would otherwise leak
 	// "(HEAD -> main)" or ANSI escapes into the parsed head and hash
-	gitArgs := []string{"reflog", "--no-abbrev", "--no-decorate", "--no-color", "-n", fmt.Sprintf("%d", grl.maxRefLogCount)}
+	gitArgs := []string{"reflog", "--no-show-signature", "--no-abbrev", "--no-decorate", "--no-color", "-n", fmt.Sprintf("%d", grl.maxRefLogCount)}
 	latestRefLogCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	reflogOutput, reflogErr := latestRefLogCmdExecutor.Output()
 

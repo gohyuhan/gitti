@@ -42,6 +42,10 @@ type LanguageMapping struct {
 	UpdaterAutoUpdaterDisable           string
 	UpdaterAutoUpdaterSetError          string
 	// flag expalnation
+	CommandDescription           string
+	FlagsOneAtATime              string
+	FlagGlobalAlone              string
+	FlagNeedsValue               string
 	FlagVersion                  string
 	FlagLangCode                 string
 	FlagInitDefaultBranch        string
@@ -56,6 +60,7 @@ type LanguageMapping struct {
 	FlagShowXLog                 string
 	FlagOverrideSigningUISuspend string
 	FlagFfMerge                  string
+	FlagAnimation                string
 	// Run Error
 	FailToGetCWD                string
 	TuiRunFail                  string
@@ -63,6 +68,7 @@ type LanguageMapping struct {
 	GittiDoesNotSupportBareRepo string
 	// i18n
 	LanguageNotSupportedPanic string
+	SettingNotSaved           string
 	LanguageSet               string
 	// init default branch
 	GittiDefaultBranchSet              string
@@ -89,6 +95,7 @@ type LanguageMapping struct {
 	MaxLogCountSet                   string
 	MaxLogCountSetError              string
 	ShowXLogSet                      string
+	ShowXLogTooSmall                 string
 	ShowXLogSetError                 string
 	OverrideSigningUISuspendEnabled  string
 	OverrideSigningUISuspendDisabled string
@@ -96,6 +103,11 @@ type LanguageMapping struct {
 	FfMergeEnabled                   string
 	FfMergeDisabled                  string
 	FfMergeSetError                  string
+	AnimationEnabled                 string
+	AnimationDisabled                string
+	AnimationSetError                string
+	OneAnimationEnabled              string
+	OneAnimationDisabled             string
 	// Gitti UI text
 	Branches                    string
 	ModifiedFiles               string
@@ -114,11 +126,15 @@ type LanguageMapping struct {
 	Fetch                       string
 	Push                        string
 	FileTypeUnSupportedPreview  string
-	TerminalSizeWarning         string
-	CurrentTerminalHeight       string
-	MinimumTerminalHeight       string
-	CurrentTerminalWidth        string
-	MinimumTerminalWidth        string
+	WindowTooSmall              string
+	ShowAllPanelsHint           string
+	KeyBindingForSelection      []string
+	SearchNotFound              string
+	KeyBindingForTypingSearch   []string
+	KeyBindingForSearch         []string
+	CopyLinesSucceeded          string
+	CopySentToTerminal          string
+	PasteFailed                 string
 	Loading                     string
 	TimeAgoParseError           string
 	TimeAgoJustNow              string
@@ -131,12 +147,14 @@ type LanguageMapping struct {
 	StagedTitle                 string
 	UnstagedTitle               string
 	LineEditingModeTitle        string
+	LogTitle                    string
 	CherryPickTitle             string
 	EditCherryPickTitle         string
-	ApplyCherryPickTitle        string
 	CherryPickOpsSelectionTitle string
 	CherryPickApplyConfirmTitle string
 	// for Key Bindings
+	KeyBindingPausedOperationContinueAndAbort                  []string
+	KeyBindingPausedOperationSkip                              string
 	KeyBindingForGitStatusComponent                            []string
 	KeyBindingLocalBranchComponentIsCheckOut                   []string
 	KeyBindingLocalBranchComponentIsDetached                   []string
@@ -171,31 +189,28 @@ type LanguageMapping struct {
 	KeyBindingForCommitPopUp                                   []string
 	KeyBindingForAmendCommitPopUp                              []string
 	KeyBindingForAddRemotePromptPopUp                          []string
-	KeyBindingForGitRemotePushPopUp                            []string
 	KeyBindingForChooseRemotePopUp                             []string
 	KeyBindingForChoosePushTypePopUp                           []string
 	KeyBindingForChooseCopyValuePopUp                          []string
 	KeyBindingForChooseNewBranchTypePopUp                      []string
 	KeyBindingForCreateNewBranchPopUp                          []string
 	KeyBindingForWorktreeAddNewWorktreePopUp                   []string
-	KeyBindingForWorktreeAddNewWorktreeOutputPopUp             []string
 	KeyBindingForWorktreeLockReasonInputPopUp                  []string
 	KeyBindingForWorktreeRemoveConfirmationPopUp               []string
 	KeyBindingForChooseSwitchBranchTypePopUp                   []string
-	KeyBindingForSwitchBranchOutputPopUp                       []string
 	KeyBindingForChooseGitPullTypePopUp                        []string
-	KeyBindingForGitPullOutputPopUp                            []string
+	KeyBindingForOutputPopUp                                   []string
+	KeyBindingForCancellableOutputPopUp                        []string
+	KeyBindingForGitOperationFailedPopUp                       []string
+	KeyBindingForConfirmPopUp                                  []string
 	KeyBindingForGitStashMessagePopUp                          []string
 	KeyBindingForGitDiscardTypeOptionPopUp                     []string
 	KeyBindingForGitResolveConflictOptionPopUp                 []string
 	KeyBindingForGitDiscardConfirmPromptPopUp                  []string
 	KeyBindingForGitCheckoutCommitFileConfirmPromptPopUp       []string
-	KeyBindingForGitStashOperationOutputPopUp                  []string
 	KeyBindingForGitStashConfirmPromptPopUp                    []string
-	KeyBindingForGitDeleteBranchOutputPopUp                    []string
 	KeyBindingForGitDeleteBranchConfirmPromptPopUp             []string
 	KeyBindingForCreateBranchBasedOnRemotePopUp                []string
-	KeyBindingForCreateBranchBasedOnRemoteOutputPopUp          []string
 	KeyBindingForGitResetLatestCommitTypeOptionPopUp           []string
 	KeyBindingForGitResetLatestCommitConfirmPromptPopUp        []string
 	KeyBindingForGitResetToSelectedCommitTypeOptionPopUp       []string
@@ -210,12 +225,8 @@ type LanguageMapping struct {
 	KeyBindingForCreateTagConfirmationPopUp                    []string
 	KeyBindingForChooseTagActionPopUp                          []string
 	KeyBindingForChooseDeleteTagOptionPopUp                    []string
-	KeyBindingForChooseRemoteForDeleteRemoteTagPopUp           []string
-	KeyBindingForDeleteTagOutputPopUp                          []string
 	KeyBindingForChoosePushTagOptionPopUp                      []string
-	KeyBindingForPushTagOutputPopUp                            []string
 	KeyBindingForChooseFetchTagOptionPopUp                     []string
-	KeyBindingForFetchTagOutputPopUp                           []string
 	KeyBindingForRemoveRemoteConfirmationPopUp                 []string
 	KeyBindingForRemoteAsTrackingUpstreamConfirmationPopUp     []string
 	KeyBindingForEditRemotePromptPopUp                         []string
@@ -223,21 +234,16 @@ type LanguageMapping struct {
 	KeyBindingForGitRevertConfirmationPopUp                    []string
 	KeyBindingForGitCherryPickFromRefLogApplyConfirmationPopUp []string
 	KeyBindingForGitRebaseBranchInputPopUp                     []string
-	KeyBindingForGitRebaseOutputPopUp                          []string
 	KeyBindingForChooseRemoteBranchOptionPopUp                 []string
 	KeyBindingForChooseBranchOptionForMergePopUp               []string
-	KeyBindingForBranchMergeOutputPopUp                        []string
 	KeyBindingForBlamePopUpFilePathSelection                   []string
 	KeyBindingForBlamePopUpBlameView                           []string
 	KeyBindingForInteractiveRebaseOptionPopUp                  []string
 	KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp    []string
 	KeyBindingForInteractiveRebaseFixupSquashCommitPopUp       []string
-	KeyBindingForInteractiveRebaseFixupSquashOutputPopUp       []string
 	KeyBindingForInteractiveRebaseRewordSelectionPopUp         []string
 	KeyBindingForInteractiveRebaseRewordCommitPopUp            []string
-	KeyBindingForInteractiveRebaseRewordOutputPopUp            []string
 	KeyBindingForInteractiveRebaseDropSelectionPopUp           []string
-	KeyBindingForInteractiveRebaseDropOutputPopUp              []string
 	// -----------------
 	//  For Pop Up
 	// -----------------
@@ -323,9 +329,20 @@ type LanguageMapping struct {
 	// Choose Remote
 	ChooseRemoteTitle string
 	// Choose push option
-	NormalPush         string
-	ForcePushSafe      string
-	ForcePushDangerous string
+	NormalPush                     string
+	ForcePushSafe                  string
+	ForcePushDangerous             string
+	PushTargetTitle                string
+	PushTargetNewUpstream          string // remote branch
+	PushTargetUpstream             string // remote branch
+	PushTargetConfiguredTitle      string
+	PushTargetConfigured           string
+	PushNotOnABranch               string
+	PushNoCommitYet                string
+	PushSafetyCheckFailed          string // error
+	PushStoppedExcluded            string // remote, remote branch
+	PushStoppedUnseenCommits       string // remote branch, number of commits
+	PushStoppedUnseenCommitsAdvice string // name of the dangerous force push option
 	// Create New Branch
 	CreateNewBranchPrompt          string
 	EnterRemoteBranchPrompt        string
@@ -412,8 +429,6 @@ type LanguageMapping struct {
 	GitStashDropProcessing  string
 	GitStashPopProcessing   string
 	// for stash operation confirm prompt
-	GitStashAllConfirmation   string
-	GitStashFileConfirmation  string
 	GitApplyStashConfirmation string
 	GitDropStashConfirmation  string
 	GitPopStashConfirmation   string
@@ -428,6 +443,10 @@ type LanguageMapping struct {
 	// for git delete branch
 	GitDeleteBranchTitle         string
 	GitDeleteBranchComfirmPrompt string
+	GitDeleteBranchLosesCommits  string // count
+	GitDeleteBranchCounting      string
+	GitDeleteBranchLosesNothing  string
+	GitDeleteBranchCountFailed   string
 	DeletingBranch               string
 	// for git reset latest commit
 	GitResetLatestCommitTypeOptionTitle       string
@@ -441,9 +460,6 @@ type LanguageMapping struct {
 	GitResetLatestCommitSoftConfirmation      string
 	GitResetLatestCommitHardConfirmation      string
 	GitResetLatestCommitMixedConfirmation     string
-	GitResetToSelectedCommitSoftInfo          string
-	GitResetToSelectedCommitHardInfo          string
-	GitResetToSelectedCommitMixedInfo         string
 	GitResetToSelectedCommitSoftConfirmation  string
 	GitResetToSelectedCommitHardConfirmation  string
 	GitResetToSelectedCommitMixedConfirmation string
@@ -557,12 +573,16 @@ type LanguageMapping struct {
 	InteractiveRebaseDrop                                                    string
 	InteractiveRebaseDropDescription                                         string
 	InteractiveRebaseDropWarning                                             string
+	InteractiveRebaseDropConfirmation                                        string // number of commits
+	AbortConfirmation                                                        string // git command, e.g. "git merge"
+	SkipConfirmation                                                         string // git command, e.g. "git rebase"
+	GitOperationFailedTitle                                                  string // git command
+	GitOperationNotStartedTitle                                              string
 	InteractiveRebaseDropOutputPopUpTitle                                    string
 	InteractiveRebaseDropping                                                string
 	InteractiveRebaseDropMustHaveAtLeastOneSelectedError                     string
 	InteractiveRebaseDropBaseCommitCannotBeAMergeCommit                      string
 	InteractiveRebaseDropCommitCannotBeTheOldestCommit                       string
 	InteractiveRebaseDropPositionMismatchError                               string
-	InteractiveRebaseFeatureComingSoon                                       string
 	ChooseInteractiveRebaseOption                                            string
 }

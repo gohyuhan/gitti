@@ -217,24 +217,17 @@ func (gwt *GitWorktree) AddNewWorktree(ctx context.Context, newWorktreeName stri
 //	process is running.
 //
 // ------------------------------------
-func (gwt *GitWorktree) RemoveWorktree(worktreePath string) {
+func (gwt *GitWorktree) RemoveWorktree(worktreePath string) error {
 	if !gwt.gitProcessLock.CanProceedWithGitOps() {
 		gwt.logging.RegisterNewLog(logging.REMOVE_WORKTREE_OPS, "", logging.WARN, fmt.Sprintf("[WARN]: %s", gwt.gitProcessLock.OtherProcessRunningWarning()), false)
-		return
+		return ErrGitBusy
 	}
 	defer func() {
 		gwt.gitProcessLock.ReleaseGitOpsLock()
 	}()
 
 	gitArgs := []string{"worktree", "remove", worktreePath}
-	removeWorktreeCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	gwt.logging.RegisterNewLog(logging.REMOVE_WORKTREE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	removeWorktreeOutput, removeWorktreeError := removeWorktreeCmdExecutor.CombinedOutput()
-
-	if removeWorktreeError != nil {
-		errorMsg := processGeneralGitOpsOutputIntoStringArray(removeWorktreeOutput)
-		gwt.logging.RegisterNewLog(logging.REMOVE_WORKTREE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.REMOVE_WORKTREE_OPS, errorMsg), true)
-	}
+	return runOperation(gwt.logging, logging.REMOVE_WORKTREE_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -245,10 +238,10 @@ func (gwt *GitWorktree) RemoveWorktree(worktreePath string) {
 //	Acquires the git ops lock first; no-ops if another git process is running.
 //
 // ------------------------------------
-func (gwt *GitWorktree) PruneWorktrees() {
+func (gwt *GitWorktree) PruneWorktrees() error {
 	if !gwt.gitProcessLock.CanProceedWithGitOps() {
 		gwt.logging.RegisterNewLog(logging.PRUNE_WORKTREES_OPS, "", logging.WARN, fmt.Sprintf("[WARN]: %s", gwt.gitProcessLock.OtherProcessRunningWarning()), false)
-		return
+		return ErrGitBusy
 	}
 	defer func() {
 		gwt.gitProcessLock.ReleaseGitOpsLock()
@@ -256,10 +249,7 @@ func (gwt *GitWorktree) PruneWorktrees() {
 
 	gitArgs := []string{"worktree", "prune"}
 	gwt.logging.RegisterNewLog(logging.PRUNE_WORKTREES_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	pruneWorktreesCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	if pruneOutput, pruneErr := pruneWorktreesCmdExecutor.CombinedOutput(); pruneErr != nil {
-		gwt.logging.RegisterNewLog(logging.PRUNE_WORKTREES_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s %s", logging.PRUNE_WORKTREES_OPS, pruneErr.Error(), strings.TrimSpace(string(pruneOutput))), true)
-	}
+	return runOperation(gwt.logging, logging.PRUNE_WORKTREES_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -270,10 +260,10 @@ func (gwt *GitWorktree) PruneWorktrees() {
 //	Acquires the git ops lock first; no-ops if another git process is running.
 //
 // ------------------------------------
-func (gwt *GitWorktree) LockWorktree(worktreePath string, lockReason string) {
+func (gwt *GitWorktree) LockWorktree(worktreePath string, lockReason string) error {
 	if !gwt.gitProcessLock.CanProceedWithGitOps() {
 		gwt.logging.RegisterNewLog(logging.LOCK_WORKTREE_OPS, "", logging.WARN, fmt.Sprintf("[WARN]: %s", gwt.gitProcessLock.OtherProcessRunningWarning()), false)
-		return
+		return ErrGitBusy
 	}
 	defer func() {
 		gwt.gitProcessLock.ReleaseGitOpsLock()
@@ -284,12 +274,7 @@ func (gwt *GitWorktree) LockWorktree(worktreePath string, lockReason string) {
 	}
 	gitArgs = append(gitArgs, worktreePath)
 	gwt.logging.RegisterNewLog(logging.LOCK_WORKTREE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	lockWorktreesCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	lockWorktreeOutput, lockWorktreeErr := lockWorktreesCmdExecutor.CombinedOutput()
-	if lockWorktreeErr != nil {
-		errorMsg := strings.Join(processGeneralGitOpsOutputIntoStringArray(lockWorktreeOutput), " ")
-		gwt.logging.RegisterNewLog(logging.LOCK_WORKTREE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.LOCK_WORKTREE_OPS, errorMsg), true)
-	}
+	return runOperation(gwt.logging, logging.LOCK_WORKTREE_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -299,22 +284,17 @@ func (gwt *GitWorktree) LockWorktree(worktreePath string, lockReason string) {
 //	Acquires the git ops lock first; no-ops if another git process is running.
 //
 // ------------------------------------
-func (gwt *GitWorktree) UnlockWorktree(worktreePath string) {
+func (gwt *GitWorktree) UnlockWorktree(worktreePath string) error {
 	if !gwt.gitProcessLock.CanProceedWithGitOps() {
 		gwt.logging.RegisterNewLog(logging.UNLOCK_WORKTREE_OPS, "", logging.WARN, fmt.Sprintf("[WARN]: %s", gwt.gitProcessLock.OtherProcessRunningWarning()), false)
-		return
+		return ErrGitBusy
 	}
 	defer func() {
 		gwt.gitProcessLock.ReleaseGitOpsLock()
 	}()
 	gitArgs := []string{"worktree", "unlock", worktreePath}
 	gwt.logging.RegisterNewLog(logging.UNLOCK_WORKTREE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	unlockWorktreesCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	unlockWorktreeOutput, unlockWorktreeErr := unlockWorktreesCmdExecutor.CombinedOutput()
-	if unlockWorktreeErr != nil {
-		errorMsg := strings.Join(processGeneralGitOpsOutputIntoStringArray(unlockWorktreeOutput), " ")
-		gwt.logging.RegisterNewLog(logging.UNLOCK_WORKTREE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.UNLOCK_WORKTREE_OPS, errorMsg), true)
-	}
+	return runOperation(gwt.logging, logging.UNLOCK_WORKTREE_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------

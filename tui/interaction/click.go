@@ -1,165 +1,253 @@
 package interaction
 
 import (
+	"slices"
+	"strings"
+	"time"
+
 	"charm.land/bubbles/v2/list"
+	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/layout"
 	"github.com/gohyuhan/gitti/tui/services"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
+
+const doubleClickTime = 500 * time.Millisecond
 
 // ------------------------------------
 //
-//	Handle a left mouse click on the main page. Maps the click coordinates to a
-//	panel (left column panels stack vertically, right column is detail above
-//	log), focuses that panel like its keybinding would, and for the left list
-//	panels also selects the clicked list row. Ignored while a popup, line
-//	editing, or panel filter typing is active.
+//	Handle a left mouse click: focus the clicked panel, show the clicked tab and select the clicked
+//	row. The second click on a row is the enter key. A click on the border between the left and
+//	the right panels starts to drag it. While a popup is open, only the popup is clicked.
 //
 // ------------------------------------
 func handleLeftMouseClick(msg tea.MouseClickMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if m.ShowPopUp.Load() || m.IsLineEditingState.Load() || m.IsPanelFiltering.Load() {
+	mouse := msg.Mouse()
+	m.Selection = types.Selection{}
+	if textview.IsTypingSearch(m) {
+		textview.KeepSearch(m)
+	}
+	if m.PopUp != nil {
+		return clickPopUp(m, mouse)
+	}
+	if layout.IsDivider(m, mouse.X, mouse.Y) {
+		m.Mouse.IsDividerDragged = true
+		m.Mouse.DividerGrab = m.Places.Details.X - mouse.X
 		return m, nil
 	}
 
-	x := msg.Mouse().X
-	y := msg.Mouse().Y
-
-	// left column: each panel renders with a 1-cell border on every side,
-	// so a panel's total footprint is its content height + 2
-	if x <= m.WindowLeftPanelWidth+1 {
-		panel3Component := constant.CommitLogOrRefLogComponentPanel
-		if m.CurrentSelectedComponent == constant.CommitFilesComponentPanel ||
-			(m.CurrentSelectedComponent == constant.DetailComponentPanel && m.DetailPanelParentComponent == constant.CommitFilesComponentPanel) {
-			panel3Component = constant.CommitFilesComponentPanel
-		}
-
-		leftPanels := []struct {
-			component string
-			index     int
-			height    int
-		}{
-			{constant.GitStatusComponentPanel, 0, 1 + 2},
-			{constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel, 1, m.LocalBranchesComponentPanelHeight + 2},
-			{constant.ModifiedFilesComponentPanel, 2, m.ModifiedFilesComponentPanelHeight + 2},
-			{panel3Component, 3, m.CommitLogComponentPanelHeight + 2},
-			{constant.StashComponentPanel, 4, m.StashComponentPanelHeight + 2},
-		}
-
-		top := 0
-		for _, panel := range leftPanels {
-			if y < top+panel.height {
-				// row within the list body: skip the top border and the list title row.
-				// selection must be resolved before focusing, as focusing resizes the panels
-				selectionChanged := selectListItemFromClick(m, panel.component, y-top-2)
-				if m.CurrentSelectedComponent != panel.component {
-					m.CurrentSelectedComponent = panel.component
-					m.CurrentSelectedComponentIndex = panel.index
-					m.DetailPanelParentComponent = ""
-					layout.LeftPanelDynamicResize(m)
-					services.FetchDetailComponentPanelInfoService(m, true)
-				} else if selectionChanged {
-					services.FetchDetailComponentPanelInfoService(m, true)
-				}
-				return m, nil
-			}
-			top += panel.height
-		}
+	component, top := layout.PanelAt(m, mouse.X, mouse.Y)
+	isDetails := component == constant.DetailComponentPanel || component == constant.DetailComponentPanelTwo
+	if component == "" || m.IsLineEditingState.Load() && !isDetails {
 		return m, nil
 	}
-
-	// right column: detail panel on top, log panel below
-	if y >= m.DetailComponentPanelHeight {
-		if m.CurrentSelectedComponent != constant.LogComponentPanel {
-			m.CurrentSelectedComponent = constant.LogComponentPanel
+	m.IsPanelFiltering.Store(false) // the filter stays, like after enter
+	switch {
+	case isDetails:
+		text, left := &utils.DetailPanel(m, component).Viewport, layout.DetailTextLeft(m, component)
+		textview.Press(m, text, left, top+1, mouse.X, mouse.Y)
+		focusDetailPanel(m, component)
+		if detail := utils.DetailPanel(m, component); m.IsLineEditingState.Load() {
+			layout.MoveLineCursor(detail, func(int, int, int) int { return detail.Viewport.YOffset() + mouse.Y - top - 1 })
+		}
+	case component == constant.LogComponentPanel:
+		textview.Press(m, &m.CurrentLogComponentViewport, m.Places.Log.X+1, top+1, mouse.X, mouse.Y)
+		if m.CurrentSelectedComponent != component {
+			m.CurrentSelectedComponent = component
 			m.DetailPanelParentComponent = ""
 			services.FetchDetailComponentPanelInfoService(m, true)
 		}
-	} else {
-		// entering the detail panel keeps the parent so esc returns to it,
-		// mirroring the enter keybinding's drill-in behavior
-		switch m.CurrentSelectedComponent {
-		case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel,
-			constant.ModifiedFilesComponentPanel,
-			constant.CommitLogOrRefLogComponentPanel,
-			constant.CommitFilesComponentPanel,
-			constant.StashComponentPanel,
-			constant.LogComponentPanel:
-			m.DetailPanelParentComponent = m.CurrentSelectedComponent
-			m.CurrentSelectedComponent = constant.DetailComponentPanel
-		}
+	default:
+		return clickListPanel(m, component, mouse, mouse.Y-top)
 	}
 	return m, nil
 }
 
 // ------------------------------------
 //
-//	Select the list row of the clicked left panel. itemRow is the row within the
-//	list body (0 = first visible item); the absolute index is resolved through
-//	the list's paginator page. Returns true when the selection changed.
+//	Handle a click on the title (row 0) or on a row of a left panel
 //
 // ------------------------------------
-func selectListItemFromClick(m *types.GittiModel, component string, itemRow int) bool {
-	if itemRow < 0 {
-		return false
+func clickListPanel(m *types.GittiModel, component string, mouse tea.Mouse, row int) (*types.GittiModel, tea.Cmd) {
+	// the row must be known before the panel gets the focus, which resizes the panels
+	clickedList, navigationIndex := layout.PanelList(m, component)
+	index := -1
+	last := m.Mouse.LastRow
+	isRepeated := clickedList != nil && last.List == clickedList && last.Y == mouse.Y &&
+		last.Index == clickedList.Index() && time.Since(last.Time) < doubleClickTime
+	switch {
+	case isRepeated: // the first click may have moved the rows
+		index = last.Index
+	case clickedList != nil:
+		index = clickedItem(clickedList, row-1)
 	}
+	isChanged := m.CurrentSelectedComponent != component
+	if isChanged {
+		m.CurrentSelectedComponent = component
+		m.CurrentSelectedComponentIndex = leftPanelIndex(component)
+		m.DetailPanelParentComponent = ""
+	}
+	if row == 0 && !isRepeated {
+		isChanged = showTab(m, component, layout.TabAt(m, component, mouse.X)) || isChanged
+	}
+	if index >= 0 && index != clickedList.Index() {
+		clickedList.Select(index)
+		*navigationIndex = index
+		isChanged = true
+	}
+	if isChanged {
+		services.FetchDetailComponentPanelInfoService(m, true)
+	}
+	if isDoubleClick(m, clickedList, index, mouse.Y) {
+		return GittiKeyInteraction(tea.KeyPressMsg{Code: tea.KeyEnter}, m)
+	}
+	return m, nil
+}
 
-	var clickedList *list.Model
-	var navigationIndex *int
+// ------------------------------------
+//
+//	Show a tab of a left panel. Returns true when it was not shown before.
+//
+// ------------------------------------
+func showTab(m *types.GittiModel, component string, tab string) bool {
+	var shown *string
 	switch component {
 	case constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel:
-		switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
-		case constant.SHOW_LOCAL_BRANCH:
-			clickedList = &m.CurrentRepoBranchesInfoList
-			navigationIndex = &m.ListNavigationIndexPosition.LocalBranchComponent
-		case constant.SHOW_TAG:
-			clickedList = &m.CurrentRepoTagInfoList
-			navigationIndex = &m.ListNavigationIndexPosition.TagComponent
-		case constant.SHOW_REMOTE:
-			clickedList = &m.CurrentRepoRemoteInfoList
-			navigationIndex = &m.ListNavigationIndexPosition.RemoteComponent
-		case constant.SHOW_WORKTREE:
-			clickedList = &m.CurrentRepoWorktreeInfoList
-			navigationIndex = &m.ListNavigationIndexPosition.WorktreeComponent
-		}
-	case constant.ModifiedFilesComponentPanel:
-		clickedList = &m.CurrentRepoModifiedFilesInfoList
-		navigationIndex = &m.ListNavigationIndexPosition.ModifiedFilesComponent
+		shown = &m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing
 	case constant.CommitLogOrRefLogComponentPanel:
-		switch m.CurrentCommitLogOrRefLogComponentShowing {
-		case constant.SHOW_COMMITLOG:
-			clickedList = &m.CurrentRepoCommitLogInfoList
-			navigationIndex = &m.ListNavigationIndexPosition.CommitLogComponent
-		case constant.SHOW_REFLOG:
-			clickedList = &m.CurrentRepoRefLogInfoList
-			navigationIndex = &m.ListNavigationIndexPosition.RefLogComponent
-		}
-	case constant.CommitFilesComponentPanel:
-		clickedList = &m.CurrentRepoCommitFilesList
-		navigationIndex = &m.ListNavigationIndexPosition.CommitFilesComponent
-	case constant.StashComponentPanel:
-		clickedList = &m.CurrentRepoStashInfoList
-		navigationIndex = &m.ListNavigationIndexPosition.StashComponent
+		shown = &m.CurrentCommitLogOrRefLogComponentShowing
 	}
-	if clickedList == nil {
+	if shown == nil || tab == "" || *shown == tab {
 		return false
 	}
-
-	totalCount := len(clickedList.Items())
-	page := clickedList.Paginator.Page
-	perPage := clickedList.Paginator.PerPage
-	itemsOnPage := min(perPage, totalCount-page*perPage)
-	if itemRow >= itemsOnPage {
-		return false
-	}
-
-	index := page*perPage + itemRow
-	if index < 0 || index >= totalCount || index == clickedList.Index() {
-		return false
-	}
-
-	clickedList.Select(index)
-	*navigationIndex = index
+	*shown = tab
 	return true
+}
+
+// ------------------------------------
+//
+//	Handle a click in the open popup: focus the clicked input, list or text, and select the clicked
+//	row
+//
+// ------------------------------------
+func clickPopUp(m *types.GittiModel, mouse tea.Mouse) (*types.GittiModel, tea.Cmd) {
+	x, y := mouse.X-m.PopUpPlace.X, mouse.Y-m.PopUpPlace.Y
+	for _, part := range m.PopUpParts {
+		if !part.Place.Contains(x, y) {
+			continue
+		}
+		if popUp, ok := m.PopUp.(types.MultiPartPopUp); ok {
+			popUp.FocusPart(part.View)
+		}
+		switch view := part.View.(type) {
+		case types.Input:
+			if popUp, ok := m.PopUp.(types.InputPopUp); ok {
+				types.FocusInput(popUp, view)
+			}
+		case *viewport.Model:
+			left, top := m.PopUpPlace.X+part.Place.X, m.PopUpPlace.Y+part.Place.Y-part.HiddenRows
+			textview.Press(m, view, left, top, mouse.X, mouse.Y)
+		case *list.Model:
+			index := clickedItem(view, y-part.Place.Y+part.HiddenRows)
+			if index >= 0 && index != view.Index() {
+				view.Select(index)
+				view.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, view)
+			}
+			if isDoubleClick(m, view, index, mouse.Y) {
+				key := tea.KeyPressMsg{Code: tea.KeyEnter}
+				if _, ok := m.PopUp.(types.PickPopUp); ok {
+					key = tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
+				}
+				return GittiKeyInteraction(key, m)
+			}
+		}
+		break
+	}
+	return m, nil
+}
+
+// ------------------------------------
+//
+//	Return the item that is drawn on a row of a list, or -1. All items of a list are equally high.
+//
+// ------------------------------------
+func clickedItem(clicked *list.Model, row int) int {
+	l := *clicked
+	first, end := l.Paginator.GetSliceBounds(len(l.Items()))
+	if row < 0 || first == end {
+		return -1
+	}
+	l.Select(first + 1)
+	itemRows := selectedRow(l.View())
+	if end-first == 1 { // the only item ends above the first empty row
+		text, _, _ := strings.Cut(ansi.Strip(l.View()), "\n\n")
+		itemRows = 1 + strings.Count(text, "\n")
+	}
+	if index := first + row/max(1, itemRows); index < end {
+		return index
+	}
+	return -1
+}
+
+// ------------------------------------
+//
+//	Return the first row of the selected item in a drawn list
+//
+// ------------------------------------
+func selectedRow(view string) int {
+	row := 0
+	for line := range strings.Lines(ansi.Strip(view)) {
+		if strings.HasPrefix(line, "❯") {
+			return row
+		}
+		row++
+	}
+	return -1
+}
+
+// ------------------------------------
+//
+//	Remember a click on an item of a list, and report whether it is the second one in a short time
+//
+// ------------------------------------
+func isDoubleClick(m *types.GittiModel, clicked *list.Model, index int, y int) bool {
+	last := m.Mouse.LastRow
+	m.Mouse.LastRow = types.RowClick{}
+	if index < 0 {
+		return false
+	}
+	if last.List == clicked && last.Index == index && time.Since(last.Time) < doubleClickTime {
+		return true
+	}
+	m.Mouse.LastRow = types.RowClick{List: clicked, Index: index, Y: y, Time: time.Now()}
+	return false
+}
+
+// ------------------------------------
+//
+//	Focus one of the detail panels. The panel that had the focus is remembered, so esc returns to it.
+//
+// ------------------------------------
+func focusDetailPanel(m *types.GittiModel, component string) {
+	switch m.CurrentSelectedComponent {
+	case constant.GitStatusComponentPanel:
+		return
+	case constant.DetailComponentPanel, constant.DetailComponentPanelTwo:
+	default:
+		m.DetailPanelParentComponent = m.CurrentSelectedComponent
+	}
+	m.CurrentSelectedComponent = component
+}
+
+func leftPanelIndex(component string) int {
+	if component == constant.CommitFilesComponentPanel {
+		component = constant.CommitLogOrRefLogComponentPanel
+	}
+	return max(0, slices.Index(constant.ComponentPanelNavigationList[:], component))
 }

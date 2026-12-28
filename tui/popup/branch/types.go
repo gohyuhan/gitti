@@ -1,19 +1,17 @@
 package branch
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"strings"
 	"sync/atomic"
 
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textinput"
-	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
@@ -43,6 +41,10 @@ type ChooseNewBranchTypeOptionPopUpModel struct {
 	NewBranchTypeOptionList list.Model
 }
 
+func (popUp *ChooseNewBranchTypeOptionPopUpModel) FocusedList() *list.Model {
+	return &popUp.NewBranchTypeOptionList
+}
+
 // ------------------------------------
 //
 //	ChooseSwitchBranchTypePopUpModel holds the option list and the target branch
@@ -56,65 +58,35 @@ type ChooseSwitchBranchTypePopUpModel struct {
 	IsTag                bool
 }
 
-// ------------------------------------
-//
-//	SwitchBranchOutputPopUpModel holds the scrollable output viewport and dot
-//	spinner for the branch-switch progress popup, the target branch name, the
-//	switch type, and atomic flags (IsProcessing, HasError, ProcessSuccess).
-//
-// ------------------------------------
-type SwitchBranchOutputPopUpModel struct {
-	BranchName                 string // the branch name of the branch it was switching to
-	SwitchType                 string
-	IsTag                      bool
-	SwitchBranchOutputViewport viewport.Model // to log out the output from git operation
-	Spinner                    spinner.Model  // spinner for showing processing state
-	IsProcessing               atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError                   atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess             atomic.Bool    // has the process sucessfuly executed
+func (popUp *ChooseSwitchBranchTypePopUpModel) FocusedList() *list.Model {
+	return &popUp.SwitchTypeOptionList
 }
 
 // ------------------------------------
 //
 //	GitDeleteBranchConfirmPromptPopUpModel holds the target branch name for the
-//	deletion confirmation prompt popup.
+//	deletion confirmation prompt popup, and the commits that are lost with it. The branch
+//	cannot be deleted before they are counted and the user can see the result.
 //
 // ------------------------------------
 type GitDeleteBranchConfirmPromptPopUpModel struct {
-	BranchName string
+	BranchName          string
+	IsCounted           bool // the count has ended, with a result or with an error
+	CommitsOnlyOnBranch int
+	CountError          error
 }
 
 // ------------------------------------
 //
-//	GitDeleteBranchOutputPopUpModel holds the scrollable output viewport and dot
-//	spinner for the branch-deletion progress popup, plus atomic flags
-//	(IsProcessing, HasError, ProcessSuccess).
-//
-// ------------------------------------
-type GitDeleteBranchOutputPopUpModel struct {
-	BranchDeleteOutputViewport viewport.Model
-	Spinner                    spinner.Model
-	IsProcessing               atomic.Bool // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError                   atomic.Bool // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess             atomic.Bool // has the process sucessfuly executed
-}
-
-// ------------------------------------
-//
-//	GitNewBranchTypeOptionDelegate renders each new-branch type row (name +
-//	description) in the choose new branch type option list.
 //	GitNewBranchTypeOptionItem carries the display name, description, and the
 //	new branch type constant for a single creation mode choice.
 //
 // ------------------------------------
-type (
-	GitNewBranchTypeOptionDelegate struct{}
-	GitNewBranchTypeOptionItem     struct {
-		Name          string
-		Info          string
-		NewBranchType string
-	}
-)
+type GitNewBranchTypeOptionItem struct {
+	Name          string
+	Info          string
+	NewBranchType string
+}
 
 // ------------------------------------
 //
@@ -127,115 +99,31 @@ type CreateBranchBasedOnRemotePopUpModel struct {
 	RemoteBranchNameInput textinput.Model
 }
 
-// ------------------------------------
-//
-//	CreateBranchBasedOnRemoteOutputPopUpModel holds the scrollable output viewport
-//	and dot spinner for the create-branch-from-remote progress popup, plus atomic
-//	flags (IsProcessing, HasError, ProcessSuccess).
-//
-// ------------------------------------
-type CreateBranchBasedOnRemoteOutputPopUpModel struct {
-	CreateBranchBasedOnRemoteOutputViewport viewport.Model // to log out the output from git operation
-	Spinner                                 spinner.Model  // spinner for showing processing state
-	IsProcessing                            atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError                                atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess                          atomic.Bool    // has the process sucessfuly executed
-}
-
 func (i GitNewBranchTypeOptionItem) FilterValue() string {
 	return i.Name
 }
 
-func (d GitNewBranchTypeOptionDelegate) Height() int                             { return 2 }
-func (d GitNewBranchTypeOptionDelegate) Spacing() int                            { return 0 }
-func (d GitNewBranchTypeOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d GitNewBranchTypeOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(GitNewBranchTypeOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	infoStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	infoStr = utils.TruncateString(infoStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(infoStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i GitNewBranchTypeOptionItem) OptionName() string        { return i.Name }
+func (i GitNewBranchTypeOptionItem) OptionDescription() string { return i.Info }
 
 // ------------------------------------
 //
-//	GitSwitchBranchTypeOptionDelegate renders each switch type row (name +
-//	description) in the choose switch branch type option list.
 //	GitSwitchBranchTypeOptionItem carries the display name, description, and the
 //	switch branch type constant for a single switch mode choice.
 //
 // ------------------------------------
-type (
-	GitSwitchBranchTypeOptionDelegate struct{}
-	GitSwitchBranchTypeOptionItem     struct {
-		Name             string
-		Info             string
-		SwitchBranchType string
-	}
-)
+type GitSwitchBranchTypeOptionItem struct {
+	Name             string
+	Info             string
+	SwitchBranchType string
+}
 
 func (i GitSwitchBranchTypeOptionItem) FilterValue() string {
 	return i.Name
 }
 
-func (d GitSwitchBranchTypeOptionDelegate) Height() int                             { return 2 }
-func (d GitSwitchBranchTypeOptionDelegate) Spacing() int                            { return 0 }
-func (d GitSwitchBranchTypeOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
-func (d GitSwitchBranchTypeOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(GitSwitchBranchTypeOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	infoStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	infoStr = utils.TruncateString(infoStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(infoStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i GitSwitchBranchTypeOptionItem) OptionName() string        { return i.Name }
+func (i GitSwitchBranchTypeOptionItem) OptionDescription() string { return i.Info }
 
 // ------------------------------------
 //
@@ -246,6 +134,10 @@ func (d GitSwitchBranchTypeOptionDelegate) Render(w io.Writer, m list.Model, ind
 type ChooseRemoteBranchOptionPopUpModel struct {
 	RemoteBranchOptionList list.Model
 	FilteringInput         textinput.Model
+}
+
+func (popUp *ChooseRemoteBranchOptionPopUpModel) FocusedList() *list.Model {
+	return &popUp.RemoteBranchOptionList
 }
 
 // ------------------------------------
@@ -309,6 +201,13 @@ type ChooseBranchOptionForMergePopUpModel struct {
 	SelectedBranchSectionSelected atomic.Bool
 }
 
+func (popUp *ChooseBranchOptionForMergePopUpModel) FocusedList() *list.Model {
+	if popUp.SelectedBranchSectionSelected.Load() {
+		return &popUp.SelectedBranchList
+	}
+	return &popUp.BranchOptionList
+}
+
 // ------------------------------------
 //
 //	GitMergeBranchOptionItemDelegate renders each branch name as a single row in
@@ -355,20 +254,25 @@ func (d GitMergeBranchOptionItemDelegate) Render(w io.Writer, m list.Model, inde
 	fmt.Fprint(w, fn(str))
 }
 
-// ------------------------------------
-//
-//	BranchMergeOutputPopUpModel holds the scrollable output viewport and dot
-//	spinner for the git merge progress popup, plus atomic flags (IsProcessing,
-//	HasError, ProcessSuccess, IsCancelled) and a CancelFunc to abort the merge.
-//
-// ------------------------------------
-type BranchMergeOutputPopUpModel struct {
-	BranchMergeOutputViewport viewport.Model // to log out the output from git operation
-	Spinner                   spinner.Model  // spinner for showing processing state
-	IsProcessing              atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError                  atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess            atomic.Bool    // has the process sucessfuly executed
-	IsCancelled               atomic.Bool    // flag to indicate if the operation was cancelled by user
-	// CancelFunc is used to cancel the git merge operation
-	CancelFunc context.CancelFunc
+// Inputs returns the inputs in the order of the tab key
+func (popUp *CreateNewBranchPopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.NewBranchNameInput}
 }
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *CreateBranchBasedOnRemotePopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.RemoteBranchNameInput}
+}
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *ChooseRemoteBranchOptionPopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.FilteringInput}
+}
+
+// FocusPart moves the focus to one of the two lists
+func (popUp *ChooseBranchOptionForMergePopUpModel) FocusPart(part types.PopUpPartView) {
+	popUp.BranchOptionSectionSelected.Store(part == &popUp.BranchOptionList)
+	popUp.SelectedBranchSectionSelected.Store(part == &popUp.SelectedBranchList)
+}
+
+func (popUp *ChooseBranchOptionForMergePopUpModel) PicksSeveral() {}

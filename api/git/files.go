@@ -3,12 +3,10 @@ package git
 import (
 	"context"
 	"fmt"
-	"os"
 	"os/exec"
 	"runtime"
 	"strings"
 	"sync"
-	"unicode/utf8"
 
 	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/logging"
@@ -26,6 +24,7 @@ type FileStatus struct {
 	IndexState      string
 	WorkTree        string
 	HasConflict     bool
+	Versions        string // modes and blob hashes of the file in the last commit and the index, "" when untracked
 }
 
 type GitFiles struct {
@@ -85,6 +84,19 @@ func (gf *GitFiles) fileStatusByPath(path string) (FileStatus, bool) {
 
 // ------------------------------------
 //
+//	Return the path that a renamed file had before, or "" if the file is not renamed
+//
+// ------------------------------------
+func (gf *GitFiles) RenamedFrom(filePathName string) string {
+	file, _ := gf.fileStatusByPath(filePathName)
+	if file.IndexState == "R" || file.WorkTree == "R" {
+		return file.OldFilePathname
+	}
+	return ""
+}
+
+// ------------------------------------
+//
 //	Retrieve File Status
 //
 // ------------------------------------
@@ -97,7 +109,7 @@ func (gf *GitFiles) RefreshFilesStatus() error {
 	gf.statusRefreshMu.Lock()
 	defer gf.statusRefreshMu.Unlock()
 	// -z keeps paths unquoted (spaces, non-ASCII) and NUL-terminates each entry
-	gitArgs := []string{"status", "--porcelain", "-z", "--untracked-files=all"}
+	gitArgs := []string{"status", "--porcelain=v2", "-z", "--untracked-files=all"}
 
 	var cmd *exec.Cmd
 	if gf.repoPath == "" {
@@ -111,40 +123,10 @@ func (gf *GitFiles) RefreshFilesStatus() error {
 		return err
 	}
 
-	files := strings.Split(strings.TrimSuffix(string(gitOutput), "\x00"), "\x00")
-
-	modifiedFilesStatus := []FileStatus{}
-	modifiedFilesPositionHashmap := make(map[string]int)
-
-	for fieldIndex := 0; fieldIndex < len(files); fieldIndex++ {
-		file := files[fieldIndex]
-		if len(file) < 3 {
-			continue
-		}
-
-		indexState := string(file[0])
-		worktree := string(file[1])
-		newFilePathName := file[3:]
-		oldFilePathName := ""
-		filePathName := QuoteFilePathName(newFilePathName)
-		isRenameOrCopy := indexState == "R" || indexState == "C" || worktree == "R" || worktree == "C"
-		if isRenameOrCopy && fieldIndex+1 < len(files) {
-			// with -z the original path is the next entry
-			fieldIndex++
-			oldFilePathName = files[fieldIndex]
-			filePathName = QuoteFilePathName(oldFilePathName) + " -> " + filePathName
-		}
-		hasConflict := isFilesInConflictState(indexState, worktree)
-
-		modifiedFilesPositionHashmap[newFilePathName] = len(modifiedFilesStatus)
-		modifiedFilesStatus = append(modifiedFilesStatus, FileStatus{
-			FilePathname:    filePathName,
-			OldFilePathname: oldFilePathName,
-			NewFilePathname: newFilePathName,
-			IndexState:      indexState,
-			WorkTree:        worktree,
-			HasConflict:     hasConflict,
-		})
+	modifiedFilesStatus := parseFilesStatus(string(gitOutput))
+	modifiedFilesPositionHashmap := make(map[string]int, len(modifiedFilesStatus))
+	for index, file := range modifiedFilesStatus {
+		modifiedFilesPositionHashmap[file.NewFilePathname] = index
 	}
 
 	gf.statusMu.Lock()
@@ -152,6 +134,53 @@ func (gf *GitFiles) RefreshFilesStatus() error {
 	gf.filesStatus = modifiedFilesStatus
 	gf.statusMu.Unlock()
 	return nil
+}
+
+// ------------------------------------
+//
+//	Parse the output of git status --porcelain=v2 -z. Its entries are
+//
+//	  1 XY sub mH mI mW hH hI path                    a changed file
+//	  2 XY sub mH mI mW hH hI score path NUL oldPath  a renamed or copied file
+//	  u XY sub m1 m2 m3 mW h1 h2 h3 path              a file in conflict
+//	  ? path                                          an untracked file
+//
+// ------------------------------------
+func parseFilesStatus(output string) []FileStatus {
+	filesStatus := []FileStatus{}
+	entries := strings.Split(strings.TrimSuffix(output, "\x00"), "\x00")
+	for index := 0; index < len(entries); index++ {
+		kind, rest, _ := strings.Cut(entries[index], " ")
+		fieldsBeforePath, ok := map[string]int{"1": 7, "2": 8, "u": 9, "?": 0}[kind]
+		if !ok {
+			// a header line
+			continue
+		}
+		fields := strings.SplitN(rest, " ", fieldsBeforePath+1)
+		if len(fields) != fieldsBeforePath+1 {
+			continue
+		}
+		file := FileStatus{NewFilePathname: fields[fieldsBeforePath], IndexState: "?", WorkTree: "?"}
+		if kind != "?" {
+			// "." means unchanged
+			states := strings.ReplaceAll(fields[0], ".", " ")
+			if len(states) != 2 {
+				continue
+			}
+			file.IndexState, file.WorkTree = states[:1], states[1:]
+			file.Versions = strings.Join(fields[1:fieldsBeforePath], " ")
+		}
+		file.FilePathname = QuoteFilePathName(file.NewFilePathname)
+		if kind == "2" && index+1 < len(entries) {
+			// with -z the original path is the next entry
+			index++
+			file.OldFilePathname = entries[index]
+			file.FilePathname = QuoteFilePathName(file.OldFilePathname) + " -> " + file.FilePathname
+		}
+		file.HasConflict = isFilesInConflictState(file.IndexState, file.WorkTree)
+		filesStatus = append(filesStatus, file)
+	}
+	return filesStatus
 }
 
 // ------------------------------------
@@ -206,11 +235,11 @@ func (gf *GitFiles) GetFilesDiffInfo(ctx context.Context, fileStatus FileStatus,
 	var gitArgs []string
 	switch DiffType {
 	case GETSTAGEDDIFF:
-		gitArgs = []string{"diff", "--cached", "--", literalPathspec(filePathName)}
+		gitArgs = []string{"--cached", "--", literalPathspec(filePathName)}
 	case GETUNSTAGEDDIFF:
-		gitArgs = []string{"diff", "--", literalPathspec(filePathName)}
+		gitArgs = []string{"--", literalPathspec(filePathName)}
 	case GETCOMBINEDDIFF:
-		gitArgs = []string{"diff", "HEAD", "--", literalPathspec(filePathName)}
+		gitArgs = []string{"HEAD", "--", literalPathspec(filePathName)}
 	}
 	// the file is untracked
 	isNewFile := fileStatus.WorkTree == "?" ||
@@ -223,8 +252,11 @@ func (gf *GitFiles) GetFilesDiffInfo(ctx context.Context, fileStatus FileStatus,
 		if runtime.GOOS == "windows" {
 			nullFile = "NUL"
 		}
-		gitArgs = []string{"diff", "--no-index", nullFile, "--", filePathName}
+		gitArgs = []string{"--no-index", nullFile, "--", filePathName}
 	}
+	// single lines are staged from this output, so it must stay a plain patch whatever the user's
+	// diff settings are (external diff tool, no or other path prefixes, less context)
+	gitArgs = append([]string{"-c", "diff.suppressBlankEmpty=false", "diff", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "--unified=3"}, gitArgs...)
 
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 	gitOutput, err := cmdExecutor.Output()
@@ -246,8 +278,13 @@ func (gf *GitFiles) GetFilesDiffInfo(ctx context.Context, fileStatus FileStatus,
 		}
 	}
 
-	fileDiffLines := processGeneralGitOpsOutputIntoStringArray(gitOutput)
-	return fileDiffLines
+	// remove only the newline that ends the output: the carriage return of a CRLF file and a last
+	// line that holds only spaces are part of the file
+	diff := strings.TrimSuffix(string(gitOutput), "\n")
+	if diff == "" {
+		return []string{}
+	}
+	return strings.Split(diff, "\n")
 }
 
 // ------------------------------------
@@ -255,9 +292,9 @@ func (gf *GitFiles) GetFilesDiffInfo(ctx context.Context, fileStatus FileStatus,
 //	Toggle a file's stage/unstage state based on its current status
 //
 // ------------------------------------
-func (gf *GitFiles) StageOrUnstageFile(filePathName string) {
+func (gf *GitFiles) StageOrUnstageFile(filePathName string) error {
 	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gf.gitProcessLock.ReleaseGitOpsLock()
 
@@ -286,13 +323,9 @@ func (gf *GitFiles) StageOrUnstageFile(filePathName string) {
 			gitArgs = []string{"add", "--", literalPathspec(filePathName)}
 		}
 
-		stageOrUnstageFileCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-		err := stageOrUnstageFileCmdExecutor.Run()
-		gf.logging.RegisterNewLog(logging.STAGE_OR_UNSTAGE_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-		if err != nil {
-			gf.logging.RegisterNewLog(logging.STAGE_OR_UNSTAGE_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STAGE_OR_UNSTAGE_FILE_OPS, err.Error()), true)
-		}
+		return runOperation(gf.logging, logging.STAGE_OR_UNSTAGE_FILE_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 	}
+	return nil
 }
 
 // ------------------------------------
@@ -300,19 +333,14 @@ func (gf *GitFiles) StageOrUnstageFile(filePathName string) {
 //	Stage all modified and untracked files
 //
 // ------------------------------------
-func (gf *GitFiles) StageAllChanges() {
+func (gf *GitFiles) StageAllChanges() error {
 	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gf.gitProcessLock.ReleaseGitOpsLock()
 
 	gitArgs := []string{"add", "."}
-	stageAllCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	err := stageAllCmdExecutor.Run()
-	gf.logging.RegisterNewLog(logging.STAGE_ALL_CHANGES_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gf.logging.RegisterNewLog(logging.STAGE_ALL_CHANGES_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STAGE_ALL_CHANGES_OPS, err.Error()), true)
-	}
+	return runOperation(gf.logging, logging.STAGE_ALL_CHANGES_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -320,334 +348,14 @@ func (gf *GitFiles) StageAllChanges() {
 //	Unstage all currently staged files
 //
 // ------------------------------------
-func (gf *GitFiles) UnstageAllChanges() {
+func (gf *GitFiles) UnstageAllChanges() error {
 	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gf.gitProcessLock.ReleaseGitOpsLock()
 
 	gitArgs := []string{"reset"}
-	unstageAllCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	err := unstageAllCmdExecutor.Run()
-	gf.logging.RegisterNewLog(logging.UNSTAGE_ALL_CHANGES_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gf.logging.RegisterNewLog(logging.UNSTAGE_ALL_CHANGES_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.UNSTAGE_ALL_CHANGES_OPS, err.Error()), true)
-	}
-}
-
-// ------------------------------------
-//
-//	Stage a single diff line from the given file by generating and applying a minimal patch
-//
-// ------------------------------------
-func (gf *GitFiles) StageLine(filePathName string, diffContentStringArray []string, startFromIndex int, stageLineIndex int) {
-	// Acquire Git process lock to ensure no other Git operations are running concurrently.
-	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
-	}
-	defer gf.gitProcessLock.ReleaseGitOpsLock()
-
-	// Calculate the index of the line relative to the start of the diff chunk
-	actualStageLineIndex := stageLineIndex - startFromIndex
-
-	// Bounds check to prevent panic and ensure we only process modified lines (+/-)
-	if actualStageLineIndex < 0 || actualStageLineIndex >= len(diffContentStringArray) {
-		gf.logging.RegisterNewLog(logging.STAGE_LINE_OPS, "", logging.WARN, "Invalid line index which will cause panic", false)
-		return
-	}
-	selectedLine := diffContentStringArray[actualStageLineIndex]
-	isHunkLine := actualStageLineIndex > diffHunkStartIndex(diffContentStringArray)
-	isAddition := isHunkLine && strings.HasPrefix(selectedLine, "+")
-	isDeletion := isHunkLine && strings.HasPrefix(selectedLine, "-")
-	if !isAddition && !isDeletion {
-		gf.logging.RegisterNewLog(logging.STAGE_LINE_OPS, "", logging.WARN, "Selected line is not a changes", false)
-		return
-	}
-
-	_, fileIndexExist := gf.fileStatusByPath(filePathName)
-	if fileIndexExist {
-		// Create a temporary patch file.
-		// This file will hold the unified diff content for the specific line we want to stage.
-		tempPatchFile, err := os.CreateTemp("", "gitti-patch-stage-*")
-		if err != nil {
-			gf.logging.RegisterNewLog(logging.STAGE_LINE_OPS, "", logging.ERROR, fmt.Sprintf("[CREATE TEMP FILE ERROR]: %s", err.Error()), false)
-			return
-		}
-		// Ensure the file is cleaned up (deleted) after function exits
-		defer os.Remove(tempPatchFile.Name())
-
-		var gitArgs []string
-		// Generate and write the patch content.
-		// We generate a custom patch that isolates the specific line change and write it to the temp file.
-		_, writeErr := tempPatchFile.WriteString(generateStageLinePatchString(diffContentStringArray, actualStageLineIndex, filePathName))
-		if writeErr != nil {
-			tempPatchFile.Close() // Close before return
-			gf.logging.RegisterNewLog(logging.STAGE_LINE_OPS, "", logging.ERROR, fmt.Sprintf("[WRITE PATCH ERROR]: %s", writeErr.Error()), false)
-			return
-		}
-		// Close the file descriptor so Git can read it safely
-		closeErr := tempPatchFile.Close()
-		if closeErr != nil {
-			gf.logging.RegisterNewLog(logging.STAGE_LINE_OPS, "", logging.ERROR, fmt.Sprintf("[CLOSE TEMP FILE ERROR]: %s", closeErr.Error()), false)
-			return
-		}
-
-		// Apply the patch to the index.
-		// We use `git apply --cached` to apply the patch to the staging area only.
-		// --recount: Allow overlapping hunks if offsets change.
-		// --whitespace=nowarn: Ignore whitespace warnings.
-		gitArgs = []string{"apply", "--cached", "--recount", "--whitespace=nowarn", tempPatchFile.Name()}
-		stageLineCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-		err = stageLineCmdExecutor.Run()
-		gf.logging.RegisterNewLog(logging.STAGE_LINE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-		if err != nil {
-			gf.logging.RegisterNewLog(logging.STAGE_LINE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STAGE_LINE_OPS, err.Error()), true)
-		}
-
-		// Update file status to reflect changes
-		gf.GetGitFilesStatus()
-		gf.updateChannel <- GIT_EDIT_LINE_DETAILS_AND_FILES_UPDATE
-	}
-}
-
-// ------------------------------------
-//
-//	generateStageLinePatchString creates a patch string for a single line from a larger diff.
-//	It keeps the target line as a change, converts other changes in the same context to "context lines",
-//	and preserves existing context lines. This effectively isolates the chosen line for staging/unstaging.
-//
-// ------------------------------------
-func generateStageLinePatchString(diffContentStringArray []string, actualStageLineIndex int, filePathName string) string {
-	var stageLinePatchString strings.Builder
-	// We need to track if the previous line was skipped to handle "\ No newline" markers correctly.
-	lastLineWasSkipped := false
-
-	// header lines (diff, index, ---, +++) only appear before the first hunk; inside a hunk
-	// a "--- x" line is the deletion of "-- x", so classify lines by position, not by prefix
-	hunkStartIndex := diffHunkStartIndex(diffContentStringArray)
-	for index, diffLine := range diffContentStringArray {
-		isHunkLine := index > hunkStartIndex
-		if utf8.RuneCountInString(diffLine) > 0 {
-			// ---------------------------------------------------------
-			// HANDLE SPECIAL MARKERS (\ No newline)
-			// ---------------------------------------------------------
-			// If the previous line was skipped (e.g. an unstaged addition),
-			// we likely need to skip this marker too, otherwise it might attach
-			// to a context line that shouldn't have it.
-			if strings.HasPrefix(diffLine, "\\ No newline") {
-				if lastLineWasSkipped {
-					continue
-				}
-				stageLinePatchString.WriteString(diffLine)
-				stageLinePatchString.WriteString("\n")
-				continue
-			}
-			if !isHunkLine && strings.HasPrefix(diffLine, "deleted file mode") {
-				continue
-			}
-			if !isHunkLine && strings.HasPrefix(diffLine, "+++ /dev/null") {
-				stageLinePatchString.WriteString("+++ ")
-				stageLinePatchString.WriteString(patchHeaderFilePathName("b/", filePathName))
-				stageLinePatchString.WriteString("\n")
-				lastLineWasSkipped = false
-				continue
-			}
-			// If this is the line we want to stage, include it exactly as is (e.g., "+ line" or "- line").
-			if index == actualStageLineIndex {
-				stageLinePatchString.WriteString(diffLine)
-				stageLinePatchString.WriteString("\n")
-				lastLineWasSkipped = false
-				continue
-			}
-			// For other lines in the diff hunk:
-			if isHunkLine && strings.HasPrefix(diffLine, "-") {
-				// If it's a deletion line ("- content"), convert it to a context line ("  content").
-				// This means "treat this as existing unchanged content" in the patch context.
-				if utf8.RuneCountInString(diffLine) > 1 {
-					stageLinePatchString.WriteString(" ")
-					stageLinePatchString.WriteString(diffLine[1:])
-					stageLinePatchString.WriteString("\n")
-				} else {
-					stageLinePatchString.WriteString(" \n")
-				}
-				lastLineWasSkipped = false
-			} else if isHunkLine && strings.HasPrefix(diffLine, "+") {
-				// If it's an addition line ("+ content"), skip it.
-				// We don't want to include other additions in this specific single-line patch.
-				lastLineWasSkipped = true
-				continue
-			} else {
-				// For context lines (starting with space) or header lines, keep them as is.
-				stageLinePatchString.WriteString(diffLine)
-				stageLinePatchString.WriteString("\n")
-				lastLineWasSkipped = false
-			}
-		} else {
-			stageLinePatchString.WriteString("\n")
-			lastLineWasSkipped = false
-		}
-	}
-	return stageLinePatchString.String()
-}
-
-// ------------------------------------
-//
-//	Unstage a single diff line from the given file by generating and applying a reverse patch
-//
-// ------------------------------------
-func (gf *GitFiles) UnstageLine(filePathName string, diffContentStringArray []string, startFromIndex int, unStageLineIndex int) {
-	// Acquire Git process lock.
-	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
-	}
-	defer gf.gitProcessLock.ReleaseGitOpsLock()
-
-	// Calculate the index of the line relative to the start of the diff chunk
-	actualUnStageLineIndex := unStageLineIndex - startFromIndex
-
-	// Bounds check to prevent panic and ensure we only process modified lines (+/-)
-	if actualUnStageLineIndex < 0 || actualUnStageLineIndex >= len(diffContentStringArray) {
-		gf.logging.RegisterNewLog(logging.UNSTAGE_LINE_OPS, "", logging.WARN, "Invalid line index which will cause panic", false)
-		return
-	}
-	selectedLine := diffContentStringArray[actualUnStageLineIndex]
-	isHunkLine := actualUnStageLineIndex > diffHunkStartIndex(diffContentStringArray)
-	isAddition := isHunkLine && strings.HasPrefix(selectedLine, "+")
-	isDeletion := isHunkLine && strings.HasPrefix(selectedLine, "-")
-	if !isAddition && !isDeletion {
-		gf.logging.RegisterNewLog(logging.UNSTAGE_LINE_OPS, "", logging.WARN, "Selected line is not a changes", false)
-		return
-	}
-
-	file, fileIndexExist := gf.fileStatusByPath(filePathName)
-	if fileIndexExist {
-
-		if file.IndexState == "?" && file.WorkTree == "?" {
-			// not tracked
-			gf.logging.RegisterNewLog(logging.UNSTAGE_LINE_OPS, "", logging.WARN, "Selected file is not tracked", false)
-			return
-		}
-
-		// Create a temporary patch file.
-		tempPatchFile, err := os.CreateTemp("", "gitti-patch-unstage-*")
-		if err != nil {
-			gf.logging.RegisterNewLog(logging.UNSTAGE_LINE_OPS, "", logging.ERROR, fmt.Sprintf("[CREATE TEMP FILE ERROR]: %s", err.Error()), false)
-			return
-		}
-		// Ensure the file is cleaned up (deleted) after function exits
-		defer os.Remove(tempPatchFile.Name())
-
-		var gitArgs []string
-		// Generate and write the patch content.
-		// We reuse generateStageLinePatchString because the patch structure is the same.
-		// The difference is in how we apply it (using --reverse).
-		_, writeErr := tempPatchFile.WriteString(generateUnstageLinePatchString(diffContentStringArray, actualUnStageLineIndex, filePathName))
-		if writeErr != nil {
-			gf.logging.RegisterNewLog(logging.UNSTAGE_LINE_OPS, "", logging.ERROR, fmt.Sprintf("[WRITE TEMP FILE ERROR]: %s", writeErr.Error()), false)
-			tempPatchFile.Close() // Close before return
-			return
-		}
-		// Close the file descriptor so Git can read it safely
-		closeErr := tempPatchFile.Close()
-		if closeErr != nil {
-			gf.logging.RegisterNewLog(logging.UNSTAGE_LINE_OPS, "", logging.ERROR, fmt.Sprintf("[CLOSE TEMP FILE ERROR]: %s", closeErr.Error()), false)
-			return
-		}
-
-		// Apply the patch in reverse to the index.
-		// `git apply --reverse` effectively undoes the change described in the patch.
-		// Since the patch describes adding/removing the line, reversing it unstages that change.
-		gitArgs = []string{"apply", "--cached", "--recount", "--reverse", "--whitespace=nowarn", tempPatchFile.Name()}
-		unStageLineCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-		err = unStageLineCmdExecutor.Run()
-		gf.logging.RegisterNewLog(logging.UNSTAGE_LINE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-		if err != nil {
-			gf.logging.RegisterNewLog(logging.UNSTAGE_LINE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.UNSTAGE_LINE_OPS, err.Error()), true)
-		}
-
-		// Update file status to reflect changes
-		gf.GetGitFilesStatus()
-		gf.updateChannel <- GIT_EDIT_LINE_DETAILS_AND_FILES_UPDATE
-	}
-}
-
-// ------------------------------------
-//
-//	Generate unstage line patch string
-//
-// ------------------------------------
-func generateUnstageLinePatchString(diffContentStringArray []string, actualUnStageLineIndex int, filePathName string) string {
-	var unStageLinePatchString strings.Builder
-	lastLineWasSkipped := false
-
-	// header lines (diff, index, ---, +++) only appear before the first hunk; inside a hunk
-	// a "--- x" line is the deletion of "-- x", so classify lines by position, not by prefix
-	hunkStartIndex := diffHunkStartIndex(diffContentStringArray)
-	for index, diffLine := range diffContentStringArray {
-		isHunkLine := index > hunkStartIndex
-		if utf8.RuneCountInString(diffLine) > 0 {
-			// ---------------------------------------------------------
-			// HANDLE SPECIAL MARKERS (\ No newline)
-			// ---------------------------------------------------------
-			if strings.HasPrefix(diffLine, "\\ No newline") {
-				if lastLineWasSkipped {
-					continue
-				}
-				unStageLinePatchString.WriteString(diffLine)
-				unStageLinePatchString.WriteString("\n")
-				continue
-			}
-			// This is the specific line the user wants to UNSTAGE.
-			// Keep it exactly as is (+ or -). The --reverse flag in the command will flip it.
-			if index == actualUnStageLineIndex {
-				unStageLinePatchString.WriteString(diffLine)
-				unStageLinePatchString.WriteString("\n")
-				lastLineWasSkipped = false
-				continue
-			}
-
-			if !isHunkLine && strings.HasPrefix(diffLine, "new file mode") {
-				continue
-			}
-			if !isHunkLine && strings.HasPrefix(diffLine, "--- /dev/null") {
-				unStageLinePatchString.WriteString("--- ")
-				unStageLinePatchString.WriteString(patchHeaderFilePathName("a/", filePathName))
-				unStageLinePatchString.WriteString("\n")
-				lastLineWasSkipped = false
-				continue
-			}
-
-			// Handle unselected lines
-			if isHunkLine && strings.HasPrefix(diffLine, "+") {
-				// This is a staged addition. It IS currently in the Index.
-				// We convert it to a context line (starts with space) so Git can anchor the patch.
-				if utf8.RuneCountInString(diffLine) > 1 {
-					unStageLinePatchString.WriteString(" ")
-					unStageLinePatchString.WriteString(diffLine[1:])
-					unStageLinePatchString.WriteString("\n")
-				} else {
-					unStageLinePatchString.WriteString(" \n")
-				}
-				lastLineWasSkipped = false
-			} else if isHunkLine && strings.HasPrefix(diffLine, "-") {
-				// This is a staged deletion. It IS NOT in the Index anymore.
-				// We must discard it entirely or the patch will fail to find the anchor.
-				lastLineWasSkipped = true
-				continue
-
-			} else {
-				// Keep Headers (diff, index, ---, +++, @@) and existing Context lines.
-				unStageLinePatchString.WriteString(diffLine)
-				unStageLinePatchString.WriteString("\n")
-				lastLineWasSkipped = false
-			}
-		} else {
-			// Handle empty lines in the source code
-			unStageLinePatchString.WriteString("\n")
-			lastLineWasSkipped = false
-		}
-	}
-	return unStageLinePatchString.String()
+	return runOperation(gf.logging, logging.UNSTAGE_ALL_CHANGES_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -655,92 +363,55 @@ func generateUnstageLinePatchString(diffContentStringArray []string, actualUnSta
 //	Discard File changes
 //
 // ------------------------------------
-func (gf *GitFiles) DiscardFileChanges(filePathName string, discardType string) {
+func (gf *GitFiles) DiscardFileChanges(filePathName string, discardType string) error {
 	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gf.gitProcessLock.ReleaseGitOpsLock()
 
 	needFilesStatusRefetch := false
-	needToRunExecutor := true
-	var gitArgs []string
+	var commands [][]string
+	operationType := logging.DISCARD_FILE_CHANGES_OPS
 
 	file, fileIndexExist := gf.fileStatusByPath(filePathName)
 	if fileIndexExist {
 		if file.HasConflict {
-			return
+			return nil
 		}
 
 		switch discardType {
 		case DISCARDWHOLE:
-			gitArgs = []string{"checkout", "HEAD", "--", literalPathspec(filePathName)}
+			commands = [][]string{{"checkout", "HEAD", "--", literalPathspec(filePathName)}}
 		case DISCARDUNSTAGE:
-			gitArgs = []string{"checkout", "--", literalPathspec(filePathName)}
+			commands = [][]string{{"checkout", "--", literalPathspec(filePathName)}}
 		case DISCARDUNTRACKED:
-			gitArgs = []string{"clean", "-f", "--", literalPathspec(filePathName)}
+			commands = [][]string{{"clean", "-f", "--", literalPathspec(filePathName)}}
 			// although they are in worktree, they are actually tracked, therefore we need to use git rm -f <filename>
 			if file.WorkTree == "A" || file.WorkTree == "C" || file.WorkTree == "R" {
-				gitArgs = []string{"rm", "-f", "--", literalPathspec(filePathName)}
+				commands = [][]string{{"rm", "-f", "--", literalPathspec(filePathName)}}
 			}
 			// we are refetching it actively here is because the clean doesn't trigger any write in .git folder
 			// and therefore will not trigger the watcher event driven fetch for file status, so we trigger a fetch here
 			// to prevent a "lag" in the UI
 			needFilesStatusRefetch = true
 		case DISCARDNEWLYADDEDORCOPIED:
-			gitArgs = []string{"rm", "-f", "--", literalPathspec(filePathName)}
+			commands = [][]string{{"rm", "-f", "--", literalPathspec(filePathName)}}
 		case DISCARDANDREVERTRENAME:
-			needToRunExecutor = false
-			oldFilePathName := file.OldFilePathname
-			newFilePathName := file.NewFilePathname
-
-			// retrieve back the original file
-			gitArgs = []string{"reset", "--", literalPathspec(oldFilePathName)}
-			oldFileResetCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-			err := oldFileResetCmdExecutor.Run()
-			gf.logging.RegisterNewLog(logging.RETRIEVE_ORIGINAL_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-			if err != nil {
-				gf.logging.RegisterNewLog(logging.RETRIEVE_ORIGINAL_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.RETRIEVE_ORIGINAL_FILE_OPS, err.Error()), true)
-				return
-			}
-
-			// revert the original file
-			gitArgs = []string{"checkout", "--", literalPathspec(oldFilePathName)}
-			oldFileRevertCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-			err = oldFileRevertCmdExecutor.Run()
-			gf.logging.RegisterNewLog(logging.REVERT_ORIGINAL_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-			if err != nil {
-				gf.logging.RegisterNewLog(logging.REVERT_ORIGINAL_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.REVERT_ORIGINAL_FILE_OPS, err.Error()), true)
-				return
-			}
-
-			// revert and remove the "newly named" file
-			gitArgs = []string{"reset", "--", literalPathspec(newFilePathName)}
-			newFileResetCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-			err = newFileResetCmdExecutor.Run()
-			gf.logging.RegisterNewLog(logging.REVERT_NEWLY_NAMED_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-			if err != nil {
-				gf.logging.RegisterNewLog(logging.REVERT_NEWLY_NAMED_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.REVERT_NEWLY_NAMED_FILE_OPS, err.Error()), true)
-				return
-			}
-
-			// remove the "newly named" file
-			gitArgs = []string{"clean", "-f", "--", literalPathspec(newFilePathName)}
-			newFileDiscardCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-			err = newFileDiscardCmdExecutor.Run()
-			gf.logging.RegisterNewLog(logging.REMOVE_NEWLY_NAMED_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-			if err != nil {
-				gf.logging.RegisterNewLog(logging.REMOVE_NEWLY_NAMED_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.REMOVE_NEWLY_NAMED_FILE_OPS, err.Error()), true)
-				return
+			// bring the original file back, then unstage and remove the newly named one
+			operationType = logging.REVERT_ORIGINAL_FILE_OPS
+			commands = [][]string{
+				{"reset", "--", literalPathspec(file.OldFilePathname)},
+				{"checkout", "--", literalPathspec(file.OldFilePathname)},
+				{"reset", "--", literalPathspec(file.NewFilePathname)},
+				{"clean", "-f", "--", literalPathspec(file.NewFilePathname)},
 			}
 			needFilesStatusRefetch = true
 		}
 
-		if needToRunExecutor {
-			changesDiscardCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-			err := changesDiscardCmdExecutor.Run()
-			gf.logging.RegisterNewLog(logging.DISCARD_FILE_CHANGES_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-			if err != nil {
-				gf.logging.RegisterNewLog(logging.DISCARD_FILE_CHANGES_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.DISCARD_FILE_CHANGES_OPS, err.Error()), true)
+		var err error
+		for _, gitArgs := range commands {
+			if err = runOperation(gf.logging, operationType, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs); err != nil {
+				break
 			}
 		}
 
@@ -750,7 +421,9 @@ func (gf *GitFiles) DiscardFileChanges(filePathName string, discardType string) 
 				gf.updateChannel <- GIT_FILES_STATUS_UPDATE
 			}()
 		}
+		return err
 	}
+	return nil
 }
 
 // ------------------------------------
@@ -758,9 +431,9 @@ func (gf *GitFiles) DiscardFileChanges(filePathName string, discardType string) 
 //	Resolve a conflicted file using the specified resolution strategy
 //
 // ------------------------------------
-func (gf *GitFiles) GitResolveConflict(filePathName string, resolveType string) {
+func (gf *GitFiles) GitResolveConflict(filePathName string, resolveType string) error {
 	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gf.gitProcessLock.ReleaseGitOpsLock()
 
@@ -769,243 +442,56 @@ func (gf *GitFiles) GitResolveConflict(filePathName string, resolveType string) 
 	file, fileIndexExist := gf.fileStatusByPath(filePathName)
 	if fileIndexExist {
 		if !file.HasConflict {
-			return
+			return nil
 		}
 		switch resolveType {
 		case RESETCONFLICT:
 			gitArgs = []string{"checkout", "-m", "--", literalPathspec(filePathName)}
 		case CONFLICTACCEPTOURSCHANGES:
 			gitArgs = []string{"checkout", "--ours", "--", literalPathspec(filePathName)}
-			// "D" in the index column means our side deleted the file (DU, DD): accepting ours is removing it
-			if file.IndexState == "D" {
+			if !gf.hasConflictStage(filePathName, "2") {
 				gitArgs = []string{"rm", "--quiet", "--", literalPathspec(filePathName)}
 			}
 		case CONFLICTACCEPTTHEIRSCHANGES:
 			gitArgs = []string{"checkout", "--theirs", "--", literalPathspec(filePathName)}
-			// "D" in the worktree column means their side deleted the file (UD, DD): accepting theirs is removing it
-			if file.WorkTree == "D" {
+			if !gf.hasConflictStage(filePathName, "3") {
 				gitArgs = []string{"rm", "--quiet", "--", literalPathspec(filePathName)}
 			}
 		default:
-			return
+			return nil
 		}
-		changesDiscardCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-		err := changesDiscardCmdExecutor.Run()
-		gf.logging.RegisterNewLog(logging.DISCARD_FILE_CHANGES_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-		if err != nil {
-			gf.logging.RegisterNewLog(logging.RESOLVE_CONFLICT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.RESOLVE_CONFLICT_OPS, err.Error()), true)
+		commands := [][]string{gitArgs}
+		if gitArgs[0] == "checkout" && resolveType != RESETCONFLICT {
+			// staging the chosen version marks the conflict as resolved
+			commands = append(commands, []string{"add", "--force", "--", literalPathspec(filePathName)})
+		}
+		for _, gitArgs := range commands {
+			if err := runOperation(gf.logging, logging.RESOLVE_CONFLICT_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs); err != nil {
+				return err
+			}
 		}
 	}
+	return nil
 }
 
 // ------------------------------------
 //
-//		       Discard Line Change
-//	  * GitDiscardFileLineChange discards a specific line change from either the Index (unstage) or the Worktree (discard).
-//	    It works by generating a "reverse patch" for that specific line and applying it via 'git apply'.
+//	Report whether the index holds the given version of a conflicted file: stage 2 is ours, stage 3
+//	is theirs. A side without a version has deleted, moved or never had the file, so accepting
+//	that side removes the file.
 //
 // ------------------------------------
-func (gf *GitFiles) GitDiscardFileLineChange(filePathName string, diffContentStringArray []string, startFromIndex int, discardLineIndex int, stageStatus string) {
-	// Acquire Git process lock to ensure no other Git operations are running concurrently.
-	if !gf.gitProcessLock.CanProceedWithGitOps() {
-		return
+func (gf *GitFiles) hasConflictStage(filePathName string, stage string) bool {
+	output, err := executor.GittiCmdExecutor.RunGitCmd([]string{"ls-files", "--unmerged", "-z", "--", literalPathspec(filePathName)}, false).Output()
+	if err != nil {
+		return true
 	}
-	defer gf.gitProcessLock.ReleaseGitOpsLock()
-
-	// Calculate the index of the line relative to the start of the diff chunk
-	actualDiscardLineIndex := discardLineIndex - startFromIndex
-
-	// Bounds check to prevent panic and ensure we only process modified lines (+/-)
-	if actualDiscardLineIndex < 0 || actualDiscardLineIndex >= len(diffContentStringArray) {
-		gf.logging.RegisterNewLog(logging.DISCARD_LINE_CHANGES_OPS, "", logging.WARN, "Invalid line index which will cause panic", false)
-		return
-	}
-	selectedLine := diffContentStringArray[actualDiscardLineIndex]
-	isHunkLine := actualDiscardLineIndex > diffHunkStartIndex(diffContentStringArray)
-	isAddition := isHunkLine && strings.HasPrefix(selectedLine, "+")
-	isDeletion := isHunkLine && strings.HasPrefix(selectedLine, "-")
-	if !isAddition && !isDeletion {
-		gf.logging.RegisterNewLog(logging.DISCARD_LINE_CHANGES_OPS, "", logging.WARN, "Selected line is not a modified line", false)
-		return
-	}
-
-	_, fileIndexExist := gf.fileStatusByPath(filePathName)
-	if fileIndexExist {
-		// Create a temporary patch file.
-		// This file will hold the unified diff content for the specific line we want to reverse.
-		tempPatchFile, createErr := os.CreateTemp("", "gitti-patch-discard-line-change-*")
-		if createErr != nil {
-			gf.logging.RegisterNewLog(logging.DISCARD_LINE_CHANGES_OPS, "", logging.ERROR, fmt.Sprintf("[CREATE TEMP FILE ERROR]: %s", createErr.Error()), false)
-			return
-		}
-		// Ensure the file is cleaned up (deleted) after function exits
-		defer os.Remove(tempPatchFile.Name())
-
-		var gitArgs []string
-		var writeErr error
-
-		// Generate and write the patch content.
-		// We reuse generateStageLinePatchString because the patch structure is the same.
-		_, writeErr = tempPatchFile.WriteString(generateDiscardLinePatchString(diffContentStringArray, actualDiscardLineIndex, filePathName))
-		if writeErr != nil {
-			gf.logging.RegisterNewLog(logging.DISCARD_LINE_CHANGES_OPS, "", logging.ERROR, fmt.Sprintf("[WRITE TEMP FILE ERROR]: %s", writeErr.Error()), false)
-			tempPatchFile.Close() // Close before return
-			return
-		}
-		// Close the file descriptor so Git can read it safely
-		closeErr := tempPatchFile.Close()
-		if closeErr != nil {
-			gf.logging.RegisterNewLog(logging.DISCARD_LINE_CHANGES_OPS, "", logging.ERROR, fmt.Sprintf("[CLOSE TEMP FILE ERROR]: %s", closeErr.Error()), false)
-			return
-		}
-
-		switch stageStatus {
-		case STAGE:
-			gitArgs = []string{"apply", "--cached", "--unidiff-zero", "--recount", "--whitespace=nowarn", tempPatchFile.Name()}
-		case UNSTAGE:
-			gitArgs = []string{"apply", "--unidiff-zero", "--recount", "--whitespace=nowarn", tempPatchFile.Name()}
-		}
-
-		discardLineCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-		err := discardLineCmdExecutor.Run()
-		gf.logging.RegisterNewLog(logging.DISCARD_LINE_CHANGES_OPS, strings.Join(gitArgs, " "), logging.INFO, "", false)
-		if err != nil {
-			gf.logging.RegisterNewLog(logging.DISCARD_LINE_CHANGES_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.DISCARD_LINE_CHANGES_OPS, err.Error()), false)
-		}
-		// Update file status to reflect changes
-		gf.GetGitFilesStatus()
-		gf.updateChannel <- GIT_EDIT_LINE_DETAILS_AND_FILES_UPDATE
-
-	}
-}
-
-// ------------------------------------
-//
-//	generateDiscardLinePatchString constructs a unified diff patch that inverses the change of a single line.
-//	To make the patch apply cleanly even if there are other changes in the same chunk:
-//	1. The TARGET line's operator is swapped (+ becomes -, - becomes +) to "undo" it.
-//	2. OTHER added lines (+) are converted to context space (' ') because they already exist in the target state.
-//	3. OTHER deleted lines (-) are skipped because they do not exist in the target state.
-//	4. Special /dev/null paths are transformed to actual file paths for newly added/deleted files.
-//
-// ------------------------------------
-func generateDiscardLinePatchString(diffContentStringArray []string, actualDiscardLineIndex int, filePathName string) string {
-	var discardLinePatchString strings.Builder
-
-	lastLineWasSkipped := false
-	// header lines (diff, index, ---, +++) only appear before the first hunk; inside a hunk
-	// a "--- x" line is the deletion of "-- x", so classify lines by position, not by prefix
-	hunkStartIndex := diffHunkStartIndex(diffContentStringArray)
-	for index, diffLine := range diffContentStringArray {
-		isHunkLine := index > hunkStartIndex
-		if utf8.RuneCountInString(diffLine) > 0 {
-			// ---------------------------------------------------------
-			// HANDLE SPECIAL MARKERS AND HEADERS
-			// ---------------------------------------------------------
-			if strings.HasPrefix(diffLine, "\\ No newline") {
-				if lastLineWasSkipped {
-					continue
-				}
-				discardLinePatchString.WriteString(diffLine)
-				discardLinePatchString.WriteString("\n")
-				continue
-			}
-			// Skip "new file mode" and "deleted file mode" headers
-			if !isHunkLine && (strings.HasPrefix(diffLine, "new file mode") || strings.HasPrefix(diffLine, "deleted file mode")) {
-				continue
-			}
-			// Transform /dev/null paths for newly added files
-			// For discarding from the worktree, we need --- a/file, not --- /dev/null
-			if !isHunkLine && strings.HasPrefix(diffLine, "--- /dev/null") {
-				discardLinePatchString.WriteString("--- ")
-				discardLinePatchString.WriteString(patchHeaderFilePathName("a/", filePathName))
-				discardLinePatchString.WriteString("\n")
-				lastLineWasSkipped = false
-				continue
-			}
-			// Transform /dev/null paths for deleted files
-			// For discarding deletions, we might need +++ b/file instead of +++ /dev/null
-			if !isHunkLine && strings.HasPrefix(diffLine, "+++ /dev/null") {
-				discardLinePatchString.WriteString("+++ ")
-				discardLinePatchString.WriteString(patchHeaderFilePathName("b/", filePathName))
-				discardLinePatchString.WriteString("\n")
-				lastLineWasSkipped = false
-				continue
-			}
-
-			// TARGET LINE: Swap the operator to reverse the change
-			if index == actualDiscardLineIndex {
-				if utf8.RuneCountInString(diffLine) > 1 {
-					if isHunkLine && strings.HasPrefix(diffLine, "-") {
-						// Undoing a deletion means adding it back
-						discardLinePatchString.WriteString("+")
-						discardLinePatchString.WriteString(diffLine[1:])
-						discardLinePatchString.WriteString("\n")
-					} else if isHunkLine && strings.HasPrefix(diffLine, "+") {
-						// Undoing an addition means removing it
-						discardLinePatchString.WriteString("-")
-						discardLinePatchString.WriteString(diffLine[1:])
-						discardLinePatchString.WriteString("\n")
-					} else {
-						discardLinePatchString.WriteString(diffLine)
-						discardLinePatchString.WriteString("\n")
-					}
-				} else {
-					// Handle empty lines with just the +/- operator
-					if isHunkLine && strings.HasPrefix(diffLine, "-") {
-						discardLinePatchString.WriteString("+\n")
-					} else if isHunkLine && strings.HasPrefix(diffLine, "+") {
-						discardLinePatchString.WriteString("-\n")
-					} else {
-						discardLinePatchString.WriteString(" \n")
-					}
-				}
-				lastLineWasSkipped = false
-			} else {
-				// OTHER LINES in the chunk: We "normalize" them so the patch only targets our line.
-				if isHunkLine && strings.HasPrefix(diffLine, "+") {
-					// Convert addition to context: this line is already in the file/index, so
-					// for the patch to apply, it should be treated as existing context.
-					if utf8.RuneCountInString(diffLine) > 1 {
-						discardLinePatchString.WriteString(" ")
-						discardLinePatchString.WriteString(diffLine[1:])
-						discardLinePatchString.WriteString("\n")
-					} else {
-						discardLinePatchString.WriteString(" \n")
-					}
-					lastLineWasSkipped = false
-				} else if isHunkLine && strings.HasPrefix(diffLine, "-") {
-					// Skip deletion: this line is already gone in the file/index, so it
-					// doesn't exist to be used as context or modified.
-					lastLineWasSkipped = true
-					continue
-				} else {
-					// Keep existing context lines (including ---, +++, diff, index, @@) as is.
-					discardLinePatchString.WriteString(diffLine)
-					discardLinePatchString.WriteString("\n")
-					lastLineWasSkipped = false
-				}
-			}
-		} else {
-			discardLinePatchString.WriteString("\n")
-			lastLineWasSkipped = false
+	// each entry is "<mode> <hash> <stage>\t<path>"
+	for entry := range strings.SplitSeq(string(output), "\x00") {
+		info, _, _ := strings.Cut(entry, "\t")
+		if strings.HasSuffix(info, " "+stage) {
+			return true
 		}
 	}
-
-	return discardLinePatchString.String()
-}
-
-// ------------------------------------
-//
-//	Return the index of the first hunk header ("@@ ...") in a diff, or len(lines) if there is none.
-//	Lines after it are hunk lines (context, additions, deletions, "\ No newline" markers).
-//
-// ------------------------------------
-func diffHunkStartIndex(lines []string) int {
-	for index, line := range lines {
-		if strings.HasPrefix(line, "@@") {
-			return index
-		}
-	}
-	return len(lines)
+	return false
 }

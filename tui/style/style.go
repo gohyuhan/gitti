@@ -28,12 +28,12 @@ var (
 	// list component style
 	ItemStyle         = NewStyle
 	SelectedItemStyle = NewStyle.Foreground(ColorBlueSoft)
-	PaginationStyle   = NewStyle
 
 	// Styles
 	TitleStyle                                     = NewStyle.Bold(true)
 	TitleCurrentComponentStyle                     = NewStyle.Foreground(ColorPurpleVibrant)
 	TitleNonCurrentComponentStyle                  = NewStyle.Foreground(ColorPurpleSoft).Faint(true)
+	PanelFooterStyle                               = NewStyle.Foreground(ColorBlueMuted)
 	PromptTitleStyle                               = NewStyle.Foreground(ColorPurpleSoft).Bold(true)
 	BottomKeyBindingStyle                          = NewStyle.Foreground(ColorCyanSoft)
 	PanelBorderStyle                               = NewStyle.Border(lipgloss.RoundedBorder()).Padding(0).Margin(0).BorderForeground(ColorBlueGrayMuted)
@@ -46,8 +46,6 @@ var (
 	KeyBindingKeyMappingInfoStyle                  = NewStyle.Foreground(ColorCyanSoft)
 	FeatureInfoLineStyle                           = NewStyle.Foreground(ColorCyanSoft)
 	KeyBindingAndFeatureInstructionsWarnStyle      = NewStyle.Foreground(ColorYellowWarm)
-	DiffOldLineStyle                               = NewStyle.Foreground(ColorError)
-	DiffNewLineStyle                               = NewStyle.Foreground(ColorGreenSoft)
 	StagedFileStyle                                = NewStyle.Foreground(ColorGreenSoft)
 	UnstagedFileStyle                              = NewStyle.Foreground(ColorError)
 	LocalStatusStyle                               = NewStyle.Foreground(ColorGreenSoft)
@@ -55,6 +53,9 @@ var (
 	StashIdStyle                                   = NewStyle.Foreground(ColorYellowWarm)
 	StashMessageStyle                              = NewStyle.Foreground(ColorYellowSoft)
 	StashFilePathStyle                             = NewStyle.Foreground(ColorCyanSoft)
+	SelectedTextStyle                              = NewStyle.Reverse(true)
+	SearchMatchStyle                               = NewStyle.Foreground(ColorYellowWarm).Underline(true)
+	CurrentSearchMatchStyle                        = NewStyle.Foreground(lipgloss.Color("#1A1B26")).Background(ColorYellowWarm)
 	ErrorStyle                                     = NewStyle.Foreground(ColorError)
 )
 

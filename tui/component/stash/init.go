@@ -1,9 +1,7 @@
 package stash
 
 import (
-	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 
@@ -25,8 +23,6 @@ func InitStashList(m *types.GittiModel) bool {
 	previousSelectedStash := m.CurrentRepoStashInfoList.SelectedItem()
 	selectedStashPosition := -1
 
-	titleWidthLimit := m.WindowLeftPanelWidth - constant.ListItemOrTitleWidthPad - 2
-
 	if previousSelectedStash != nil {
 		for index, stashInfo := range latestStashArray {
 			if stashInfo.Id == previousSelectedStash.(GitStashItem).Id {
@@ -43,20 +39,7 @@ func InitStashList(m *types.GittiModel) bool {
 
 	previousStashCount := len(m.CurrentRepoStashInfoList.Items())
 
-	m.CurrentRepoStashInfoList = list.New(items, GitStashItemDelegate{}, m.WindowLeftPanelWidth, m.StashComponentPanelHeight)
-	m.CurrentRepoStashInfoList.SetShowPagination(false)
-	m.CurrentRepoStashInfoList.SetShowStatusBar(false)
-	m.CurrentRepoStashInfoList.SetFilteringEnabled(false)
-	m.CurrentRepoStashInfoList.SetShowFilter(false)
-	m.CurrentRepoStashInfoList.Title = ansi.Truncate(ConstructStashComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoStashInfoList.Styles.Title = style.TitleStyle
-	m.CurrentRepoStashInfoList.Styles.TitleBar = style.NewStyle
-	m.CurrentRepoStashInfoList.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-
-	// Custom Help Model for Count Display
-	m.CurrentRepoStashInfoList.SetShowHelp(true)
-	m.CurrentRepoStashInfoList.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
-	m.CurrentRepoStashInfoList.AdditionalShortHelpKeys = utils.ListCounterHelper(m, &m.CurrentRepoStashInfoList, constant.StashComponentPanel)
+	m.CurrentRepoStashInfoList = utils.NewPanelList(&m.CurrentRepoStashInfoList, items, GitStashItemDelegate{})
 
 	if len(items) < 1 {
 		return len(items) != previousStashCount

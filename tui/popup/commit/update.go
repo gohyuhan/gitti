@@ -3,9 +3,12 @@ package commit
 import (
 	"strings"
 
-	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/motion"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -16,9 +19,9 @@ import (
 //
 // ------------------------------------
 func UpdatePopUpCommitOutputViewPort(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*GitCommitPopUpModel)
+	popUp, ok := m.PopUp.(*GitCommitPopUpModel)
 	if ok {
-		popUp.GitCommitOutputViewport.SetWidth(min(constant.MaxCommitPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+		popUp.GitCommitOutputViewport.SetWidth(utils.PopUpWidth(m) - 4)
 		popUp.GitCommitOutputViewport.SetYOffset(popUp.GitCommitOutputViewport.YOffset())
 		var gitCommitOutputLogString strings.Builder
 		logs := m.GitOperations.GitCommit.GitCommitOutput()
@@ -27,7 +30,7 @@ func UpdatePopUpCommitOutputViewPort(m *types.GittiModel) {
 			gitCommitOutputLogString.WriteString(logLine)
 			gitCommitOutputLogString.WriteRune('\n')
 		}
-		popUp.GitCommitOutputViewport.SetContent(gitCommitOutputLogString.String())
+		textview.SetText(m, &popUp.GitCommitOutputViewport, gitCommitOutputLogString.String())
 		popUp.GitCommitOutputViewport.PageDown()
 	}
 }
@@ -41,9 +44,9 @@ func UpdatePopUpCommitOutputViewPort(m *types.GittiModel) {
 //
 // ------------------------------------
 func UpdatePopUpAmendCommitOutputViewPort(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*GitAmendCommitPopUpModel)
+	popUp, ok := m.PopUp.(*GitAmendCommitPopUpModel)
 	if ok {
-		popUp.GitAmendCommitOutputViewport.SetWidth(min(constant.MaxAmendCommitPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+		popUp.GitAmendCommitOutputViewport.SetWidth(utils.PopUpWidth(m) - 4)
 		popUp.GitAmendCommitOutputViewport.SetYOffset(popUp.GitAmendCommitOutputViewport.YOffset())
 		var gitCommitOutputLogString strings.Builder
 		logs := m.GitOperations.GitCommit.GitCommitOutput()
@@ -52,7 +55,7 @@ func UpdatePopUpAmendCommitOutputViewPort(m *types.GittiModel) {
 			gitCommitOutputLogString.WriteString(logLine)
 			gitCommitOutputLogString.WriteRune('\n')
 		}
-		popUp.GitAmendCommitOutputViewport.SetContent(gitCommitOutputLogString.String())
+		textview.SetText(m, &popUp.GitAmendCommitOutputViewport, gitCommitOutputLogString.String())
 		popUp.GitAmendCommitOutputViewport.PageDown()
 	}
 }
@@ -61,12 +64,13 @@ func UpdatePopUpAmendCommitOutputViewPort(m *types.GittiModel) {
 //
 //	Handle the async git commit result event. Clears the IsProcessing flag and
 //	resets both text inputs on success; sets HasError on failure. No-ops if the
-//	popup is not the active commit popup or the operation was cancelled.
+//	popup is not the active commit popup or the result is of an
+//	older or cancelled run.
 //
 // ------------------------------------
 func UpdateGitCommitResultEvent(m *types.GittiModel, data types.GitCommitResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*GitCommitPopUpModel)
-	if !ok || popUp.IsCancelled.Load() {
+	popUp, ok := m.PopUp.(*GitCommitPopUpModel)
+	if !ok || (types.PopUpRun{PopUp: popUp, Run: popUp.Run}) != data.PopUpRun {
 		return
 	}
 
@@ -76,6 +80,7 @@ func UpdateGitCommitResultEvent(m *types.GittiModel, data types.GitCommitResultE
 		popUp.ProcessSuccess.Store(true)
 		popUp.MessageTextInput.Reset()
 		popUp.DescriptionTextAreaInput.Reset()
+		motion.Play(m, types.Effect{Animation: settings.AnimationCommit, PopUp: popUp})
 		return
 	}
 
@@ -87,12 +92,13 @@ func UpdateGitCommitResultEvent(m *types.GittiModel, data types.GitCommitResultE
 //
 //	Handle the async git amend-commit result event. Clears the IsProcessing flag
 //	and resets both text inputs on success; sets HasError on failure. No-ops if
-//	the popup is not the active amend-commit popup or the operation was cancelled.
+//	the popup is not the active amend-commit popup or the result is of an
+//	older or cancelled run.
 //
 // ------------------------------------
 func UpdateGitAmendCommitResultEvent(m *types.GittiModel, data types.GitAmendCommitResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*GitAmendCommitPopUpModel)
-	if !ok || popUp.IsCancelled.Load() {
+	popUp, ok := m.PopUp.(*GitAmendCommitPopUpModel)
+	if !ok || (types.PopUpRun{PopUp: popUp, Run: popUp.Run}) != data.PopUpRun {
 		return
 	}
 
@@ -102,6 +108,7 @@ func UpdateGitAmendCommitResultEvent(m *types.GittiModel, data types.GitAmendCom
 		popUp.ProcessSuccess.Store(true)
 		popUp.MessageTextInput.Reset()
 		popUp.DescriptionTextAreaInput.Reset()
+		motion.Play(m, types.Effect{Animation: settings.AnimationCommit, PopUp: popUp})
 		return
 	}
 

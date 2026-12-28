@@ -6,7 +6,7 @@ import (
 	"charm.land/bubbles/v2/list"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -43,8 +43,8 @@ func InitGitResolveConflictOptionPopUpModel(m *types.GittiModel, fileDisplayName
 		items = append(items, GitResolveConflictOptionItem(resolveConflictOption))
 	}
 
-	width := (min(constant.MaxGitResolveConflictOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	rROL := list.New(items, GitResolveConflictOptionDelegate{}, width, constant.PopUpGitResolveConflictOptionPopUpHeight)
+	width := utils.PopUpWidth(m) - 4
+	rROL := list.New(items, option.Delegate{}, width, 0)
 	rROL.SetShowPagination(false)
 	rROL.SetShowStatusBar(false)
 	rROL.SetFilteringEnabled(false)
@@ -54,12 +54,12 @@ func InitGitResolveConflictOptionPopUpModel(m *types.GittiModel, fileDisplayName
 	rROL.SetShowHelp(true)
 	rROL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	rROL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	rROL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &rROL, constant.MaxGitResolveConflictOptionPopUpWidth)
+	rROL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &rROL)
 
 	popUpModel := &GitResolveConflictOptionPopUpModel{
 		ResolveConflictOptionList: rROL,
 		FilePathName:              filePathName,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

@@ -67,7 +67,7 @@ func (d GitWorktreeItemDelegate) Render(w io.Writer, m list.Model, index int, li
 	if i.IsPrunable {
 		iconPrefix += "\uea81 "
 	}
-	str := iconPrefix + utils.TruncateString(i.WorktreePath, componentWidth-utf8.RuneCountInString(iconPrefix))
+	str := iconPrefix + utils.TruncateStringLeft(i.WorktreePath, componentWidth-utf8.RuneCountInString(iconPrefix))
 
 	fmt.Fprint(w, fn(str, i.IsPrunable))
 }

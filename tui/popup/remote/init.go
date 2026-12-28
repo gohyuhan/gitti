@@ -4,11 +4,15 @@ import (
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
+	tea "charm.land/bubbletea/v2"
 
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -39,21 +43,18 @@ func InitAddRemotePromptPopUpModel(m *types.GittiModel, noInitialRemote bool) {
 	vp.MouseWheelEnabled = true
 	vp.MouseWheelDelta = 1
 	vp.SetHeight(constant.PopUpAddRemoteOutputViewPortHeight)
-	vp.SetWidth(min(constant.MaxAddRemotePromptPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	vp.SetWidth(utils.PopUpWidth(m) - 4)
 
 	popUpModel := &AddRemotePromptPopUpModel{
 		RemoteNameTextInput:     RemoteNameTextInput,
 		RemoteUrlTextInput:      RemoteUrlTextInput,
-		TotalInputCount:         2,
-		CurrentActiveInputIndex: 1,
 		AddRemoteOutputViewport: vp,
 		NoInitialRemote:         noInitialRemote,
 	}
 	popUpModel.IsProcessing.Store(false)
 	popUpModel.HasError.Store(false)
 	popUpModel.ProcessSuccess.Store(false)
-	popUpModel.IsCancelled.Store(false)
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -62,22 +63,22 @@ func InitAddRemotePromptPopUpModel(m *types.GittiModel, noInitialRemote bool) {
 //	configured remotes so the user can pick one for the given action (e.g. push).
 //
 // ------------------------------------
-func InitChooseRemotePopUpModel(m *types.GittiModel, remoteList []git.GitRemoteInfo, action string) {
+func InitChooseRemotePopUpModel(m *types.GittiModel, remoteList []git.GitRemoteInfo, choose func(m *types.GittiModel, remoteName string) tea.Cmd) {
 	items := make([]list.Item, 0, len(remoteList))
 	for _, remote := range remoteList {
 		items = append(items, GitRemoteItem(remote))
 	}
-	width := (min(constant.MaxChooseRemotePopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	rL := list.New(items, GitRemoteItemDelegate{}, width, constant.PopUpChooseRemoteHeight)
+	width := utils.PopUpWidth(m) - 4
+	rL := list.New(items, option.Delegate{}, width, 0)
 	rL.SetShowPagination(false)
 	rL.SetShowStatusBar(false)
 	rL.SetFilteringEnabled(false)
 	rL.SetShowHelp(false)
 	rL.SetShowTitle(false)
 
-	m.PopUpModel = &ChooseRemotePopUpModel{
+	m.PopUp = &ChooseRemotePopUpModel{
 		RemoteList: rL,
-		Action:     action,
+		Choose:     choose,
 	}
 }
 
@@ -88,7 +89,7 @@ func InitChooseRemotePopUpModel(m *types.GittiModel, remoteList []git.GitRemoteI
 //
 // ------------------------------------
 func InitRemoveRemoteConfirmationPopUpModel(m *types.GittiModel, name string, url string, fetch bool, push bool) {
-	m.PopUpModel = &RemoveRemoteConfirmationPopUpModel{
+	m.PopUp = &RemoveRemoteConfirmationPopUpModel{
 		RemoteName: name,
 		RemoteUrl:  url,
 		Fetch:      fetch,
@@ -104,7 +105,7 @@ func InitRemoveRemoteConfirmationPopUpModel(m *types.GittiModel, name string, ur
 //
 // ------------------------------------
 func InitRemoteAsTrackingUpstreamConfirmationPopUpModel(m *types.GittiModel, name string, url string) {
-	m.PopUpModel = &RemoteAsTrackingUpstreamConfirmationPopUpModel{
+	m.PopUp = &RemoteAsTrackingUpstreamConfirmationPopUpModel{
 		RemoteName: name,
 		RemoteUrl:  url,
 	}
@@ -129,12 +130,45 @@ func InitEditRemotePromptPopUpModel(m *types.GittiModel, oldRemoteName string, o
 	RemoteUrlTextInput.SetVirtualCursor(true)
 
 	popUpModel := &EditRemotePromptPopUpModel{
-		OldRemoteName:           oldRemoteName,
-		OldRemoteUrl:            oldRemoteUrl,
-		NewRemoteNameTextInput:  RemoteNameTextInput,
-		NewRemoteUrlTextInput:   RemoteUrlTextInput,
-		TotalInputCount:         2,
-		CurrentActiveInputIndex: 1,
+		OldRemoteName:          oldRemoteName,
+		OldRemoteUrl:           oldRemoteUrl,
+		NewRemoteNameTextInput: RemoteNameTextInput,
+		NewRemoteUrlTextInput:  RemoteUrlTextInput,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
+}
+
+// ------------------------------------
+//
+//	Open the popup to add a remote, with what was typed in when it was closed before
+//
+// ------------------------------------
+func OpenAddRemote(m *types.GittiModel) {
+	if draft, ok := m.AddRemoteDraft.(*AddRemotePromptPopUpModel); ok {
+		m.PopUp, m.AddRemoteDraft = draft, nil
+		textview.SetText(m, &draft.AddRemoteOutputViewport, "")
+		return
+	}
+	InitAddRemotePromptPopUpModel(m, true)
+}
+
+// ------------------------------------
+//
+//	Do something with a remote: with the only one, or with the one that the user chooses. Without
+//	any remote the popup to add one opens instead.
+//
+// ------------------------------------
+func WithRemote(m *types.GittiModel, remotesOf func() []git.GitRemoteInfo, choose func(m *types.GittiModel, remoteName string) tea.Cmd) tea.Cmd {
+	if !m.GitOperations.GitRemote.CheckRemoteExist(false) {
+		OpenAddRemote(m)
+		return nil
+	}
+	remotes := remotesOf()
+	if len(remotes) == 1 {
+		return choose(m, remotes[0].Name)
+	}
+	if len(remotes) > 1 {
+		InitChooseRemotePopUpModel(m, remotes, choose)
+	}
+	return nil
 }

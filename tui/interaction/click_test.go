@@ -14,6 +14,9 @@ import (
 	"github.com/gohyuhan/gitti/tui/component/commitfiles"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/initialize"
+	"github.com/gohyuhan/gitti/tui/internal/apptest"
+	"github.com/gohyuhan/gitti/tui/layout"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 func TestClickOnCommitFilesComponentPanel(t *testing.T) {
@@ -31,31 +34,26 @@ func TestClickOnCommitFilesComponentPanel(t *testing.T) {
 	}
 
 	m := initialize.InitGittiModel(tuiUpdateChan, ".", "gitti", gitOps, logger, daemonUpdateChan, gitUpdateChan)
+	t.Cleanup(func() { apptest.FinishBackgroundWork(t, m) })
 
 	// Set up layout dimensions
-	m.WindowLeftPanelWidth = 50
-	m.LocalBranchesComponentPanelHeight = 5
-	m.ModifiedFilesComponentPanelHeight = 5
-	m.CommitLogComponentPanelHeight = 10
-	m.StashComponentPanelHeight = 5
-	m.DetailComponentPanelHeight = 20
+	m.CurrentSelectedComponent = constant.CommitFilesComponentPanel
+	m.Width, m.Height = 140, 45
+	layout.Arrange(m)
 
 	// Set up commit files list
 	items := []list.Item{
 		commitfiles.GitCommitFileItem{CommitHash: "c1", Status: "M", FilePathname: "file1.txt"},
 		commitfiles.GitCommitFileItem{CommitHash: "c1", Status: "A", FilePathname: "file2.txt"},
 	}
-	m.CurrentRepoCommitFilesList = list.New(items, commitfiles.GitCommitFileItemDelegate{}, 48, 10)
+	m.CurrentRepoCommitFilesList = utils.NewPanelList(&list.Model{}, items, commitfiles.GitCommitFileItemDelegate{})
+	m.CurrentRepoCommitFilesList.SetSize(48, 10)
 	m.CurrentSelectedComponent = constant.CommitFilesComponentPanel
 
 	// 1. Click on second item of commit files panel
-	// Panel 0: 3 rows (top 0 to 2)
-	// Panel 1: 5+2 = 7 rows (top 3 to 9)
-	// Panel 2: 5+2 = 7 rows (top 10 to 16)
-	// Panel 3: top = 17. Border is 17, title is 18, row 0 is 19, row 1 is 20.
 	clickMsg := tea.MouseClickMsg(tea.Mouse{
 		X:      10,
-		Y:      20,
+		Y:      m.Places.Left[3].Y + 2, // below the border and the first row
 		Button: tea.MouseLeft,
 	})
 
@@ -68,7 +66,7 @@ func TestClickOnCommitFilesComponentPanel(t *testing.T) {
 		t.Fatalf("expected commit files list index to be 1, got %d", m.CurrentRepoCommitFilesList.Index())
 	}
 
-	// 2. Click on detail panel (right side, x > 51, y < 20)
+	// 2. Click on detail panel
 	clickDetailMsg := tea.MouseClickMsg(tea.Mouse{
 		X:      60,
 		Y:      10,

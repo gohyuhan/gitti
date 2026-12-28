@@ -84,6 +84,8 @@ func TestGitCommitFileItemDelegateRender(t *testing.T) {
 }
 
 func TestInitCommitFilesList(t *testing.T) {
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	dir := t.TempDir()
 	run := func(args ...string) string {
 		cmd := exec.Command("git", args...)
@@ -122,13 +124,12 @@ func TestInitCommitFilesList(t *testing.T) {
 		GitOperations: &api.GitOperations{
 			GitCommitLog: commitLog,
 		},
-		WindowLeftPanelWidth:          60,
-		CommitLogComponentPanelHeight: 20,
-		PanelFilterQuery:              make(map[string]string),
+		PanelFilterQuery: make(map[string]string),
 	}
 
 	ctx := context.Background()
-	LoadCommitFiles(ctx, m, hash)
+	m.CommitFilesCommitHash = hash
+	m.CommitFilesCache = ReadCommitFiles(ctx, m.GitOperations.GitCommitLog, hash)
 	hasFiles := InitCommitFilesList(m)
 	if !hasFiles {
 		t.Fatalf("expected InitCommitFilesList to return true")

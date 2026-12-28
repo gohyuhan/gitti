@@ -5,12 +5,12 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
-	"charm.land/lipgloss/v2"
 	"github.com/fsnotify/fsnotify"
 
 	"github.com/gohyuhan/gitti/api/git"
@@ -24,16 +24,19 @@ type GitDaemon struct {
 	debounceDur                         time.Duration
 	gitFilesActiveRefreshDur            time.Duration
 	gitRemoteSyncStatusActiveRefreshDur time.Duration
-	isGitBranchPassiveRunning           atomic.Bool
-	isGitBranchFetchRequested           atomic.Bool // a branch fetch was asked for; see RequestBranchFetch
-	isGitFilesPassiveActiveRunning      atomic.Bool
-	isGitCommitLogPassiveRunning        atomic.Bool
-	isGitRefLogPassiveRunning           atomic.Bool
-	isGitStashPassiveRunning            atomic.Bool
-	isGitRemoteSyncStatusActiveRunning  atomic.Bool
-	isGitTagPassiveRunning              atomic.Bool
-	isGitRemotePassiveRunning           atomic.Bool
-	isGitWorktreePassiveRunning         atomic.Bool
+	files                               refresher
+	branches                            refresher
+	remoteSync                          refresher // fetches from the remote first when isFetchRequested is set
+	commitLog                           refresher
+	refLog                              refresher
+	stashes                             refresher
+	tags                                refresher
+	remotes                             refresher
+	worktrees                           refresher
+	isFetchRequested                    atomic.Bool
+	outdated                            map[*refresher]bool // changed since the last refresh; only the event loop uses it
+	newlyWatched                        chan string         // folders whose changes are watched from now on
+	isFetchRequestedByUser              atomic.Bool
 	watcherTimer                        *time.Timer
 	gitFilesActiveTimer                 *time.Timer
 	gitRemoteSyncStatusActiveTimer      *time.Timer
@@ -78,20 +81,15 @@ func InitGitDaemon(absoluteMainGitPath string, updateChannel chan string, gitOpe
 		gitRemoteSyncStatusActiveTimer:      time.NewTimer(gitRemoteSyncStatusActiveRefreshDur),
 		stopChannel:                         make(chan struct{}),
 		errorLog:                            make([]error, 0),
+		outdated:                            make(map[*refresher]bool),
+		newlyWatched:                        make(chan string),
 		updateChannel:                       updateChannel,
 		daemonReceiverChannel:               daemonReceiverChannel,
 		allowCommitGraphWrite:               allowCommitGraphWrite,
 		gittiLogger:                         gittiLogger,
 	}
 	gd.gitOperations.Store(gitOperations)
-	gd.isGitFilesPassiveActiveRunning.Store(false)
-	gd.isGitRemoteSyncStatusActiveRunning.Store(false)
-	gd.isGitBranchPassiveRunning.Store(false)
-	gd.isGitCommitLogPassiveRunning.Store(false)
-	gd.isGitRefLogPassiveRunning.Store(false)
-	gd.isGitStashPassiveRunning.Store(false)
-	gd.isGitTagPassiveRunning.Store(false)
-	gd.isGitRemotePassiveRunning.Store(false)
+	gd.initRefreshers()
 	gd.watcherTimer.Stop()
 	gd.gitFilesActiveTimer.Stop()
 	gd.gitRemoteSyncStatusActiveTimer.Stop()
@@ -123,22 +121,61 @@ func (gd *GitDaemon) TriggerFullInfoFetch() {
 
 // ------------------------------------
 //
-//	Fetch the local branches and send GIT_BRANCH_UPDATE. A request never gets lost: if a fetch
-//	is running, it may have read the refs before the change that caused this request, so it
-//	fetches once more when it ends. The last update sent is always read after the last request.
+//	Set what each refresher reads and which update it sends
+//
+// ------------------------------------
+func (gd *GitDaemon) initRefreshers() {
+	gd.files.refresh = func() {
+		gitOps := gd.gitOperations.Load()
+		gitOps.GitFiles.GetGitFilesStatus()
+		gitOps.GitStateUniversalUtils.CheckCurrentGitState()
+		gd.updateChannel <- git.GIT_FILES_STATUS_UPDATE
+		gd.updateChannel <- git.GIT_STATE_UPDATE
+	}
+	gd.branches.refresh = func() {
+		gd.gitOperations.Load().GitBranch.GetLatestBranchesInfo()
+		gd.updateChannel <- git.GIT_BRANCH_UPDATE
+	}
+	gd.remoteSync.refresh = func() {
+		gitOps := gd.gitOperations.Load()
+		isByUser := gd.isFetchRequestedByUser.Swap(false)
+		gitOps.GitRemote.GetLatestRemoteSyncStatusAndUpstream(gd.isFetchRequested.Swap(false), isByUser)
+		gitOps.GitBranch.GetLatestRemoteBranchesInfo()
+		gd.updateChannel <- git.GIT_REMOTE_SYNC_STATUS_AND_UPSTREAM_UPDATE
+	}
+	gd.commitLog.refresh = func() {
+		gd.gitOperations.Load().GitCommitLog.GetCommitLogs()
+		gd.updateChannel <- git.GIT_COMMITLOG_UPDATE
+	}
+	gd.refLog.refresh = func() {
+		gd.gitOperations.Load().GitRefLog.GetLatestRefLog()
+		gd.updateChannel <- git.GIT_REFLOG_UPDATE
+	}
+	gd.stashes.refresh = func() {
+		gd.gitOperations.Load().GitStash.GetLatestStashInfo()
+		gd.updateChannel <- git.GIT_STASH_UPDATE
+	}
+	gd.tags.refresh = func() {
+		gd.gitOperations.Load().GitTag.GetLatestGitTag()
+		gd.updateChannel <- git.GIT_TAG_UPDATE
+	}
+	gd.remotes.refresh = func() {
+		gd.gitOperations.Load().GitRemote.CheckRemoteExist(true)
+		gd.updateChannel <- git.GIT_REMOTE_UPDATE
+	}
+	gd.worktrees.refresh = func() {
+		gd.gitOperations.Load().GitWorktree.GetLatestWorktreeInfos()
+		gd.updateChannel <- git.GIT_WORKTREE_UPDATE
+	}
+}
+
+// ------------------------------------
+//
+//	Fetch the local branches and send GIT_BRANCH_UPDATE, read after this call
 //
 // ------------------------------------
 func (gd *GitDaemon) RequestBranchFetch() {
-	gd.isGitBranchFetchRequested.Store(true)
-	go func() {
-		// the fetch that wins the flag handles every request made before it clears it
-		for gd.isGitBranchFetchRequested.Load() && gd.isGitBranchPassiveRunning.CompareAndSwap(false, true) {
-			gd.isGitBranchFetchRequested.Store(false)
-			gd.gitOperations.Load().GitBranch.GetLatestBranchesInfo()
-			gd.updateChannel <- git.GIT_BRANCH_UPDATE
-			gd.isGitBranchPassiveRunning.Store(false)
-		}
-	}()
+	gd.branches.request()
 }
 
 // ------------------------------------
@@ -163,6 +200,29 @@ func (gd *GitDaemon) watchPath() {
 	})
 	if err != nil {
 		gd.errorLog = append(gd.errorLog, err)
+	}
+}
+
+// ------------------------------------
+//
+//	Watch a folder that was created after the start, with the folders in it, and report it to the
+//	event loop: git may have written into it before it was watched. This must not run on the event
+//	loop: on Windows, Add waits until all events are read.
+//
+// ------------------------------------
+func (gd *GitDaemon) watchNewFolder(folder string) {
+	filepath.WalkDir(folder, func(path string, d fs.DirEntry, err error) error {
+		if err == nil && d.IsDir() {
+			if gd.isSkippableGitDir(path) {
+				return fs.SkipDir
+			}
+			_ = gd.watcher.Add(path)
+		}
+		return nil
+	})
+	select {
+	case gd.newlyWatched <- folder:
+	case <-gd.stopChannel:
 	}
 }
 
@@ -211,53 +271,37 @@ func (gd *GitDaemon) Start() {
 			select {
 			case event := <-gd.watcher.Events:
 				if gd.isRelevantEvent(event) {
-					gd.resetDebounce()
+					gd.markOutdated(event.Name)
 				}
+			case folder := <-gd.newlyWatched:
+				gd.markOutdated(folder)
 			case err := <-gd.watcher.Errors:
-				lipgloss.Println("Watcher error:", err)
+				// changes can have been missed, so everything is read again
+				gd.gittiLogger.RegisterNewLog(logging.WATCH_REPOSITORY_OPS, "", logging.WARN, err.Error(), true)
+				gd.markOutdated(gd.mainGitRepoPath)
 
 			case <-gd.watcherTimer.C:
-				gd.gitLatestInfoFetch(false)
+				for part := range gd.outdated {
+					part.request()
+				}
+				clear(gd.outdated)
 			case <-gd.gitFilesActiveTimer.C:
 				// reset first to avoid losing ticks, then run work in background
 				gd.gitFilesActiveTimer.Reset(gd.gitFilesActiveRefreshDur)
-				go func() {
-					if gd.isGitFilesPassiveActiveRunning.CompareAndSwap(false, true) {
-						// Mark as running
-						defer gd.isGitFilesPassiveActiveRunning.Store(false)
-						gitOps := gd.gitOperations.Load()
-						gitOps.GitFiles.GetGitFilesStatus()
-						gitOps.GitStateUniversalUtils.CheckCurrentGitState()
-						gd.updateChannel <- git.GIT_FILES_STATUS_UPDATE
-						gd.updateChannel <- git.GIT_STATE_UPDATE
-					}
-				}()
+				if !gd.files.isRunning.Load() {
+					gd.files.request()
+				}
 			case <-gd.gitRemoteSyncStatusActiveTimer.C:
 				// reset immediately; git remote sync status operation
 				gd.gitRemoteSyncStatusActiveTimer.Reset(gd.gitRemoteSyncStatusActiveRefreshDur)
-				go func() {
-					if gd.isGitRemoteSyncStatusActiveRunning.CompareAndSwap(false, true) {
-						defer gd.isGitRemoteSyncStatusActiveRunning.Store(false)
-						gitOps := gd.gitOperations.Load()
-						gitOps.GitRemote.GetLatestRemoteSyncStatusAndUpstream(true, false)
-						gitOps.GitBranch.GetLatestRemoteBranchesInfo()
-						gd.updateChannel <- git.GIT_REMOTE_SYNC_STATUS_AND_UPSTREAM_UPDATE
-					}
-				}()
+				if !gd.remoteSync.isRunning.Load() {
+					gd.isFetchRequested.Store(true)
+					gd.remoteSync.request()
+				}
 			case signal := <-gd.daemonReceiverChannel:
 				switch signal {
 				case git.GIT_FETCH:
-					go func() {
-						if gd.isGitRemoteSyncStatusActiveRunning.CompareAndSwap(false, true) {
-							defer gd.isGitRemoteSyncStatusActiveRunning.Store(false)
-							gitOps := gd.gitOperations.Load()
-							gitOps.GitRemote.GetLatestRemoteSyncStatusAndUpstream(true, true)
-							gitOps.GitBranch.GetLatestRemoteBranchesInfo()
-							gd.updateChannel <- git.GIT_REMOTE_SYNC_STATUS_AND_UPSTREAM_UPDATE
-						} else {
-							gd.gittiLogger.RegisterNewLog(logging.FETCH_OPS, "", logging.WARN, "[WARN]: A background process to fetch is already running", false)
-						}
-					}()
+					gd.requestFetchByUser()
 				}
 			case <-gd.stopChannel:
 				gd.watcher.Close()
@@ -265,6 +309,18 @@ func (gd *GitDaemon) Start() {
 			}
 		}
 	}()
+}
+
+// ------------------------------------
+//
+//	Refresh the parts that depend on a changed file or folder once the changes have come to rest
+//
+// ------------------------------------
+func (gd *GitDaemon) markOutdated(path string) {
+	for _, part := range gd.partsThatDependOn(path) {
+		gd.outdated[part] = true
+	}
+	gd.resetDebounce()
 }
 
 // ------------------------------------
@@ -284,72 +340,35 @@ func (gd *GitDaemon) resetDebounce() {
 
 // ------------------------------------
 //
-//	Fetch latest git info concurrently across all operations (files, branches, remote, logs, stash, tags)
+//	Refresh everything at the same time, after a fetch from the remote if needFetch is set
 //
 // ------------------------------------
 func (gd *GitDaemon) gitLatestInfoFetch(needFetch bool) {
-	go func() {
-		if gd.isGitFilesPassiveActiveRunning.CompareAndSwap(false, true) {
-			defer gd.isGitFilesPassiveActiveRunning.Store(false)
-			gitOps := gd.gitOperations.Load()
-			gitOps.GitFiles.GetGitFilesStatus()
-			gitOps.GitStateUniversalUtils.CheckCurrentGitState()
-			gd.updateChannel <- git.GIT_FILES_STATUS_UPDATE
-			gd.updateChannel <- git.GIT_STATE_UPDATE
-		}
-	}()
-	gd.RequestBranchFetch()
-	go func() {
-		if gd.isGitRemoteSyncStatusActiveRunning.CompareAndSwap(false, true) {
-			defer gd.isGitRemoteSyncStatusActiveRunning.Store(false)
-			gitOps := gd.gitOperations.Load()
-			gitOps.GitRemote.GetLatestRemoteSyncStatusAndUpstream(needFetch, false)
-			gitOps.GitBranch.GetLatestRemoteBranchesInfo()
-			gd.updateChannel <- git.GIT_REMOTE_SYNC_STATUS_AND_UPSTREAM_UPDATE
-		}
-	}()
-	go func() {
-		if gd.isGitCommitLogPassiveRunning.CompareAndSwap(false, true) {
-			defer gd.isGitCommitLogPassiveRunning.Store(false)
-			gd.gitOperations.Load().GitCommitLog.GetCommitLogs()
-			gd.updateChannel <- git.GIT_COMMITLOG_UPDATE
-		}
-	}()
-	go func() {
-		if gd.isGitRefLogPassiveRunning.CompareAndSwap(false, true) {
-			defer gd.isGitRefLogPassiveRunning.Store(false)
-			gd.gitOperations.Load().GitRefLog.GetLatestRefLog()
-			gd.updateChannel <- git.GIT_REFLOG_UPDATE
-		}
-	}()
-	go func() {
-		if gd.isGitStashPassiveRunning.CompareAndSwap(false, true) {
-			defer gd.isGitStashPassiveRunning.Store(false)
-			gd.gitOperations.Load().GitStash.GetLatestStashInfo()
-			gd.updateChannel <- git.GIT_STASH_UPDATE
-		}
-	}()
-	go func() {
-		if gd.isGitTagPassiveRunning.CompareAndSwap(false, true) {
-			defer gd.isGitTagPassiveRunning.Store(false)
-			gd.gitOperations.Load().GitTag.GetLatestGitTag()
-			gd.updateChannel <- git.GIT_TAG_UPDATE
-		}
-	}()
-	go func() {
-		if gd.isGitRemotePassiveRunning.CompareAndSwap(false, true) {
-			defer gd.isGitRemotePassiveRunning.Store(false)
-			gd.gitOperations.Load().GitRemote.CheckRemoteExist(true)
-			gd.updateChannel <- git.GIT_REMOTE_UPDATE
-		}
-	}()
-	go func() {
-		if gd.isGitWorktreePassiveRunning.CompareAndSwap(false, true) {
-			defer gd.isGitWorktreePassiveRunning.Store(false)
-			gd.gitOperations.Load().GitWorktree.GetLatestWorktreeInfos()
-			gd.updateChannel <- git.GIT_WORKTREE_UPDATE
-		}
-	}()
+	if needFetch {
+		gd.isFetchRequested.Store(true)
+	}
+	for _, part := range gd.allParts() {
+		part.request()
+	}
+}
+
+func (gd *GitDaemon) allParts() []*refresher {
+	return []*refresher{&gd.files, &gd.branches, &gd.remoteSync, &gd.commitLog, &gd.refLog, &gd.stashes, &gd.tags, &gd.remotes, &gd.worktrees}
+}
+
+// ------------------------------------
+//
+//	Fetch from the remote because the user asked for it, unless a fetch is already running
+//
+// ------------------------------------
+func (gd *GitDaemon) requestFetchByUser() {
+	if gd.remoteSync.isRunning.Load() {
+		gd.gittiLogger.RegisterNewLog(logging.FETCH_OPS, "", logging.WARN, "[WARN]: A background process to fetch is already running", false)
+		return
+	}
+	gd.isFetchRequestedByUser.Store(true)
+	gd.isFetchRequested.Store(true)
+	gd.remoteSync.request()
 }
 
 // ------------------------------------
@@ -369,19 +388,9 @@ func (gd *GitDaemon) isRelevantEvent(event fsnotify.Event) bool {
 		return false
 	}
 
-	// Handle new directories
-	if event.Op&fsnotify.Create == fsnotify.Create {
-		fi, err := os.Stat(event.Name)
-		if err == nil && fi.IsDir() {
-			filepath.WalkDir(event.Name, func(path string, d fs.DirEntry, err error) error {
-				if err == nil && d.IsDir() {
-					if gd.isSkippableGitDir(path) {
-						return fs.SkipDir
-					}
-					_ = gd.watcher.Add(path)
-				}
-				return nil
-			})
+	if event.Has(fsnotify.Create) {
+		if info, err := os.Stat(event.Name); err == nil && info.IsDir() {
+			go gd.watchNewFolder(event.Name)
 		}
 		return true
 	}
@@ -392,6 +401,49 @@ func (gd *GitDaemon) isRelevantEvent(event fsnotify.Event) bool {
 	}
 
 	return false
+}
+
+// ------------------------------------
+//
+//	Return the parts whose data can depend on a file or folder of the git dir: all of them, unless
+//	it is known that some do not
+//
+// ------------------------------------
+func (gd *GitDaemon) partsThatDependOn(path string) []*refresher {
+	name, err := filepath.Rel(gd.mainGitRepoPath, path)
+	if err != nil {
+		return gd.allParts()
+	}
+	name = filepath.ToSlash(name)
+	// a linked worktree has its own HEAD, index and logs in worktrees/<id>
+	if inWorktrees, isInWorktrees := strings.CutPrefix(name, "worktrees/"); isInWorktrees {
+		_, name, _ = strings.Cut(inWorktrees, "/")
+	}
+
+	isIn := func(folders ...string) bool {
+		return slices.ContainsFunc(folders, func(folder string) bool {
+			return name == folder || strings.HasPrefix(name, folder+"/")
+		})
+	}
+	switch {
+	case isIn("index", "modules", "sequencer", "COMMIT_EDITMSG", "ORIG_HEAD", "MERGE_HEAD", "MERGE_MODE", "MERGE_MSG", "AUTO_MERGE", "CHERRY_PICK_HEAD", "REVERT_HEAD"):
+		return []*refresher{&gd.files}
+	case isIn("rebase-merge", "rebase-apply"):
+		return []*refresher{&gd.files, &gd.branches}
+	case isIn("HEAD", "refs/heads"):
+		return []*refresher{&gd.files, &gd.branches, &gd.remoteSync, &gd.commitLog, &gd.refLog, &gd.worktrees}
+	case isIn("refs/remotes"):
+		return []*refresher{&gd.remoteSync}
+	case isIn("refs/tags"):
+		return []*refresher{&gd.tags, &gd.branches} // a detached HEAD has the name of its tag
+	case isIn("refs/stash", "logs/refs/stash"):
+		return []*refresher{&gd.stashes}
+	case isIn("logs/HEAD"):
+		return []*refresher{&gd.refLog}
+	case isIn("logs/refs"):
+		return nil
+	}
+	return gd.allParts()
 }
 
 // ------------------------------------

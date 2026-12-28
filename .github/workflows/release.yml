@@ -7,13 +7,33 @@ on:
       - "v*.*.*-*"
 
 permissions:
-  contents: write # for GitHub Release + uploading assets
-  packages: write # optional, for GitHub Packages
-  pull-requests: write # optional
+  contents: read
 
 jobs:
-  release-and-publish:
+  # ── The tag goes into shell scripts, the Homebrew formula and the Scoop manifest ──
+  validate:
+    name: validate tag
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The tag is vX.Y.Z or vX.Y.Z-prerelease
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Not released: the tag '$GITHUB_REF_NAME' is not vX.Y.Z or vX.Y.Z-prerelease."
+            exit 1
+          fi
+
+  # ── Every check and test of ci.yml, on the tagged commit ──────────────────────────
+  ci:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  # ── Runs only when all of the above passed ────────────────────────────────────────
+  release-and-publish:
+    needs: [validate, ci]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # for GitHub Release + uploading assets
     steps:
       # ── 1. Checkout the actual project (with full history & tags) ─────────────────────
       - name: Checkout source code
@@ -26,7 +46,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
-          go-version: stable
+          go-version-file: go.mod
 
       # ── 3. Run GoReleaser (creates release + artifacts + checksums.txt) ───────────────
       - name: Run GoReleaser

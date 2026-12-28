@@ -4,6 +4,12 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/motion"
+	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
+
+	failurePopUp "github.com/gohyuhan/gitti/tui/popup/failure"
+
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
@@ -24,11 +30,8 @@ import (
 	"github.com/gohyuhan/gitti/tui/layout"
 	commitPopUp "github.com/gohyuhan/gitti/tui/popup/commit"
 	"github.com/gohyuhan/gitti/tui/popup/copypopup"
-	pullPopUp "github.com/gohyuhan/gitti/tui/popup/pull"
-	pushPopUp "github.com/gohyuhan/gitti/tui/popup/push"
-	rebasePopUp "github.com/gohyuhan/gitti/tui/popup/rebase"
-	tagPopUp "github.com/gohyuhan/gitti/tui/popup/tag"
 	"github.com/gohyuhan/gitti/tui/services"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 	coreutils "github.com/gohyuhan/gitti/utils"
@@ -52,11 +55,12 @@ func NewGittiAppModel(tuiUpdateChannel chan interface{}, repoPath string, repoNa
 
 // ------------------------------------
 //
-//	Bubble tea Init function, called once when the program starts
+//	Bubble tea Init function, called once when the program starts. The size is asked for again, because
+//	Bubble Tea misses a resize between its first look at the size and the start of its signal handler.
 //
 // ------------------------------------
 func (gAM *GittiAppModel) Init() tea.Cmd {
-	return nil
+	return tea.Batch(tea.RequestWindowSize, tea.RequestBackgroundColor, tea.RequestForegroundColor)
 }
 
 // ------------------------------------
@@ -65,14 +69,21 @@ func (gAM *GittiAppModel) Init() tea.Cmd {
 //
 // ------------------------------------
 func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	model, cmd := gAM.update(msg)
+	return model, tea.Batch(cmd, motion.Next(gAM.model))
+}
+
+func (gAM *GittiAppModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 	m := gAM.model
+	defer layout.Arrange(m)
+	defer failurePopUp.ShowNext(m)
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.Width = msg.Width
 		m.Height = msg.Height
 		// recompute layout instantly
-		layout.TuiWindowSizing(m)
+		layout.Arrange(m)
 		// Initialize list components once, immediately after the first window resize.
 		// Valid dimensions are required to calculate item layouts (specifically text truncation);
 		// initializing earlier would cause the UI layout to break.
@@ -85,11 +96,19 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			reflogComponent.InitGitRefLogList(m)
 			stashComponent.InitStashList(m)
 		}
+	case tea.BackgroundColorMsg:
+		m.Motion.Background = msg.Color
+	case tea.ForegroundColorMsg:
+		m.Motion.Foreground = msg.Color
 	case tea.KeyPressMsg:
 		selectedBranchBeforeInput := m.CurrentRepoBranchesInfoList.SelectedItem()
 		model, cmd := interaction.GittiKeyInteraction(msg, m)
 		gAM.model = model
 		forgetPendingBranchRenameIfSelectionChanged(model, selectedBranchBeforeInput)
+		return gAM, cmd
+	case tea.PasteMsg:
+		model, cmd := interaction.GittiPasteInteraction(msg, m)
+		gAM.model = model
 		return gAM, cmd
 	case GitUpdateMsg:
 		updateEvent := string(msg)
@@ -140,10 +159,9 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			commitPopUp.UpdatePopUpCommitOutputViewPort(m)
 		case git.GIT_AMEND_COMMIT_OUTPUT_UPDATE:
 			commitPopUp.UpdatePopUpAmendCommitOutputViewPort(m)
-		case git.GIT_REMOTE_PUSH_OUTPUT_UPDATE:
-			pushPopUp.UpdatePopUpGitRemotePushOutputViewport(m)
-		case git.GIT_PULL_OUTPUT_UPDATE:
-			pullPopUp.UpdatePopUpGitPullOutputViewport(m)
+		case git.GIT_REMOTE_PUSH_OUTPUT_UPDATE, git.GIT_PULL_OUTPUT_UPDATE, git.GIT_REBASE_OUTPUT_UPDATE,
+			git.GIT_TAG_PUSH_OUTPUT_UPDATE, git.GIT_TAG_FETCH_OUTPUT_UPDATE:
+			outputPopUp.UpdateOutput(m)
 		case git.GIT_REMOTE_SYNC_STATUS_AND_UPSTREAM_UPDATE:
 			gAM.updateGitRemoteStatusSyncLineStringAndUpStream()
 		case git.GIT_EDIT_LINE_DETAILS_AND_FILES_UPDATE:
@@ -151,20 +169,24 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			services.FetchDetailComponentPanelInfoService(m, needReinit)
 		case logging.NEW_LOG_UPDATE:
 			content := logComponent.InitGittiLogViewport(m, true, nil)
-			m.CurrentLogComponentViewport.SetContent(content)
+			textview.SetText(m, &m.CurrentLogComponentViewport, content)
 			m.CurrentLogComponentViewport.GotoBottom()
 			if m.CurrentSelectedComponent == constant.LogComponentPanel || m.DetailPanelParentComponent == constant.LogComponentPanel {
 				services.FetchDetailComponentPanelInfoService(m, true)
 			}
-		case git.GIT_TAG_PUSH_OUTPUT_UPDATE:
-			tagPopUp.UpdatePushTagOutputViewPort(m)
-		case git.GIT_TAG_FETCH_OUTPUT_UPDATE:
-			tagPopUp.UpdateFetchTagOutputViewPort(m)
-		case git.GIT_REBASE_OUTPUT_UPDATE:
-			rebasePopUp.UpdatePopUpGitRebaseOutputViewport(m)
 		}
 		return gAM, nil
 	case types.EditorFinishedMsg:
+		return gAM, nil
+	case types.SaveLeftPanelRatioMsg:
+		if msg.Ratio == m.WindowLeftPanelRatio && msg.Ratio != settings.GITTICONFIGSETTINGS.LeftPanelWidthRatio {
+			err := settings.Update(func(s *settings.GittiConfigSettings) {
+				s.LeftPanelWidthRatio, s.RightPanelWidthRatio = msg.Ratio, 1-msg.Ratio
+			})
+			if err != nil {
+				services.Warn(m, logging.SAVE_SETTINGS_OPS, err.Error())
+			}
+		}
 		return gAM, nil
 	case types.BranchRenameFinishedMsg:
 		// a rename that did not happen never shows up in the branch data, so forget it now;
@@ -174,6 +196,13 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if isThisRenamePending && !msg.IsRenamed {
 			m.PendingBranchRename = types.RenamedBranchInfo{}
 		}
+		if msg.Err != nil {
+			failure := types.GitOperationFailure{Err: msg.Err, PopUp: msg.PopUp}
+			if msg.IsRenamed {
+				failure.PopUp = nil
+			}
+			m.UnseenGitOperationFailures = append(m.UnseenGitOperationFailures, failure)
+		}
 		// fetch the branches after git ends, never rely on the file watcher alone: a fetch that
 		// was running during the rename may send the branches read before it
 		if api.GITDAEMON != nil {
@@ -181,23 +210,23 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return gAM, nil
 	case types.CopyValueResolvedMsg:
-		if m.PopUpType == constant.ChooseCopyValuePopUp {
-			if popUp, ok := m.PopUpModel.(*copypopup.Model); ok && popUp.ID == msg.PopupID {
-				popUp.Resolve(msg.Kind, msg.Value, msg.Err)
-				if msg.Err != nil {
-					m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, "", logging.WARN, fmt.Sprintf(i18n.LANGUAGEMAPPING.CopyLookupFailed, coreutils.EscapeControlCharacters(msg.Err.Error())), false)
-				}
+		if popUp, ok := m.PopUp.(*copypopup.Model); ok && popUp.ID == msg.PopupID {
+			popUp.Resolve(msg.Kind, msg.Value, msg.Err)
+			if msg.Err != nil {
+				services.Warn(m, logging.COPY_VALUE_OPS, fmt.Sprintf(i18n.LANGUAGEMAPPING.CopyLookupFailed, coreutils.EscapeControlCharacters(msg.Err.Error())))
 			}
 		}
 		return gAM, nil
 	case types.CopyFinishedMsg:
 		m.CopyInProgress = false
+		return gAM, services.FinishCopy(m, msg)
+	case types.ClipboardReadMsg:
 		if msg.Err != nil {
-			m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, "", logging.WARN, fmt.Sprintf(i18n.LANGUAGEMAPPING.CopyFailed, coreutils.EscapeControlCharacters(msg.Err.Error())), false)
-		} else {
-			m.GittiLogger.RegisterNewLog(logging.COPY_VALUE_OPS, fmt.Sprintf(i18n.LANGUAGEMAPPING.CopySucceeded, coreutils.EscapeControlCharacters(msg.Value)), logging.INFO, "", false)
+			reason := fmt.Sprintf(i18n.LANGUAGEMAPPING.PasteFailed, coreutils.EscapeControlCharacters(msg.Err.Error()))
+			services.Warn(m, logging.COPY_VALUE_OPS, reason)
+			return gAM, nil
 		}
-		return gAM, nil
+		return gAM, interaction.PasteFromClipboard(m, msg)
 	case types.IgnoreFinishedMsg:
 		if m.GitOperations.GitFiles != msg.GitFiles {
 			return gAM, nil
@@ -207,25 +236,25 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		labels := i18n.LANGUAGEMAPPING
 		switch {
 		case errors.Is(msg.Err, git.ErrIgnoreTracked):
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, labels.IgnoreTracked, false)
+			services.Warn(m, logging.IGNORE_FILE_OPS, labels.IgnoreTracked)
 		case errors.Is(msg.Err, git.ErrIgnoreNotUntracked):
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, labels.IgnoreNotUntracked, false)
+			services.Warn(m, logging.IGNORE_FILE_OPS, labels.IgnoreNotUntracked)
 		case msg.Err != nil && msg.Result.Wrote:
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, fmt.Sprintf(labels.IgnoreVerifyFailed, path, coreutils.EscapeControlCharacters(msg.Err.Error())), false)
+			services.Warn(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreVerifyFailed, path, coreutils.EscapeControlCharacters(msg.Err.Error())))
 		case msg.Err != nil:
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, fmt.Sprintf(labels.IgnoreFailed, path, coreutils.EscapeControlCharacters(msg.Err.Error())), false)
+			services.Warn(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreFailed, path, coreutils.EscapeControlCharacters(msg.Err.Error())))
 		case msg.Result.AlreadyPresent:
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreAlreadyPresent, path, git.QuoteFilePathName(msg.Result.IgnorePath)), logging.INFO, "", false)
+			services.Inform(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreAlreadyPresent, path, git.QuoteFilePathName(msg.Result.IgnorePath)))
 			if msg.Result.StillVisible {
-				m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, fmt.Sprintf(labels.IgnoreStillVisible, path), false)
+				services.Warn(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreStillVisible, path))
 			}
 		case msg.Result.StillVisible:
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, fmt.Sprintf(labels.IgnoreStillVisible, path), false)
+			services.Warn(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreStillVisible, path))
 		default:
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreSucceeded, path, git.QuoteFilePathName(msg.Result.IgnorePath)), logging.INFO, "", false)
+			services.Inform(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreSucceeded, path, git.QuoteFilePathName(msg.Result.IgnorePath)))
 		}
 		if msg.RefreshErr != nil {
-			m.GittiLogger.RegisterNewLog(logging.IGNORE_FILE_OPS, "", logging.WARN, fmt.Sprintf(labels.IgnoreRefreshFailed, coreutils.EscapeControlCharacters(msg.RefreshErr.Error())), false)
+			services.Warn(m, logging.IGNORE_FILE_OPS, fmt.Sprintf(labels.IgnoreRefreshFailed, coreutils.EscapeControlCharacters(msg.RefreshErr.Error())))
 		} else {
 			needReinit := filesComponent.InitModifiedFilesList(m)
 			if m.CurrentSelectedComponent == constant.ModifiedFilesComponentPanel || m.DetailPanelParentComponent == constant.ModifiedFilesComponentPanel {
@@ -237,11 +266,11 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.Err != nil {
 			m.GittiLogger.RegisterNewLog(msg.GitOperationOpsTypeForLogging, "", logging.ERROR, fmt.Sprintf("[%s ERROR] %s", msg.GitOperationOpsTypeForLogging, msg.Err.Error()), false)
 			if msg.GitOperationOpsTypeForLogging != logging.COMMIT_WITH_SIGNING_OPS && msg.GitOperationOpsTypeForLogging != logging.AMEND_COMMIT_WITH_SIGNING_OPS {
-				utils.ResetPopUpModelStateForGitSigningOps(m)
+				m.PopUp = nil
 				utils.ReinitCherryPickedCommitInfo(m)
 			}
 		} else {
-			utils.ResetPopUpModelStateForGitSigningOps(m)
+			m.PopUp = nil
 			utils.ReinitCherryPickedCommitInfo(m)
 		}
 
@@ -272,7 +301,8 @@ func (gAM *GittiAppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // ------------------------------------
 func (gAM *GittiAppModel) View() tea.View {
 	var v tea.View
-	v.SetContent(layout.GittiMainPageView(gAM.model))
+	// names, titles and list items come from the repository too: nothing but colors gets to the terminal
+	v.SetContent(coreutils.KeepColorsOnly(layout.GittiMainPageView(gAM.model)))
 	v.AltScreen = true
 	v.MouseMode = tea.MouseModeCellMotion
 	return v

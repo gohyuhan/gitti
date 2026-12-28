@@ -60,6 +60,20 @@ func (r *testRepo) gitErr(args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
+// gitInput runs a git command in the repo with input as its stdin, fails the test on error and
+// returns its trimmed combined output.
+func (r *testRepo) gitInput(input string, args ...string) string {
+	r.t.Helper()
+	cmd := exec.Command("git", args...)
+	cmd.Dir = r.dir
+	cmd.Stdin = strings.NewReader(input)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		r.t.Fatalf("git %v failed: %v: %s", args, err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
 func (r *testRepo) write(name, content string) {
 	r.t.Helper()
 	path := filepath.Join(r.dir, name)

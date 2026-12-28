@@ -4,69 +4,33 @@ import (
 	"context"
 	"os"
 
+	tea "charm.land/bubbletea/v2"
+	"github.com/gohyuhan/gitti/i18n"
+	"github.com/gohyuhan/gitti/tui/constant"
+	outputPopUp "github.com/gohyuhan/gitti/tui/popup/output"
+
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/executor"
 	"github.com/gohyuhan/gitti/logging"
-	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/initialize"
-	worktreePopUp "github.com/gohyuhan/gitti/tui/popup/worktree"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
 // ------------------------------------
 //
-//	For Adding New Worktree
+//	Add a worktree
 //
 // ------------------------------------
-func AddNewWorktreeService(m *types.GittiModel, newWorktreeName string, worktreeBranchName string) {
-	ctx, cancel := context.WithCancel(context.Background())
-
-	popUp, ok := m.PopUpModel.(*worktreePopUp.WorktreeAddNewWorktreeOutputPopUpModel)
-	if ok {
-		popUp.IsProcessing.Store(true)
-		popUp.HasError.Store(false)
-		popUp.ProcessSuccess.Store(false)
-		popUp.IsCancelled.Store(false)
-		popUp.CancelFunc = cancel
-	}
-
-	go func(ctx context.Context) {
-		defer cancel()
-
-		outputResult, success := m.GitOperations.GitWorktree.AddNewWorktree(ctx, newWorktreeName, worktreeBranchName)
-		data := types.WorktreeNewWorktreeResultEventDataStructure{
-			Result:  outputResult,
-			Success: success,
-		}
-		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
-			Event: constant.WORKTREE_NEW_WORKTREE_RESULT_EVENT,
-			Data:  data,
-		}
-	}(ctx)
-}
-
-// ------------------------------------
-//
-//	Cancel the current add new worktree operation and clean up pop-up state
-//
-// ------------------------------------
-func AddNewWorktreeCancelService(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*worktreePopUp.WorktreeAddNewWorktreeOutputPopUpModel)
-	if ok {
-		popUp.IsCancelled.Store(true) // set cancellation flag first to prevent race condition
-		if popUp.CancelFunc != nil {
-			popUp.CancelFunc() // Cancel the context, which terminates the command and goroutine
-		}
-	}
-	m.ShowPopUp.Store(false) // close the pop up
-	m.IsTyping.Store(false)  // and reset typing mode
-	m.PopUpType = constant.NoPopUp
-	if ok {
-		popUp.AddNewWorktreeOutputViewport.SetContent("") // set the add new worktree output viewport to nothing
-		popUp.IsProcessing.Store(false)
-		popUp.HasError.Store(false)
-		popUp.ProcessSuccess.Store(false)
-	}
+func AddNewWorktreeService(m *types.GittiModel, newWorktreeName string, worktreeBranchName string) tea.Cmd {
+	return showGitOperation(m, &outputPopUp.PopUp{
+		Animation: settings.AnimationCreate,
+		Title:     i18n.LANGUAGEMAPPING.NewWorktreeTitle,
+		Waiting:   i18n.LANGUAGEMAPPING.AddingNewWorktree,
+		CanCancel: true,
+	}, func(ctx context.Context) ([]string, bool) {
+		return m.GitOperations.GitWorktree.AddNewWorktree(ctx, newWorktreeName, worktreeBranchName)
+	})
 }
 
 // ------------------------------------
@@ -75,9 +39,9 @@ func AddNewWorktreeCancelService(m *types.GittiModel) {
 //
 // ------------------------------------
 func PruneWorktreesService(m *types.GittiModel) {
-	go func() {
-		m.GitOperations.GitWorktree.PruneWorktrees()
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitWorktree.PruneWorktrees()
+	})
 }
 
 // ------------------------------------
@@ -86,9 +50,9 @@ func PruneWorktreesService(m *types.GittiModel) {
 //
 // ------------------------------------
 func RemoveWorktreeService(m *types.GittiModel, worktreePath string) {
-	go func() {
-		m.GitOperations.GitWorktree.RemoveWorktree(worktreePath)
-	}()
+	runAnimatedGitOperation(m, settings.AnimationDelete, func() error {
+		return m.GitOperations.GitWorktree.RemoveWorktree(worktreePath)
+	})
 }
 
 // ------------------------------------
@@ -97,9 +61,9 @@ func RemoveWorktreeService(m *types.GittiModel, worktreePath string) {
 //
 // ------------------------------------
 func LockWorktreeService(m *types.GittiModel, worktreePath string, lockReason string) {
-	go func() {
-		m.GitOperations.GitWorktree.LockWorktree(worktreePath, lockReason)
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitWorktree.LockWorktree(worktreePath, lockReason)
+	})
 }
 
 // ------------------------------------
@@ -108,51 +72,59 @@ func LockWorktreeService(m *types.GittiModel, worktreePath string, lockReason st
 //
 // ------------------------------------
 func UnlockWorktreeService(m *types.GittiModel, worktreePath string) {
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitWorktree.UnlockWorktree(worktreePath)
+	})
+}
+
+// ------------------------------------
+//
+//	Read the paths and settings of another worktree in the background, for FinishWorktreeSwitch
+//
+// ------------------------------------
+func SwitchWorktreeService(m *types.GittiModel, worktreePath string) {
+	m.WorktreeSwitchSequence++
+	read := types.WorktreeReadEventDataStructure{Sequence: m.WorktreeSwitchSequence}
 	go func() {
-		m.GitOperations.GitWorktree.UnlockWorktree(worktreePath)
+		read.Paths, read.Err = api.GetGitPathInfo(worktreePath)
+		if read.Err == nil {
+			read.CommitRequireSigning, read.TagRequireSigning, read.PushRequireSigning = api.CheckSigningRequiredOperation(read.Paths.TopLevelRepoPath)
+		}
+		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{Event: constant.WORKTREE_READ_EVENT, Data: read}
 	}()
 }
 
 // ------------------------------------
 //
-//	Switch the running app to the worktree at worktreePath. Because all git state
-//	is path-relative, every path-derived dependency is re-pointed: the cmd
-//	executor dir, the resolved repo path info, a freshly built GitOperations, the
-//	GittiModel state (via ReinitGittiModel), and the daemon's GitOperations. A full
-//	info fetch is then triggered so the new worktree's state repopulates at once.
-//	On failure to resolve the target worktree, the cwd and executor dir are rolled
-//	back to the original repo and the switch is aborted.
+//	Let the running session work in the worktree that was read. Git runs in the current folder, so
+//	the current folder, the command executor, the git operations, the state of the model and the
+//	daemon all move to it, and everything is fetched again. After a failure nothing changes, and
+//	neither when the user has chosen another worktree in the meantime.
 //
 // ------------------------------------
-func SwitchWorktreeService(m *types.GittiModel, worktreePath string) {
-	// point the cwd and cmd executor at the target worktree before resolving its
-	// path info (the executor pins cmd.Dir, so it must be updated, not just cwd)
-	currentRepoPathBeforeSwitch, _ := os.Getwd()
-	os.Chdir(worktreePath)
-	executor.GittiCmdExecutor.UpdateRepoPath(worktreePath)
-
-	gitRepoPathInfo, gitRepoInfoErr := api.GetGitPathInfo()
-	if gitRepoInfoErr != nil {
-		// resolve failed, roll back cwd + executor dir to the original repo and abort
-		os.Chdir(currentRepoPathBeforeSwitch)
-		executor.GittiCmdExecutor.UpdateRepoPath(m.RepoPath)
-		m.GittiLogger.RegisterNewLog(logging.SWITCH_WORKTREE_OPS, "", logging.ERROR, "[ERROR] fail to retrieve worktree info for switching", false)
+func FinishWorktreeSwitch(m *types.GittiModel, read types.WorktreeReadEventDataStructure) {
+	if read.Sequence != m.WorktreeSwitchSequence {
 		return
 	}
+	err := read.Err
+	if err == nil {
+		err = os.Chdir(read.Paths.TopLevelRepoPath)
+	}
+	if err != nil {
+		Warn(m, logging.SWITCH_WORKTREE_OPS, "fail to switch to the worktree: "+err.Error())
+		return
+	}
+	executor.GittiCmdExecutor.UpdateRepoPath(read.Paths.TopLevelRepoPath)
 
-	// re-point the executor at the resolved top level and rebuild GitOperations
-	// against the new worktree's git/worktree paths
-	executor.GittiCmdExecutor.UpdateRepoPath(gitRepoPathInfo.TopLevelRepoPath)
+	gitOperations := api.InitGitOperations(read.Paths.AbsoluteGitRepoPath, read.Paths.AbsoluteWorktreePath, m.GitUpdateChannel, m.GittiLogger)
+	initialize.ReinitGittiModel(m, read.Paths.TopLevelRepoPath, read.Paths.RepoName, gitOperations)
+	m.GitCommitRequireSigning = read.CommitRequireSigning
+	m.GitTagRequireSigning = read.TagRequireSigning
+	m.GitPushRequireSigning = read.PushRequireSigning
 
-	gitOperations := api.InitGitOperations(gitRepoPathInfo.AbsoluteGitRepoPath, gitRepoPathInfo.AbsoluteWorktreePath, m.GitUpdateChannel, m.GittiLogger)
-
-	// reset all model state in place (preserving terminal width/height) for the new worktree
-	initialize.ReinitGittiModel(m, gitRepoPathInfo.TopLevelRepoPath, gitRepoPathInfo.RepoName, gitOperations)
-
-	// rewire the daemon to the freshly rebuilt GitOperations, then trigger one full
-	// fetch so the new worktree's git state repopulates immediately
 	if api.GITDAEMON != nil {
 		api.GITDAEMON.UpdateGitOperations(gitOperations)
 		api.GITDAEMON.TriggerFullInfoFetch()
 	}
+	FetchDetailComponentPanelInfoService(m, true)
 }

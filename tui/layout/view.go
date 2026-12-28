@@ -1,107 +1,65 @@
 package layout
 
 import (
-	"fmt"
+	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/motion"
 	"github.com/gohyuhan/gitti/tui/popup"
-	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
 // ------------------------------------
 //
-//	Assemble and return the full Gitti main page view string. Shows a terminal
-//	size warning if the window is too small. Otherwise joins all left-column
-//	panels and the right-column detail/log panels, then overlays any active
-//	popup centered on screen.
+//	Return the text of the whole screen: the panels, the key hints below them, the open popup in
+//	front of them, and the running animation in front of all
 //
 // ------------------------------------
 func GittiMainPageView(m *types.GittiModel) string {
 	if m.Width < constant.MinWidth || m.Height < constant.MinHeight {
-		title := style.NewStyle.
-			Bold(true).
-			Render(i18n.LANGUAGEMAPPING.TerminalSizeWarning)
-
-		// Styles for the metric labels and values
-		labelStyle := style.NewStyle
-		passStyle := style.NewStyle.Foreground(style.ColorGreenSoft)
-		failStyle := style.NewStyle.Foreground(style.ColorError)
-
-		// Height
-		heightStatus := passStyle.Render(fmt.Sprintf("%s: %v", i18n.LANGUAGEMAPPING.CurrentTerminalHeight, m.Height))
-		if m.Height < constant.MinHeight {
-			heightStatus = failStyle.Render(fmt.Sprintf("%s: %v", i18n.LANGUAGEMAPPING.CurrentTerminalHeight, m.Height))
-		}
-
-		// Width
-		widthStatus := passStyle.Render(fmt.Sprintf("%s: %v", i18n.LANGUAGEMAPPING.CurrentTerminalWidth, m.Width))
-		if m.Width < constant.MinWidth {
-			widthStatus = failStyle.Render(fmt.Sprintf("%s: %v", i18n.LANGUAGEMAPPING.CurrentTerminalWidth, m.Width))
-		}
-
-		// Combine formatted text
-		warningLine := lipgloss.JoinVertical(
-			lipgloss.Center,
-			title,
-			fmt.Sprintf(
-				"\n%s %d\n%s %d\n%s\n%s",
-				labelStyle.Render(fmt.Sprintf("%s: ", i18n.LANGUAGEMAPPING.MinimumTerminalHeight)), constant.MinHeight,
-				labelStyle.Render(fmt.Sprintf("%s: ", i18n.LANGUAGEMAPPING.MinimumTerminalWidth)), constant.MinWidth,
-				heightStatus,
-				widthStatus,
-			),
-		)
-
-		centered := style.NewStyle.
-			Width(m.Width).
-			Height(m.Height).
-			Align(lipgloss.Center, lipgloss.Center).
-			Render(warningLine)
-
-		return centered
+		return ansi.Truncate(i18n.LANGUAGEMAPPING.WindowTooSmall, m.Width, "")
 	}
+	return motion.DrawEffect(m, stillView(m), effectPlace(m))
+}
 
-	// --- Components ---
-	GitStatusPanel := renderGitStatusComponentPanel(m)
-	localBranchesOrTagOrRemotePanel := renderLocalBranchesOrTagOrRemoteOrWorktreeComponentPanel(m.WindowLeftPanelWidth, m.LocalBranchesComponentPanelHeight, m)
-	modifiedFilesPanel := renderModifiedFilesComponentPanel(m.WindowLeftPanelWidth, m.ModifiedFilesComponentPanelHeight, m)
-	commitLogOrRefLogPanel := renderCommitLogOrRefLogComponentPanel(m.WindowLeftPanelWidth, m.CommitLogComponentPanelHeight, m)
-	stashFilesPanel := renderStashComponentPanel(m.WindowLeftPanelWidth, m.StashComponentPanelHeight, m)
-	detailPanel := renderDetailComponentPanel(m.DetailComponentPanelWidth, m.DetailComponentPanelHeight, m)
-	logPanel := renderLogComponentPanel(m.DetailComponentPanelWidth, m.LogComponentPanelHeight, m)
-	bottomBar := renderKeyBindingComponentPanel(m.Width, m)
+func stillView(m *types.GittiModel) string {
 
-	leftPanel := lipgloss.JoinVertical(lipgloss.Left, GitStatusPanel, localBranchesOrTagOrRemotePanel, modifiedFilesPanel, commitLogOrRefLogPanel, stashFilesPanel)
-	rightPanel := lipgloss.JoinVertical(lipgloss.Left, detailPanel, logPanel)
-
-	// Combine panels horizontally with explicit top alignment
-	content := lipgloss.JoinHorizontal(lipgloss.Top, leftPanel, rightPanel)
-
-	// Stack vertically with explicit left alignment
-	mainView := lipgloss.JoinVertical(lipgloss.Left, content, bottomBar)
-
-	if m.ShowPopUp.Load() {
-		// Render the popup view into a string.
-		popUpComponent := popup.RenderPopUpComponent(m)
-
-		// Calculate the X and Y coordinates to center the popup.
-		popUpWidth := lipgloss.Width(popUpComponent)
-		popUpHeight := lipgloss.Height(popUpComponent)
-		x := (m.Width - popUpWidth) / 2
-		y := (m.Height - popUpHeight) / 2
-
-		layers := []*lipgloss.Layer{
-			lipgloss.NewLayer(mainView),
-			lipgloss.NewLayer(popUpComponent).X(x).Y(y).Z(1),
+	var lists [constant.LeftPanelCount]string
+	for i, component := range constant.ComponentPanelNavigationList {
+		place := m.Places.Left[i]
+		switch component {
+		case constant.GitStatusComponentPanel:
+			lists[i] = renderGitStatusComponentPanel(m, place)
+		case constant.CommitLogOrRefLogComponentPanel:
+			lists[i] = renderListPanel(m, commitPanel(m), place)
+		default:
+			lists[i] = renderListPanel(m, component, place)
 		}
+	}
+	panels, details := joinRows(lists[:]...), joinRows(renderDetailPanels(m), renderLogComponentPanel(m))
+	if m.Places.Details.X > 0 || m.Places.Log.X > 0 {
+		panels = joinColumns(panels, details)
+	} else {
+		panels = joinRows(panels, details)
+	}
+	mainView := joinRows(panels, renderKeyBindingComponentPanel(m.Width, m))
 
-		compositor := lipgloss.NewCompositor(layers...)
+	if m.PopUp != nil {
+		lines := popup.Fit(m, m.Width, m.Height-hintRows)
+		popUp := strings.Join(lines, "\n")
+		width := lipgloss.Width(popUp)
+		m.PopUpPlace = types.Place{X: (m.Width - width) / 2, Y: (m.Height - hintRows - len(lines)) / 2, Width: width, Height: len(lines)}
 
-		return compositor.Render()
+		return m.Drawing.Part("popUp", types.DrawingInput{Width: m.Width, Height: m.Height, Contents: [5]string{mainView, popUp}}, func() string {
+			return lipgloss.NewCompositor(
+				lipgloss.NewLayer(mainView),
+				lipgloss.NewLayer(popUp).X(m.PopUpPlace.X).Y(m.PopUpPlace.Y).Z(1),
+			).Render()
+		})
 	}
 
 	return mainView

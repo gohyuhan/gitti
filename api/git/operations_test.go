@@ -2,8 +2,10 @@ package git
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -45,7 +47,7 @@ func TestStageLineTreatsTripleDashContentAsChange(t *testing.T) {
 	}
 
 	gf := r.gitFiles()
-	gf.StageLine("x.sql", diffLines, 0, addIndex)
+	gf.StageLine("x.sql", diffLines, addIndex)
 	staged := r.git("diff", "--cached", "--no-color", "--", "x.sql")
 	if !strings.Contains(staged, "+select 3;") || strings.Contains(staged, "--- comment") {
 		t.Fatalf("expected only the addition staged, got:\n%s", staged)
@@ -54,7 +56,7 @@ func TestStageLineTreatsTripleDashContentAsChange(t *testing.T) {
 	// the deletion itself must be selectable as a change
 	r.git("reset", "-q")
 	gf.GetGitFilesStatus()
-	gf.StageLine("x.sql", diffLines, 0, delIndex)
+	gf.StageLine("x.sql", diffLines, delIndex)
 	staged = r.git("diff", "--cached", "--no-color", "--", "x.sql")
 	if !strings.Contains(staged, "--- comment") || strings.Contains(staged, "+select 3;") {
 		t.Fatalf("expected only the deletion staged, got:\n%s", staged)
@@ -250,7 +252,16 @@ func TestGetLatestRefLogIgnoresUserDecorateAndColor(t *testing.T) {
 func TestGetLatestWorktreeInfosKeepsSpacesInPath(t *testing.T) {
 	r := newTestRepo(t)
 	r.commit("a.txt", "a\n", "A")
-	worktreePath := filepath.Join(t.TempDir(), " lead and trail ")
+	name := " lead and trail "
+	if runtime.GOOS == "windows" {
+		name = " lead and mid dle" // Windows allows no space at the end of a folder name
+	}
+	// git reports the path without symlinks (the temp folder of macOS is one)
+	tempDir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	worktreePath := filepath.Join(tempDir, name)
 	r.git("worktree", "add", "-q", "-b", "wt", worktreePath)
 
 	gwt := InitGitWorktree(make(chan string, 1000), r.lock, r.logger, r.dir)
@@ -396,11 +407,11 @@ func TestGitCherryPickReportsWhenLockIsBusy(t *testing.T) {
 	if !r.lock.CanProceedWithGitOps() {
 		t.Fatal("lock unexpectedly busy")
 	}
-	if gCL.GitCherryPick([]string{pick}) {
+	if err := gCL.GitCherryPick([]string{pick}); !errors.Is(err, ErrGitBusy) {
 		t.Fatalf("expected the cherry-pick not to run while the lock is held")
 	}
 	r.lock.ReleaseGitOpsLock()
-	if !gCL.GitCherryPick([]string{pick}) {
+	if err := gCL.GitCherryPick([]string{pick}); err != nil {
 		t.Fatalf("expected the cherry-pick to run")
 	}
 	if subject := r.git("log", "-1", "--format=%s"); subject != "B" {

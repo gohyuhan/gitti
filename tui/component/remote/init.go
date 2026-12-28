@@ -2,9 +2,7 @@ package remote
 
 import (
 	"charm.land/bubbles/v2/list"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -21,8 +19,6 @@ func InitRemoteList(m *types.GittiModel) bool {
 
 	previousSelectedRemote := m.CurrentRepoRemoteInfoList.SelectedItem()
 	selectedRemotePosition := -1
-
-	titleWidthLimit := m.WindowLeftPanelWidth - constant.ListItemOrTitleWidthPad - 2
 
 	if previousSelectedRemote != nil {
 		previousSelectedRemoteInfo := previousSelectedRemote.(GitRemoteItem)
@@ -44,21 +40,7 @@ func InitRemoteList(m *types.GittiModel) bool {
 
 	previousRemoteCount := len(m.CurrentRepoRemoteInfoList.Items())
 
-	m.CurrentRepoRemoteInfoList = list.New(latestRemoteArray, GitRemoteItemDelegate{}, m.WindowLeftPanelWidth, m.LocalBranchesComponentPanelHeight)
-	m.CurrentRepoRemoteInfoList.SetShowPagination(false)
-	m.CurrentRepoRemoteInfoList.SetShowStatusBar(false)
-	m.CurrentRepoRemoteInfoList.SetFilteringEnabled(false)
-	m.CurrentRepoRemoteInfoList.SetShowFilter(false)
-	m.CurrentRepoRemoteInfoList.Title = ansi.Truncate(ConstructRemoteComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoRemoteInfoList.Styles.Title = style.TitleStyle
-	m.CurrentRepoRemoteInfoList.Styles.PaginationStyle = style.PaginationStyle
-	m.CurrentRepoRemoteInfoList.Styles.TitleBar = style.NewStyle
-	m.CurrentRepoRemoteInfoList.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-
-	// Custom Help Model for Count Display
-	m.CurrentRepoRemoteInfoList.SetShowHelp(true)
-	m.CurrentRepoRemoteInfoList.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
-	m.CurrentRepoRemoteInfoList.AdditionalShortHelpKeys = utils.ListCounterHelper(m, &m.CurrentRepoRemoteInfoList, constant.SHOW_REMOTE)
+	m.CurrentRepoRemoteInfoList = utils.NewPanelList(&m.CurrentRepoRemoteInfoList, latestRemoteArray, GitRemoteItemDelegate{})
 
 	if len(latestRemoteArray) < 1 {
 		return len(latestRemoteArray) != previousRemoteCount

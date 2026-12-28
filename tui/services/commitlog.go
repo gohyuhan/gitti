@@ -2,9 +2,12 @@ package services
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	"github.com/gohyuhan/gitti/api/git"
+	"github.com/gohyuhan/gitti/settings"
+	"github.com/gohyuhan/gitti/tui/component/commitfiles"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
 )
@@ -15,7 +18,7 @@ import (
 //
 // ------------------------------------
 func GitCherryPickService(m *types.GittiModel, cherryPickedCommitLogs map[string]git.CherryPickedCommitLog) {
-	go func() {
+	runAnimatedGitOperation(m, settings.AnimationCommit, func() error {
 		var sortedCherryPickedCommitLogs []git.CherryPickedCommitLog
 		// turn the hashmap into array first
 		for _, commitLogItem := range cherryPickedCommitLogs {
@@ -34,13 +37,14 @@ func GitCherryPickService(m *types.GittiModel, cherryPickedCommitLogs map[string
 		}
 
 		// keep the selection when the cherry-pick could not start (another git operation was running)
-		if m.GitOperations.GitCommitLog.GitCherryPick(cherryPickedCommitHashes) {
+		err := m.GitOperations.GitCommitLog.GitCherryPick(cherryPickedCommitHashes)
+		if !errors.Is(err, git.ErrGitBusy) {
 			m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
 				Event: constant.REINIT_CHERRY_PICKED_COMMIT_INFO_EVENT,
 			}
 		}
-	}()
-
+		return err
+	})
 }
 
 // ------------------------------------
@@ -49,9 +53,9 @@ func GitCherryPickService(m *types.GittiModel, cherryPickedCommitLogs map[string
 //
 // ------------------------------------
 func GitCherryPickReflogHashService(m *types.GittiModel, cherryPickedRefLogHash string) {
-	go func() {
-		m.GitOperations.GitCommitLog.GitCherryPick([]string{cherryPickedRefLogHash})
-	}()
+	runAnimatedGitOperation(m, settings.AnimationCommit, func() error {
+		return m.GitOperations.GitCommitLog.GitCherryPick([]string{cherryPickedRefLogHash})
+	})
 }
 
 // ------------------------------------
@@ -60,9 +64,48 @@ func GitCherryPickReflogHashService(m *types.GittiModel, cherryPickedRefLogHash 
 //
 // ------------------------------------
 func GitRevertCommitService(m *types.GittiModel, commitHash string, parentOrder int) {
+	runAnimatedGitOperation(m, settings.AnimationReset, func() error {
+		return m.GitOperations.GitCommitLog.GitRevertCommit(commitHash, parentOrder)
+	})
+}
+
+// ------------------------------------
+//
+//	Show an empty commit files panel for the commit and read its files in the background
+//
+// ------------------------------------
+func ShowCommitFilesService(m *types.GittiModel, commitHash string) {
+	m.CommitFilesCommitHash = commitHash
+	m.CommitFilesCache = nil
+	m.ListNavigationIndexPosition.CommitFilesComponent = 0
+	commitfiles.InitCommitFilesList(m)
+
+	commitLog := m.GitOperations.GitCommitLog
 	go func() {
-		m.GitOperations.GitCommitLog.GitRevertCommit(commitHash, parentOrder)
+		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
+			Event: constant.COMMIT_FILES_READ_EVENT,
+			Data: types.CommitFilesReadEventDataStructure{
+				CommitHash: commitHash,
+				Files:      commitfiles.ReadCommitFiles(context.Background(), commitLog, commitHash),
+			},
+		}
 	}()
+}
+
+// ------------------------------------
+//
+//	Fill the commit files panel, unless it was closed or shows another commit by now
+//
+// ------------------------------------
+func UpdateCommitFiles(m *types.GittiModel, read types.CommitFilesReadEventDataStructure) {
+	if m.CommitFilesCommitHash != read.CommitHash {
+		return
+	}
+	m.CommitFilesCache = read.Files
+	commitfiles.InitCommitFilesList(m)
+	if m.CurrentSelectedComponent == constant.CommitFilesComponentPanel || m.DetailPanelParentComponent == constant.CommitFilesComponentPanel {
+		FetchDetailComponentPanelInfoService(m, true)
+	}
 }
 
 // ------------------------------------
@@ -80,9 +123,9 @@ func GetCommitHashParentInfoService(m *types.GittiModel, commitHash string) []gi
 //
 // ------------------------------------
 func CheckoutCommitFileService(m *types.GittiModel, commitHash, filePath string) {
-	go func() {
-		_ = m.GitOperations.GitCommitLog.CheckoutFileFromCommit(context.Background(), commitHash, filePath)
-	}()
+	runGitOperation(m, func() error {
+		return m.GitOperations.GitCommitLog.CheckoutFileFromCommit(context.Background(), commitHash, filePath)
+	})
 }
 
 // ------------------------------------
@@ -91,7 +134,7 @@ func CheckoutCommitFileService(m *types.GittiModel, commitHash, filePath string)
 //
 // ------------------------------------
 func DiscardCommitFileService(m *types.GittiModel, commitHash, filePath, oldPath string) {
-	go func() {
-		_ = m.GitOperations.GitCommitLog.DiscardFileFromCommit(context.Background(), commitHash, filePath, oldPath)
-	}()
+	runAnimatedGitOperation(m, settings.AnimationDelete, func() error {
+		return m.GitOperations.GitCommitLog.DiscardFileFromCommit(context.Background(), commitHash, filePath, oldPath)
+	})
 }

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"github.com/gohyuhan/gitti/settings"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
@@ -11,7 +12,7 @@ import (
 //
 // ------------------------------------
 func GitDiscardFileChangesService(m *types.GittiModel, filePathName string, discardType string) {
-	go func() {
-		m.GitOperations.GitFiles.DiscardFileChanges(filePathName, discardType)
-	}()
+	runAnimatedGitOperation(m, settings.AnimationDelete, func() error {
+		return m.GitOperations.GitFiles.DiscardFileChanges(filePathName, discardType)
+	})
 }

@@ -12,84 +12,17 @@ import (
 
 // ------------------------------------
 //
-//	Handle the async branch-switch result event. Clears IsProcessing, sets
-//	ProcessSuccess or HasError accordingly, and loads the command output into
-//	the switch-branch output viewport.
+//	Show how many commits are lost with the branch, unless the popup that asked was closed
 //
 // ------------------------------------
-func UpdateSwitchBranchResultEvent(m *types.GittiModel, updateData types.GitSwitchBranchResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*SwitchBranchOutputPopUpModel)
-	if ok {
-		popUp.IsProcessing.Store(false)
-		if updateData.Success {
-			popUp.HasError.Store(false)
-			popUp.ProcessSuccess.Store(true)
-		} else {
-			popUp.HasError.Store(true)
-			popUp.ProcessSuccess.Store(false)
-		}
-		popUp.SwitchBranchOutputViewport.SetContentLines(updateData.Result)
-		popUp.SwitchBranchOutputViewport.PageDown()
+func UpdateCommitsOnlyOnBranch(m *types.GittiModel, counted types.CommitsOnlyOnBranchEventDataStructure) {
+	popUp, ok := m.PopUp.(*GitDeleteBranchConfirmPromptPopUpModel)
+	if !ok || popUp != counted.PopUp {
+		return
 	}
-}
-
-// ------------------------------------
-//
-//	Handle the async branch-deletion result event. Clears IsProcessing, sets
-//	ProcessSuccess or HasError accordingly, and loads the command output into
-//	the branch-delete output viewport.
-//
-// ------------------------------------
-func UpdateDeleteBranchResultEvent(m *types.GittiModel, updateData types.GitDeleteBranchResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*GitDeleteBranchOutputPopUpModel)
-	if ok {
-		popUp.IsProcessing.Store(false)
-		if updateData.Success {
-			popUp.HasError.Store(false)
-			popUp.ProcessSuccess.Store(true)
-		} else {
-			popUp.HasError.Store(true)
-			popUp.ProcessSuccess.Store(false)
-		}
-		popUp.BranchDeleteOutputViewport.SetContentLines(updateData.Result)
-		popUp.BranchDeleteOutputViewport.PageDown()
-	}
-}
-
-// ------------------------------------
-//
-//	Handle the async create-branch-from-remote result event. Clears IsProcessing,
-//	sets ProcessSuccess or HasError accordingly, and loads the command output into
-//	the create-branch-based-on-remote output viewport.
-//
-// ------------------------------------
-func UpdateCreateNewBranchBasedOnRemoteResultEvent(m *types.GittiModel, updateData types.GitCreateNewBranchBasedOnRemoteResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*CreateBranchBasedOnRemoteOutputPopUpModel)
-	if ok {
-		popUp.IsProcessing.Store(false)
-		if updateData.Success {
-			popUp.HasError.Store(false)
-			popUp.ProcessSuccess.Store(true)
-		} else {
-			popUp.HasError.Store(true)
-			popUp.ProcessSuccess.Store(false)
-		}
-		popUp.CreateBranchBasedOnRemoteOutputViewport.SetContentLines(updateData.Result)
-		popUp.CreateBranchBasedOnRemoteOutputViewport.PageDown()
-	}
-}
-
-// ------------------------------------
-//
-//	Handle the create-branch-from-remote invalid event by dismissing the popup:
-//	clears the typing flag, hides the popup, resets the popup type and model.
-//
-// ------------------------------------
-func UpdateCreateNewBranchBasedOnRemoteInvalidEvent(m *types.GittiModel, _ types.GitCreateNewBranchBasedOnRemoteInvalidEventDataStructure) {
-	m.IsTyping.Store(false)
-	m.ShowPopUp.Store(false)
-	m.PopUpType = constant.NoPopUp
-	m.PopUpModel = nil
+	popUp.IsCounted = true
+	popUp.CommitsOnlyOnBranch = counted.Count
+	popUp.CountError = counted.Err
 }
 
 // ------------------------------------
@@ -100,11 +33,11 @@ func UpdateCreateNewBranchBasedOnRemoteInvalidEvent(m *types.GittiModel, _ types
 //
 // ------------------------------------
 func UpdateChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*ChooseBranchOptionForMergePopUpModel)
+	popUp, ok := m.PopUp.(*ChooseBranchOptionForMergePopUpModel)
 	if ok {
 		branchOptionItems := []list.Item{}
 		selectedBranchOptionItems := []list.Item{}
-		width := (min(constant.MaxChooseBranchOptionForMergePopUpWidth, int(float64(m.Width)*0.8)) - 4)
+		width := utils.PopUpWidth(m) - 4
 		branchOptionListCurrentIndex := popUp.BranchOptionList.Index()
 		selectedBranchOptionListCurrentIndex := popUp.SelectedBranchList.Index()
 
@@ -169,7 +102,7 @@ func UpdateChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
 		cBOFMBOL.SetShowHelp(true)
 		cBOFMBOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 		cBOFMBOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-		cBOFMBOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cBOFMBOL, constant.MaxChooseBranchOptionForMergePopUpWidth)
+		cBOFMBOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cBOFMBOL)
 
 		// for ALREADY selected branch for git merge
 		cBOFMSBOL := list.New(selectedBranchOptionItems, GitMergeBranchOptionItemDelegate{}, width, constant.PopUpChooseBranchOptionForMergeSelectedBranchOptionHeight)
@@ -182,7 +115,7 @@ func UpdateChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
 		cBOFMSBOL.SetShowHelp(true)
 		cBOFMSBOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 		cBOFMSBOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-		cBOFMSBOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cBOFMSBOL, constant.MaxChooseBranchOptionForMergePopUpWidth)
+		cBOFMSBOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cBOFMSBOL)
 
 		// reinit the selection index
 		maxBranchIdx := max(0, len(branchOptionItems)-1)
@@ -194,29 +127,5 @@ func UpdateChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
 		// assign the newly constructed lists back to the popUp model
 		popUp.BranchOptionList = cBOFMBOL
 		popUp.SelectedBranchList = cBOFMSBOL
-	}
-}
-
-// ------------------------------------
-//
-//	Handle the async branch-merge result event. Clears IsProcessing and sets
-//	ProcessSuccess or HasError based on success, then writes all output lines
-//	to the merge output viewport.
-//
-// ------------------------------------
-func UpdateMergeViewport(m *types.GittiModel, updateData types.MergeResultEventDataStructure) {
-	success := updateData.Success
-	outputResult := updateData.Result
-	popUp, ok := m.PopUpModel.(*BranchMergeOutputPopUpModel)
-	if ok && !popUp.IsCancelled.Load() {
-		if success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(true)
-			popUp.HasError.Store(false)
-		} else if !success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(false)
-			popUp.HasError.Store(true)
-		}
-		popUp.IsProcessing.Store(false) // update the processing status
-		popUp.BranchMergeOutputViewport.SetContentLines(outputResult)
 	}
 }

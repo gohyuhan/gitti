@@ -5,14 +5,15 @@ import (
 	"unicode/utf8"
 
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textarea"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -48,8 +49,8 @@ func InitInteractiveRebaseOptionPopUpModel(m *types.GittiModel) {
 		items = append(items, InteractiveRebaseOptionItem(interactiveRebaseOption))
 	}
 
-	width := (min(constant.MaxInteractiveRebaseOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	iROL := list.New(items, InteractiveRebaseOptionDelegate{}, width, constant.PopUpInteractiveRebaseOptionHeight)
+	width := utils.PopUpWidth(m) - 4
+	iROL := list.New(items, option.Delegate{}, width, 0)
 	iROL.SetShowPagination(false)
 	iROL.SetShowStatusBar(false)
 	iROL.SetFilteringEnabled(false)
@@ -59,13 +60,13 @@ func InitInteractiveRebaseOptionPopUpModel(m *types.GittiModel) {
 	iROL.SetShowHelp(true)
 	iROL.KeyMap = list.KeyMap{}
 	iROL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	iROL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iROL, constant.MaxInteractiveRebaseOptionPopUpWidth)
+	iROL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iROL)
 
 	popUpModel := &InteractiveRebaseOptionPopUpModel{
 		InteractiveRebaseOptionList: iROL,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // *************************************************************************************
@@ -99,7 +100,7 @@ func InitInteractiveRebaseFixupSquashSelectionPopUpModel(m *types.GittiModel) {
 	iRFSSL.SetShowHelp(true)
 	iRFSSL.KeyMap = list.KeyMap{}
 	iRFSSL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	iRFSSL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iRFSSL, m.Width)
+	iRFSSL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iRFSSL)
 
 	vp := viewport.New()
 	vp.SoftWrap = true
@@ -108,7 +109,7 @@ func InitInteractiveRebaseFixupSquashSelectionPopUpModel(m *types.GittiModel) {
 	vp.SetHeight(height)
 	vp.SetWidth(vpWidth - 2)
 
-	vp.SetContent(i18n.LANGUAGEMAPPING.InteractiveRebaseFixupMustHaveAtLeastTwoSelectedError)
+	textview.SetText(m, &vp, i18n.LANGUAGEMAPPING.InteractiveRebaseFixupMustHaveAtLeastTwoSelectedError)
 
 	popUpModel := &InteractiveRebaseFixupSquashSelectionPopUpModel{
 		CommitList:                          iRFSSL,
@@ -134,7 +135,7 @@ func InitInteractiveRebaseFixupSquashSelectionPopUpModel(m *types.GittiModel) {
 		}
 
 		data := types.InteractiveRebaseFetchCommitInfoListEventDataStructure{
-			PopUpModel:  constant.InteractiveRebaseFixupSquashSelectionPopUp,
+			PopUp:       popUpModel,
 			CommitInfos: commitInfos,
 			ListItems:   listItems,
 		}
@@ -145,7 +146,7 @@ func InitInteractiveRebaseFixupSquashSelectionPopUpModel(m *types.GittiModel) {
 		}
 	}()
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -183,12 +184,10 @@ func InitInteractiveRebaseFixupSquashCommitPopUp(m *types.GittiModel, originalRe
 	popUpModel := &InteractiveRebaseFixupSquashCommitPopUpModel{
 		MessageTextInput:            CommitMessageTextInput,
 		DescriptionTextAreaInput:    CommitDescriptionTextAreaInput,
-		TotalInputCount:             2,
-		CurrentActiveInputIndex:     1,
 		SortedSelectedCommits:       sortedSelectedCommits,
 		OriginalRetrievedCommitList: originalRetrievedCommitList,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -223,38 +222,6 @@ func constructInteractiveRebaseFixupSquashCommitMessageAndDescription(sortedSele
 	return message, description.String()
 }
 
-// ------------------------------------
-//
-//	Initialize the fixup/squash rebase output popup with a scrollable viewport
-//	and a spinner. All atomic state flags (IsProcessing, IsCancelled, HasError,
-//	ProcessSuccess) are reset to false.
-//
-// ------------------------------------
-func InitInteractiveRebaseFixupSquashOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpGitRebaseOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxGitRebaseOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &InteractiveRebaseFixupSquashOutputPopUpModel{
-		FixupSquashOutputViewport: vp,
-		Spinner:                   s,
-	}
-
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.IsCancelled.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-
-	m.PopUpModel = popUpModel
-}
-
 // *************************************************************************************
 //
 //	INTERACTIVE REBASE - REWORD
@@ -284,7 +251,7 @@ func InitInteractiveRebaseRewordSelectionPopUpModel(m *types.GittiModel) {
 	iRRSL.SetShowHelp(true)
 	iRRSL.KeyMap = list.KeyMap{}
 	iRRSL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	iRRSL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iRRSL, m.Width)
+	iRRSL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iRRSL)
 
 	popUpModel := &InteractiveRebaseRewordSelectionPopUpModel{
 		CommitList:                  iRRSL,
@@ -306,7 +273,7 @@ func InitInteractiveRebaseRewordSelectionPopUpModel(m *types.GittiModel) {
 		}
 
 		data := types.InteractiveRebaseFetchCommitInfoListEventDataStructure{
-			PopUpModel:  constant.InteractiveRebaseRewordSelectionPopUp,
+			PopUp:       popUpModel,
 			CommitInfos: commitInfos,
 			ListItems:   listItems,
 		}
@@ -317,7 +284,7 @@ func InitInteractiveRebaseRewordSelectionPopUpModel(m *types.GittiModel) {
 		}
 	}()
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -353,44 +320,10 @@ func InitInteractiveRebaseRewordCommitPopUp(m *types.GittiModel, originalRetriev
 	popUpModel := &InteractiveRebaseRewordCommitPopUpModel{
 		MessageTextInput:            CommitMessageTextInput,
 		DescriptionTextAreaInput:    CommitDescriptionTextAreaInput,
-		TotalInputCount:             2,
-		CurrentActiveInputIndex:     1,
 		SelectedCommit:              selectedCommit,
 		OriginalRetrievedCommitList: originalRetrievedCommitList,
 	}
-	m.PopUpModel = popUpModel
-}
-
-// ------------------------------------
-//
-//	Initialize the reword rebase output popup with a scrollable viewport and
-//	a spinner. All atomic state flags (IsProcessing, IsCancelled, HasError,
-//	ProcessSuccess) are reset to false.
-//
-// ------------------------------------
-func InitInteractiveRebaseRewordOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpGitRebaseOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxGitRebaseOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &InteractiveRebaseRewordOutputPopUpModel{
-		RewordOutputViewport: vp,
-		Spinner:              s,
-	}
-
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.IsCancelled.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // *************************************************************************************
@@ -423,7 +356,7 @@ func InitInteractiveRebaseDropSelectionPopUpModel(m *types.GittiModel) {
 	iRDSL.SetShowHelp(true)
 	iRDSL.KeyMap = list.KeyMap{}
 	iRDSL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	iRDSL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iRDSL, m.Width)
+	iRDSL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &iRDSL)
 
 	popUpModel := &InteractiveRebaseDropSelectionPopUpModel{
 		CommitList:                  iRDSL,
@@ -446,7 +379,7 @@ func InitInteractiveRebaseDropSelectionPopUpModel(m *types.GittiModel) {
 		}
 
 		data := types.InteractiveRebaseFetchCommitInfoListEventDataStructure{
-			PopUpModel:  constant.InteractiveRebaseDropSelectionPopUp,
+			PopUp:       popUpModel,
 			CommitInfos: commitInfos,
 			ListItems:   listItems,
 		}
@@ -457,37 +390,5 @@ func InitInteractiveRebaseDropSelectionPopUpModel(m *types.GittiModel) {
 		}
 	}()
 
-	m.PopUpModel = popUpModel
-}
-
-// ------------------------------------
-//
-//	Initialize the drop rebase output popup with a scrollable viewport and
-//	a spinner. All atomic state flags (IsProcessing, IsCancelled, HasError,
-//	ProcessSuccess) are reset to false.
-//
-// ------------------------------------
-func InitInteractiveRebaseDropOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpGitRebaseOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxGitRebaseOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &InteractiveRebaseDropOutputPopUpModel{
-		DropOutputViewport: vp,
-		Spinner:            s,
-	}
-
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.IsCancelled.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

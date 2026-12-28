@@ -1,10 +1,11 @@
 package commitlog
 
 import (
+	"slices"
+
 	"charm.land/bubbles/v2/list"
-	"github.com/charmbracelet/x/ansi"
+	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -28,71 +29,32 @@ func InitGitCommitLogList(m *types.GittiModel) bool {
 	}
 	selectedCommitLogPosition := -1
 
-	titleWidthLimit := m.WindowLeftPanelWidth - constant.ListItemOrTitleWidthPad - 2
-
-	if previousSelectedCommitLog != nil {
-		for index, commitLog := range latestGitCommitLog {
-			//  we use hash here to determine if it was the same commit log as the hash is unique
-			if commitLog.Hash == prevHash {
-				selectedCommitLogPosition = index
-			}
-			laneCharList := make([]Cell, len(commitLog.LaneCharInfo))
-			for i, c := range commitLog.LaneCharInfo {
-				laneCharList[i] = Cell{
-					Char:    c.Char,
-					ColorID: c.ColorID,
-				}
-			}
-
-			latestGitCommitLogItemArray = append(latestGitCommitLogItemArray, GitCommitLogItem{
-				Hash:         commitLog.Hash,
-				Parents:      commitLog.Parents,
-				Message:      commitLog.Message,
-				Author:       commitLog.Author,
-				LaneCharList: laneCharList,
-				ColorID:      commitLog.ColorID,
-			})
+	// the lines of the graph would join commits that are not in a filtered list
+	isFiltered := m.PanelFilterQuery[constant.SHOW_COMMITLOG] != ""
+	for index, commitLog := range latestGitCommitLog {
+		//  we use hash here to determine if it was the same commit log as the hash is unique
+		if previousSelectedCommitLog != nil && commitLog.Hash == prevHash {
+			selectedCommitLogPosition = index
 		}
-	} else {
-		for _, commitLog := range latestGitCommitLog {
-			laneCharList := make([]Cell, len(commitLog.LaneCharInfo))
-			for i, c := range commitLog.LaneCharInfo {
-				laneCharList[i] = Cell{
-					Char:    c.Char,
-					ColorID: c.ColorID,
-				}
-			}
-
-			latestGitCommitLogItemArray = append(latestGitCommitLogItemArray, GitCommitLogItem{
-				Hash:         commitLog.Hash,
-				Parents:      commitLog.Parents,
-				Message:      commitLog.Message,
-				Author:       commitLog.Author,
-				LaneCharList: laneCharList,
-				ColorID:      commitLog.ColorID,
-			})
+		graph := commitLog.LaneCharInfo
+		if commit := slices.IndexFunc(graph, git.Cell.IsCommit); isFiltered && commit >= 0 {
+			graph = graph[commit : commit+1]
 		}
+		latestGitCommitLogItemArray = append(latestGitCommitLogItemArray, GitCommitLogItem{
+			Hash:    commitLog.Hash,
+			Parents: commitLog.Parents,
+			Message: commitLog.Message,
+			Author:  commitLog.Author,
+			Graph:   graph,
+			ColorID: commitLog.ColorID,
+		})
 	}
 
 	latestGitCommitLogItemArray, selectedCommitLogPosition = utils.FilterListItems(latestGitCommitLogItemArray, m.PanelFilterQuery[constant.SHOW_COMMITLOG], previousSelectedCommitLog, selectedCommitLogPosition)
 
 	previousCommitLogCount := len(m.CurrentRepoCommitLogInfoList.Items())
 
-	m.CurrentRepoCommitLogInfoList = list.New(latestGitCommitLogItemArray, GitCommitLogItemDelegate{}, m.WindowLeftPanelWidth, m.CommitLogComponentPanelHeight)
-	m.CurrentRepoCommitLogInfoList.SetShowPagination(false)
-	m.CurrentRepoCommitLogInfoList.SetShowStatusBar(false)
-	m.CurrentRepoCommitLogInfoList.SetFilteringEnabled(false)
-	m.CurrentRepoCommitLogInfoList.SetShowFilter(false)
-	m.CurrentRepoCommitLogInfoList.Title = ansi.Truncate(ConstructCommitLogComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoCommitLogInfoList.Styles.Title = style.TitleStyle
-	m.CurrentRepoCommitLogInfoList.Styles.PaginationStyle = style.PaginationStyle
-	m.CurrentRepoCommitLogInfoList.Styles.TitleBar = style.NewStyle
-	m.CurrentRepoCommitLogInfoList.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-
-	// Custom Help Model for Count Display
-	m.CurrentRepoCommitLogInfoList.SetShowHelp(true)
-	m.CurrentRepoCommitLogInfoList.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
-	m.CurrentRepoCommitLogInfoList.AdditionalShortHelpKeys = utils.ListCounterHelper(m, &m.CurrentRepoCommitLogInfoList, constant.SHOW_COMMITLOG)
+	m.CurrentRepoCommitLogInfoList = utils.NewPanelList(&m.CurrentRepoCommitLogInfoList, latestGitCommitLogItemArray, GitCommitLogItemDelegate{})
 
 	if len(latestGitCommitLogItemArray) < 1 {
 		return len(latestGitCommitLogItemArray) != previousCommitLogCount

@@ -12,6 +12,8 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
+	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
@@ -32,16 +34,30 @@ type BlamePopUpModel struct {
 	SelectedFilePath               string
 }
 
+func (popUp *BlamePopUpModel) FocusedList() *list.Model {
+	if popUp.ShowingBlameInfo {
+		return nil
+	}
+	return &popUp.CurrentGitTrackedFilesPathList
+}
+
+func (popUp *BlamePopUpModel) FocusedViewport() *viewport.Model {
+	if popUp.ShowingBlameInfo {
+		return &popUp.BlameViewport
+	}
+	return nil
+}
+
 // ------------------------------------
 //
 //	Reset the popup back to file-selection state, clearing any chosen file and blame view
 //
 // ------------------------------------
-func (bPM *BlamePopUpModel) ResetSelectedBlameFile() {
+func (bPM *BlamePopUpModel) ResetSelectedBlameFile(m *types.GittiModel) {
 	bPM.ShowingBlameInfo = false
 	bPM.HasFilePathChosen = false
 	bPM.SelectedFilePath = ""
-	bPM.BlameViewport.SetContent("")
+	textview.SetText(m, &bPM.BlameViewport, "")
 }
 
 // ------------------------------------
@@ -100,4 +116,12 @@ func (d CurrentGitTrackedFilesPathDelegate) Render(w io.Writer, m list.Model, in
 	}
 
 	fmt.Fprint(w, fn(filePathStr))
+}
+
+// Inputs returns the filter while the files are shown
+func (popUp *BlamePopUpModel) Inputs() []types.Input {
+	if popUp.ShowingBlameInfo {
+		return nil
+	}
+	return []types.Input{&popUp.FilterInput}
 }

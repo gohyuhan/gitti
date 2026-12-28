@@ -12,14 +12,14 @@ import (
 // rendered viewport.
 func TestInitGitDiscardFileLineChangeConfirmPopUpModel_TabLineKeepsHeight(t *testing.T) {
 	m := &types.GittiModel{
-		Width:                            100,
-		CurrentSelectedComponent:         constant.DetailComponentPanel,
-		DetailPanelViewportOGStringArray: []string{"+\t" + strings.Repeat("x", 200)},
+		Width:                    100,
+		CurrentSelectedComponent: constant.DetailComponentPanel,
 	}
+	m.Details[0].Diff = []string{"+\t" + strings.Repeat("x", 200)}
 
 	InitGitDiscardFileLineChangeConfirmPopUpModel(m)
 
-	popUp := m.PopUpModel.(*GitDiscardFileLineChangeConfirmPopUpModel)
+	popUp := m.PopUp.(*GitDiscardFileLineChangeConfirmPopUpModel)
 	lines := strings.Split(popUp.DiscardFileLineChangeViewport.View(), "\n")
 	if len(lines) != constant.PopUpGitDiscardFileLineChangeViewportHeight {
 		t.Errorf("expected %d rendered lines, got %d", constant.PopUpGitDiscardFileLineChangeViewportHeight, len(lines))

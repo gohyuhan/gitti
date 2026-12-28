@@ -37,7 +37,7 @@ Gitti is built for terminal-focused developers who need visual Git operations wi
 - 🌳 **Branch Management** - View, switch, rename, and manage branches with ease
 - 📝 **Interactive Staging** - Visually select and stage files, including line-level staging and unstaging
 - 🚫 **Ignore Untracked Files** - Press `i` in the files panel to add an exact rule to the nearest `.gitignore`
-- 🔍 **Diff Viewer** - Review changes with syntax-aware diff display
+- 🔍 **Diff Viewer** - Review changes in color, with the words that changed inside a line highlighted
 - 💬 **Commit Interface** - Write commits with a dedicated UI
 - 🚀 **Push/Pull Operations** - Manage remote operations seamlessly
 - 🔄 **Merge** - Merge branches with configurable fast-forward options and signing support
@@ -50,7 +50,7 @@ Gitti is built for terminal-focused developers who need visual Git operations wi
 - 🌐 **Remote Management** - View and manage remotes
 - 📡 **Manual Fetch** - Trigger fetch all on demand
 - 🔏 **Commit & Tag Signing** - GPG and SSH signing support
-- 📊 **Commit Log & Branch Graph** - Visualize commit history with branching graph; press Enter to drill down into touched files, view individual file diffs, checkout (`c`), or discard (`d`) changes
+- 📊 **Commit Log & Branch Graph** - Visualize commit history with a branching graph (`●` commit, `◎` merge, `◆` first commit, `⋯` more lines than fit); press Enter to drill down into touched files, view individual file diffs, checkout (`c`), or discard (`d`) changes
 - 🔎 **Reflog** - Browse and restore from Git reference logs
 - 🫵 **Git Blame** - View line-by-line blame with commit author and message
 - 🔦 **List Filtering** - Filter the branch, tag, remote, worktree, file, commit log, commit files, reflog, and stash lists with `F`
@@ -62,7 +62,10 @@ Gitti is built for terminal-focused developers who need visual Git operations wi
 - 🌍 **Multi-language Support** - English, Japanese, 简体中文, 繁體中文
 - ⚡ **Real-time Updates** - File system monitoring for instant status updates
 - ⌨️ **Keyboard-driven** - Efficient navigation without touching the mouse
-- 🖱️ **Mouse Support** - Optional click to focus a panel or select a list item
+- 🖱️ **Mouse Support** - Click panels, tabs, rows and inputs, double click instead of `enter`, scroll what is under the mouse, and drag the border between the left and the right panels
+- 📋 **Copy Text** - Drag over a diff, the log or an output to copy it, or press `v`, move and press `y`. It also works over SSH if your terminal allows it
+- 🔎 **Search in Texts** - Press `/` in the details, the log or an output to search it, then `n` and `N` for the next and the previous match
+- 📐 **Any Window Size** - The panels rearrange down to a window of 20x6, and `z` shows only the selected one
 
 ## Installation
 
@@ -253,12 +256,47 @@ Merge and signing:
 
 ```bash
 gitti --ff-merge true                     # Fast-forward merge, no merge commit (default: false)
+gitti --animation false                   # Turn all animations off (default: true)
+gitti --animation push=false              # Turn one animation off; the names are in the table below (default: all on)
 gitti --override-signing-ui-suspend true  # Do not suspend the UI for signing (default: false)
 ```
+
+Animations:
+
+| Name | Played when | What you see |
+| --- | --- | --- |
+| `commit` | commit, amend, reword, cherry-pick | sparks gather and become the new commit |
+| `push` | push of a branch or a tag | a rocket takes off |
+| `force-push` | force push | a meteor hits |
+| `pull` | pull, fetch of tags | commit hashes rain down |
+| `merge` | merge | two strands become one |
+| `rebase` | rebase, fixup and squash | a wave rolls over |
+| `reset` | reset, revert, abort | time runs back |
+| `switch` | switch to a branch or a tag | the stars fly past |
+| `create` | new branch, tag or worktree | a branch grows and blooms |
+| `stash` | stash | a vortex takes the changes in |
+| `pop` | pop or apply of a stash | the vortex lets them out |
+| `delete` | delete, drop or discard | an explosion |
+| `stage` | stage, unstage | a green glow over a staged file, a red one the other way over an unstaged file |
+| `copy` | copied text | a glow over the text |
+
+An animation is played after the action succeeded, inside the open popup or the selected panel. It never blocks a key.
 
 Only turn on `--override-signing-ui-suspend` if signing needs no passphrase or another tool enters it for you.
 
 Each flag above runs, then exits without opening the TUI. Pass one flag per command. The only pair is `--init-dbranch` with `--global`.
+
+List every flag:
+
+```bash
+gitti --help
+```
+
+Complete flags with the tab key (`gitti completion --help` shows how to set it up for bash, zsh, fish and PowerShell):
+
+```bash
+gitti completion zsh
+```
 
 ## Changelog
 

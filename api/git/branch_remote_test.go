@@ -66,7 +66,7 @@ func TestGitSwitchBranchRestoresChangesWhenCheckoutFails(t *testing.T) {
 func TestGitRenameBranchUnbornRepo(t *testing.T) {
 	r := newTestRepo(t)
 	gb := InitGitBranch(r.lock, true, r.logger)
-	if !gb.GitRenameBranch("main", "renamed") {
+	if isRenamed, err := gb.GitRenameBranch("main", "renamed"); !isRenamed || err != nil {
 		t.Fatalf("expected renaming the unborn branch to report success")
 	}
 	if head := r.git("symbolic-ref", "HEAD"); head != "refs/heads/renamed" {
@@ -382,5 +382,80 @@ func TestGitSwitchBranchKeepsStashWhenHookFailsBetweenTags(t *testing.T) {
 	}
 	if status := r.git("status", "--porcelain"); status != "" {
 		t.Fatalf("expected the changes to stay stashed after the checkout ran, got %q", status)
+	}
+}
+
+func TestCountCommitsOnlyOnBranch(t *testing.T) {
+	r := newTestRepo(t)
+	r.commit("a.txt", "a\n", "A")
+	r.git("branch", "merged")
+	r.git("checkout", "-q", "-b", "topic")
+	r.commit("b.txt", "b\n", "B")
+	r.commit("c.txt", "c\n", "C")
+	r.git("branch", "copy")
+	r.git("branch", "topic-2", "topic~1")
+	r.git("checkout", "-q", "main")
+	gb := InitGitBranch(r.lock, true, r.logger)
+
+	want := func(branchName string, want int) {
+		t.Helper()
+		if got, err := gb.CountCommitsOnlyOnBranch(branchName); err != nil || got != want {
+			t.Fatalf("%s: got %d commits (%v), want %d", branchName, got, err, want)
+		}
+	}
+	want("merged", 0)
+	want("topic", 0) // copy has them
+	r.git("branch", "-D", "copy")
+	want("topic", 1) // topic-2 has B
+	r.git("branch", "-D", "topic-2")
+	want("topic", 2)
+	r.git("tag", "keep", "topic")
+	want("topic", 0)
+	r.git("tag", "-d", "keep")
+	r.git("update-ref", "refs/remotes/origin/topic", "topic~1")
+	want("topic", 1)
+	if _, err := gb.CountCommitsOnlyOnBranch("missing"); err == nil {
+		t.Fatal("a missing branch has no count")
+	}
+}
+
+// A copy of a remote branch that no fetch updates any more, as after "git remote set-branches",
+// can not be tracked: git refuses it.
+func TestGitSetRemoteAsTrackingUpstreamWithAnotherFetchSetting(t *testing.T) {
+	r := newPushRepo(t)
+	gr := InitGitRemote(make(chan string, 1000), r.lock, r.logger)
+	gitCommit := InitGitCommit(make(chan string, 1000), r.lock, r.logger)
+	for _, test := range []struct{ refspec, want, merge string }{
+		{"+refs/heads/other:refs/remotes/origin/other", "", "refs/heads/main"},
+		{"+refs/heads/*:refs/cache/origin/*", "refs/cache/origin/main", "refs/heads/main"},
+		// git writes the name of the fetch setting
+		{"+main:refs/remotes/origin/main", "refs/remotes/origin/main", "main"},
+		{"+heads/main:refs/remotes/origin/main", "refs/remotes/origin/main", "heads/main"},
+		// git can not track a copy with a short name
+		{"+main:remotes/origin/main", "", "refs/heads/main"},
+		{"+refs/heads/main:remotes/origin/main", "remotes/origin/main", "refs/heads/main"},
+	} {
+		r.gitErr("branch", "--unset-upstream")
+		r.setRefspecs("fetch", test.refspec)
+		if test.want != "" {
+			r.git("fetch", "-q")
+		}
+		if err := gr.GitSetRemoteAsTrackingUpstream("origin", "main"); err != nil {
+			t.Errorf("%s: %v", test.refspec, err)
+		}
+		if remote, merge := r.git("config", "branch.main.remote"), r.git("config", "branch.main.merge"); remote != "origin" || merge != test.merge {
+			t.Errorf("%s: main tracks %q of %q", test.refspec, merge, remote)
+		}
+		if got := strings.TrimSpace(r.git("for-each-ref", "--format=%(upstream)", "refs/heads/main")); got != test.want {
+			t.Errorf("%s: the upstream is %q, want %q", test.refspec, got, test.want)
+		}
+		// "heads/main" can also be a branch of another name, so the push asks and offers it last
+		wantTargets := 1
+		if test.merge == "heads/main" {
+			wantTargets = 2
+		}
+		if targets := gitCommit.PushTargets("origin", "main"); len(targets) != wantTargets || targets[wantTargets-1].Ref != test.merge {
+			t.Errorf("%s: a push goes to %+v", test.refspec, targets)
+		}
 	}
 }

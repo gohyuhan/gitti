@@ -2,12 +2,12 @@ package branch
 
 import (
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textinput"
-	"charm.land/bubbles/v2/viewport"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
+	"github.com/gohyuhan/gitti/tui/services"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -26,8 +26,8 @@ func InitCreateNewBranchPopUpModel(m *types.GittiModel, createType string, commi
 	NewBranchNameInput.Focus()
 	NewBranchNameInput.SetVirtualCursor(true)
 
-	NewBranchNameInput.SetWidth(min(constant.MaxCreateNewBranchPopUpWidth, int(float64(m.Width)*0.8)) - 6)
-	m.PopUpModel = &CreateNewBranchPopUpModel{
+	NewBranchNameInput.SetWidth(utils.PopUpWidth(m) - 6)
+	m.PopUp = &CreateNewBranchPopUpModel{
 		NewBranchNameInput: NewBranchNameInput,
 		CreateType:         createType,
 		CommitHash:         commitHash,
@@ -42,7 +42,7 @@ func InitCreateNewBranchPopUpModel(m *types.GittiModel, createType string, commi
 // ------------------------------------
 func InitRenameBranchPopUpModel(m *types.GittiModel, oldBranchName string) {
 	InitCreateNewBranchPopUpModel(m, git.RENAMEBRANCH, "")
-	popUp := m.PopUpModel.(*CreateNewBranchPopUpModel)
+	popUp := m.PopUp.(*CreateNewBranchPopUpModel)
 	popUp.OldBranchName = oldBranchName
 	popUp.NewBranchNameInput.SetValue(oldBranchName)
 }
@@ -54,7 +54,7 @@ func InitRenameBranchPopUpModel(m *types.GittiModel, oldBranchName string) {
 // ------------------------------------
 func InitCreateNewBranchBasedOnTagPopUpModel(m *types.GittiModel, tagName string) {
 	InitCreateNewBranchPopUpModel(m, git.NEWBRANCHBASEDONTAG, "")
-	popUp := m.PopUpModel.(*CreateNewBranchPopUpModel)
+	popUp := m.PopUp.(*CreateNewBranchPopUpModel)
 	popUp.BasedOnTagName = tagName
 }
 
@@ -93,8 +93,8 @@ func InitChooseNewBranchTypePopUpModel(m *types.GittiModel) {
 	for _, newBranchOption := range newBranchTypeOption {
 		items = append(items, GitNewBranchTypeOptionItem(newBranchOption))
 	}
-	width := (min(constant.MaxChooseNewBranchTypePopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	nBTOL := list.New(items, GitNewBranchTypeOptionDelegate{}, width, constant.PopUpChooseNewBranchTypeHeight)
+	width := utils.PopUpWidth(m) - 4
+	nBTOL := list.New(items, option.Delegate{}, width, 0)
 	nBTOL.SetShowPagination(false)
 	nBTOL.SetShowStatusBar(false)
 	nBTOL.SetFilteringEnabled(false)
@@ -104,9 +104,9 @@ func InitChooseNewBranchTypePopUpModel(m *types.GittiModel) {
 	nBTOL.SetShowHelp(true)
 	nBTOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	nBTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	nBTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &nBTOL, constant.MaxChooseNewBranchTypePopUpWidth)
+	nBTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &nBTOL)
 
-	m.PopUpModel = &ChooseNewBranchTypeOptionPopUpModel{
+	m.PopUp = &ChooseNewBranchTypeOptionPopUpModel{
 		NewBranchTypeOptionList: nBTOL,
 	}
 }
@@ -144,8 +144,8 @@ func InitChooseSwitchBranchTypePopUpModel(m *types.GittiModel, branchName string
 		items = append(items, GitSwitchBranchTypeOptionItem(switchBranchOption))
 	}
 
-	width := (min(constant.MaxChooseSwitchBranchTypePopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	sBTOL := list.New(items, GitSwitchBranchTypeOptionDelegate{}, width, constant.PopUpChooseSwitchBranchTypeHeight)
+	width := utils.PopUpWidth(m) - 4
+	sBTOL := list.New(items, option.Delegate{}, width, 0)
 	sBTOL.SetShowPagination(false)
 	sBTOL.SetShowStatusBar(false)
 	sBTOL.SetFilteringEnabled(false)
@@ -155,45 +155,13 @@ func InitChooseSwitchBranchTypePopUpModel(m *types.GittiModel, branchName string
 	sBTOL.SetShowHelp(true)
 	sBTOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	sBTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	sBTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &sBTOL, constant.MaxChooseSwitchBranchTypePopUpWidth)
+	sBTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &sBTOL)
 
-	m.PopUpModel = &ChooseSwitchBranchTypePopUpModel{
+	m.PopUp = &ChooseSwitchBranchTypePopUpModel{
 		SwitchTypeOptionList: sBTOL,
 		BranchName:           branchName,
 		IsTag:                isTag,
 	}
-}
-
-// ------------------------------------
-//
-//	Initialize the switch-branch output popup model with a soft-wrap viewport,
-//	a dot spinner, and all atomic state flags reset to false. The target branch
-//	name and switch type are stored for use in the render function.
-//
-// ------------------------------------
-func InitSwitchBranchOutputPopUpModel(m *types.GittiModel, branchName string, switchType string, isTag bool) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpSwitchBranchOutputViewPortHeight)
-	vp.SetWidth(min(constant.MaxSwitchBranchOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &SwitchBranchOutputPopUpModel{
-		BranchName:                 branchName,
-		SwitchType:                 switchType,
-		IsTag:                      isTag,
-		SwitchBranchOutputViewport: vp,
-		Spinner:                    s,
-	}
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-	m.PopUpModel = popUpModel
 }
 
 // ------------------------------------
@@ -206,37 +174,8 @@ func InitGitDeleteBranchConfirmPromptPopUpModel(m *types.GittiModel, branchName 
 	popUpModel := &GitDeleteBranchConfirmPromptPopUpModel{
 		BranchName: branchName,
 	}
-	m.PopUpModel = popUpModel
-}
-
-// ------------------------------------
-//
-//	Initialize the branch-deletion output popup model with a soft-wrap viewport,
-//	a dot spinner, and all atomic state flags (IsProcessing, HasError,
-//	ProcessSuccess) reset to false.
-//
-// ------------------------------------
-func InitGitDeleteBranchOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpGitDeleteBranchOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxGitDeleteBranchOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &GitDeleteBranchOutputPopUpModel{
-		BranchDeleteOutputViewport: vp,
-		Spinner:                    s,
-	}
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
+	services.CountCommitsOnlyOnBranchService(m, popUpModel, branchName)
 }
 
 // ------------------------------------
@@ -252,44 +191,14 @@ func InitCreateBranchBasedOnRemotePopUpModel(m *types.GittiModel, remoteOrigin s
 	remoteBranchNameInput.Focus()
 	remoteBranchNameInput.SetVirtualCursor(true)
 
-	remoteBranchNameInput.SetWidth(min(constant.MaxCreateNewBranchPopUpWidth, int(float64(m.Width)*0.8)) - 6)
+	remoteBranchNameInput.SetWidth(utils.PopUpWidth(m) - 6)
 
 	popUpModel := &CreateBranchBasedOnRemotePopUpModel{
 		RemoteOrigin:          remoteOrigin,
 		RemoteBranchNameInput: remoteBranchNameInput,
 	}
 
-	m.PopUpModel = popUpModel
-}
-
-// ------------------------------------
-//
-//	Initialize the create-branch-from-remote output popup model with a
-//	soft-wrap viewport, a dot spinner, and all atomic state flags (IsProcessing,
-//	HasError, ProcessSuccess) reset to false.
-//
-// ------------------------------------
-func InitCreateBranchBasedOnRemoteOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpCreateBranchBasedOnRemoteOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxCreateBranchBasedOnRemoteOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &CreateBranchBasedOnRemoteOutputPopUpModel{
-		CreateBranchBasedOnRemoteOutputViewport: vp,
-		Spinner:                                 s,
-	}
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -306,7 +215,7 @@ func InitChooseRemoteBranchOptionPopUpModel(m *types.GittiModel) {
 		items = append(items, RemoteBranchItem{BranchName: remoteBranch.BranchName, IsCheckedOut: remoteBranch.IsCheckedOut})
 	}
 
-	width := (min(constant.MaxChooseRemoteBranchOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 	cRBOL := list.New(items, RemoteBranchItemDelegate{}, width, constant.PopUpChooseRemoteBranchOptionHeight)
 	cRBOL.SetShowPagination(false)
 	cRBOL.SetShowStatusBar(false)
@@ -321,7 +230,7 @@ func InitChooseRemoteBranchOptionPopUpModel(m *types.GittiModel) {
 
 	cRBOL.SetShowHelp(false) // the item counter is rendered beside the filter input instead
 
-	m.PopUpModel = &ChooseRemoteBranchOptionPopUpModel{
+	m.PopUp = &ChooseRemoteBranchOptionPopUpModel{
 		RemoteBranchOptionList: cRBOL,
 		FilteringInput:         filterInput,
 	}
@@ -345,7 +254,7 @@ func InitChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
 		}
 		items = append(items, GitMergeBranchOptionItem{BranchName: branch.BranchName})
 	}
-	width := (min(constant.MaxChooseBranchOptionForMergePopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	width := utils.PopUpWidth(m) - 4
 
 	// for selecting branch for git merge
 	cBOFMBOL := list.New(items, GitMergeBranchOptionItemDelegate{}, width, constant.PopUpChooseBranchOptionForMergeBranchOptionHeight)
@@ -358,7 +267,7 @@ func InitChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
 	cBOFMBOL.SetShowHelp(true)
 	cBOFMBOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	cBOFMBOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	cBOFMBOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cBOFMBOL, constant.MaxChooseBranchOptionForMergePopUpWidth)
+	cBOFMBOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cBOFMBOL)
 
 	// for ALREADY selected branch for git merge
 	cBOFMSBOL := list.New([]list.Item{}, GitMergeBranchOptionItemDelegate{}, width, constant.PopUpChooseBranchOptionForMergeSelectedBranchOptionHeight)
@@ -371,7 +280,7 @@ func InitChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
 	cBOFMSBOL.SetShowHelp(true)
 	cBOFMSBOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	cBOFMSBOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	cBOFMSBOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cBOFMSBOL, constant.MaxChooseBranchOptionForMergePopUpWidth)
+	cBOFMSBOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cBOFMSBOL)
 
 	popUpModel := &ChooseBranchOptionForMergePopUpModel{
 		BranchOptionList:   cBOFMBOL,
@@ -379,37 +288,5 @@ func InitChooseBranchOptionForMergePopUpModel(m *types.GittiModel) {
 	}
 	popUpModel.BranchOptionSectionSelected.Store(true)
 	popUpModel.SelectedBranchSectionSelected.Store(false)
-	m.PopUpModel = popUpModel
-}
-
-// ------------------------------------
-//
-//	Initialize the branch merge output popup model with a scrollable viewport
-//	and a spinner. All atomic state flags (IsProcessing, IsCancelled, HasError,
-//	ProcessSuccess) are reset to false.
-//
-// ------------------------------------
-func InitBranchMergeOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpBranchMergeOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxBranchMergeOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &BranchMergeOutputPopUpModel{
-		BranchMergeOutputViewport: vp,
-		Spinner:                   s,
-	}
-
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.IsCancelled.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

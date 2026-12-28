@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -23,7 +23,7 @@ import (
 //
 // ------------------------------------
 func UpdateInteractiveRebaseFixupSquashViewport(m *types.GittiModel) {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseFixupSquashSelectionPopUpModel)
+	popUp, ok := m.PopUp.(*InteractiveRebaseFixupSquashSelectionPopUpModel)
 	if ok {
 		var content strings.Builder
 
@@ -65,7 +65,7 @@ func UpdateInteractiveRebaseFixupSquashViewport(m *types.GittiModel) {
 			}
 		}
 
-		popUp.CommitFixupSquashViewport.SetContent(content.String())
+		textview.SetText(m, &popUp.CommitFixupSquashViewport, content.String())
 
 	}
 }
@@ -76,38 +76,13 @@ func UpdateInteractiveRebaseFixupSquashViewport(m *types.GittiModel) {
 //
 // ------------------------------------
 func UpdateInteractiveRebaseFixupSquashFetchedCommitInfoList(m *types.GittiModel, updateData types.InteractiveRebaseFetchCommitInfoListEventDataStructure) {
-	switch updateData.PopUpModel {
-	case constant.InteractiveRebaseFixupSquashSelectionPopUp:
-		popUp, ok := m.PopUpModel.(*InteractiveRebaseFixupSquashSelectionPopUpModel)
-		if ok {
-			popUp.OriginalRetrievedCommitList = updateData.CommitInfos
-			popUp.CommitList.SetItems(updateData.ListItems)
-			// the counter set at init points at the list before it was copied into the popup model,
-			// rebind it to the stored list so it shows x/N right away instead of 0/0
-			popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList, popUp.CommitList.Width())
-		}
-	}
-}
-
-// ------------------------------------
-//
-//	Handle the async fixup/squash rebase result event. Clears IsProcessing and
-//	sets ProcessSuccess on success or HasError on failure. Loads the output lines
-//	into the viewport. No-ops if the popup was cancelled.
-//
-// ------------------------------------
-func UpdateInteractiveRebaseFixupSquashResultEvent(m *types.GittiModel, updateData types.InteractiveRebaseFixupSquashResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseFixupSquashOutputPopUpModel)
-	if ok && !popUp.IsCancelled.Load() {
-		popUp.FixupSquashOutputViewport.SetContentLines(updateData.Result)
-		popUp.IsProcessing.Store(false)
-		if updateData.Success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(true)
-			popUp.HasError.Store(false)
-		} else if !updateData.Success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(false)
-			popUp.HasError.Store(true)
-		}
+	popUp, ok := m.PopUp.(*InteractiveRebaseFixupSquashSelectionPopUpModel)
+	if ok && popUp == updateData.PopUp {
+		popUp.OriginalRetrievedCommitList = updateData.CommitInfos
+		popUp.CommitList.SetItems(updateData.ListItems)
+		// the counter set at init points at the list before it was copied into the popup model,
+		// rebind it to the stored list so it shows x/N right away instead of 0/0
+		popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList)
 	}
 }
 
@@ -125,38 +100,13 @@ func UpdateInteractiveRebaseFixupSquashResultEvent(m *types.GittiModel, updateDa
 //
 // ------------------------------------
 func UpdateInteractiveRebaseRewordFetchedCommitInfoList(m *types.GittiModel, updateData types.InteractiveRebaseFetchCommitInfoListEventDataStructure) {
-	switch updateData.PopUpModel {
-	case constant.InteractiveRebaseRewordSelectionPopUp:
-		popUp, ok := m.PopUpModel.(*InteractiveRebaseRewordSelectionPopUpModel)
-		if ok {
-			popUp.OriginalRetrievedCommitList = updateData.CommitInfos
-			popUp.CommitList.SetItems(updateData.ListItems)
-			// the counter set at init points at the list before it was copied into the popup model,
-			// rebind it to the stored list so it shows x/N right away instead of 0/0
-			popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList, popUp.CommitList.Width())
-		}
-	}
-}
-
-// ------------------------------------
-//
-//	Handle the async reword rebase result event. Clears IsProcessing and
-//	sets ProcessSuccess on success or HasError on failure. Loads the output
-//	lines into the viewport. No-ops if the popup was cancelled.
-//
-// ------------------------------------
-func UpdateInteractiveRebaseRewordResultEvent(m *types.GittiModel, updateData types.InteractiveRebaseRewordResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseRewordOutputPopUpModel)
-	if ok && !popUp.IsCancelled.Load() {
-		popUp.RewordOutputViewport.SetContentLines(updateData.Result)
-		popUp.IsProcessing.Store(false)
-		if updateData.Success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(true)
-			popUp.HasError.Store(false)
-		} else if !updateData.Success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(false)
-			popUp.HasError.Store(true)
-		}
+	popUp, ok := m.PopUp.(*InteractiveRebaseRewordSelectionPopUpModel)
+	if ok && popUp == updateData.PopUp {
+		popUp.OriginalRetrievedCommitList = updateData.CommitInfos
+		popUp.CommitList.SetItems(updateData.ListItems)
+		// the counter set at init points at the list before it was copied into the popup model,
+		// rebind it to the stored list so it shows x/N right away instead of 0/0
+		popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList)
 	}
 }
 
@@ -172,36 +122,12 @@ func UpdateInteractiveRebaseRewordResultEvent(m *types.GittiModel, updateData ty
 //
 // ------------------------------------
 func UpdateInteractiveRebaseDropFetchedCommitInfoList(m *types.GittiModel, updateData types.InteractiveRebaseFetchCommitInfoListEventDataStructure) {
-	switch updateData.PopUpModel {
-	case constant.InteractiveRebaseDropSelectionPopUp:
-		popUp, ok := m.PopUpModel.(*InteractiveRebaseDropSelectionPopUpModel)
-		if ok {
-			popUp.OriginalRetrievedCommitList = updateData.CommitInfos
-			popUp.CommitList.SetItems(updateData.ListItems)
-			// the counter set at init points at the list before it was copied into the popup model,
-			// rebind it to the stored list so it shows x/N right away instead of 0/0
-			popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList, popUp.CommitList.Width())
-		}
-	}
-}
-
-// ------------------------------------
-//
-//	Applies the drop result to the output popup: sets success/error flags and
-//	populates the log viewport; no-ops if the operation was cancelled
-//
-// ------------------------------------
-func UpdateInteractiveRebaseDropResultEvent(m *types.GittiModel, updateData types.InteractiveRebaseDropResultEventDataStructure) {
-	popUp, ok := m.PopUpModel.(*InteractiveRebaseDropOutputPopUpModel)
-	if ok && !popUp.IsCancelled.Load() {
-		popUp.DropOutputViewport.SetContentLines(updateData.Result)
-		popUp.IsProcessing.Store(false)
-		if updateData.Success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(true)
-			popUp.HasError.Store(false)
-		} else if !updateData.Success && !popUp.IsProcessing.Load() {
-			popUp.ProcessSuccess.Store(false)
-			popUp.HasError.Store(true)
-		}
+	popUp, ok := m.PopUp.(*InteractiveRebaseDropSelectionPopUpModel)
+	if ok && popUp == updateData.PopUp {
+		popUp.OriginalRetrievedCommitList = updateData.CommitInfos
+		popUp.CommitList.SetItems(updateData.ListItems)
+		// the counter set at init points at the list before it was copied into the popup model,
+		// rebind it to the stored list so it shows x/N right away instead of 0/0
+		popUp.CommitList.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &popUp.CommitList)
 	}
 }

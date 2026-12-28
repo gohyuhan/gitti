@@ -1,151 +1,103 @@
 package interaction
 
 import (
-	"strings"
-
-	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
-	"github.com/gohyuhan/gitti/settings"
+
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/interaction/handler/keyutil"
-	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
-	filesPopUp "github.com/gohyuhan/gitti/tui/popup/files"
-	interactiverebasePopUp "github.com/gohyuhan/gitti/tui/popup/interactive-rebase"
-	keybindingPopUp "github.com/gohyuhan/gitti/tui/popup/keybinding"
+	"github.com/gohyuhan/gitti/tui/interaction/movement"
+	"github.com/gohyuhan/gitti/tui/interaction/panel"
+	"github.com/gohyuhan/gitti/tui/layout"
+	"github.com/gohyuhan/gitti/tui/textview"
 	"github.com/gohyuhan/gitti/tui/types"
 )
 
 // ------------------------------------
 //
-//	Handle mouse interactions.
-//	Responsibility: Translates left clicks into panel focus + list row selection
-//	(main page only), and mouse wheel events (up, down, left, right) into
-//	scrolling actions. Depending on the current view state:
-//	- Active Popup: Scrolls within popups (instructions, discard confirmation, interactive rebase fixup/squash detail viewport, etc.).
-//	- Detail Panels: Horizontally or vertically scrolls the main viewports.
+//	Handle mouse interactions: a left click acts on what is under the mouse, a drag moves the border
+//	between the left and the right panels or marks a text, which is copied when the button is
+//	released, and the wheel moves the list or text under the mouse, or the open popup
 //
 // ------------------------------------
 func GittiMouseInteraction(msg tea.MouseMsg, m *types.GittiModel) (*types.GittiModel, tea.Cmd) {
-	if clickMsg, ok := msg.(tea.MouseClickMsg); ok && clickMsg.Mouse().Button == tea.MouseLeft {
-		return handleLeftMouseClick(clickMsg, m)
+	mouse := msg.Mouse()
+	switch msg := msg.(type) {
+	case tea.MouseClickMsg:
+		if mouse.Button == tea.MouseLeft {
+			return handleLeftMouseClick(msg, m)
+		}
+		return m, nil
+	case tea.MouseMotionMsg:
+		return drag(m, mouse)
+	case tea.MouseReleaseMsg:
+		model, cmd := drag(m, mouse)
+		m.Mouse.IsDividerDragged = false
+		if m.Selection.State == types.SelectionDragged {
+			cmd = copySelection(m)
+		} else {
+			m.Selection = types.Selection{}
+		}
+		return model, cmd
 	}
 
-	switch msg.Mouse().Button {
+	switch mouse.Button {
 	case tea.MouseWheelLeft:
-		if !m.ShowPopUp.Load() {
-			if m.CurrentSelectedComponent == constant.DetailComponentPanelTwo {
-				m.DetailPanelTwoViewport.ScrollLeft(1)
-			} else {
-				m.DetailPanelViewport.ScrollLeft(1)
-			}
-		} else {
-			switch m.PopUpType {
-			case constant.GitDiscardFileLineChangeConfirmPopUp:
-				popUp, ok := m.PopUpModel.(*filesPopUp.GitDiscardFileLineChangeConfirmPopUpModel)
-				if ok {
-					popUp.DiscardFileLineChangeViewport.ScrollLeft(1)
-				}
-			case constant.KeybindingAndFeatureInstructionsPopUp:
-				popUp, ok := m.PopUpModel.(*keybindingPopUp.KeybindingAndFeatureInstructionsPopUpModel)
-				if ok {
-					scrollSpeed := 1
-					if strings.ToUpper(settings.GITTICONFIGSETTINGS.LanguageCode) != "EN" {
-						// other than en, all other i18n we support are both zh and jp which each rune takes up twice the width of en character
-						scrollSpeed = 2
-					}
-					popUp.GlobalKeyBindingViewport.ScrollLeft(scrollSpeed)
-				}
-			case constant.BlamePopUp:
-				popUp, ok := m.PopUpModel.(*blamePopUp.BlamePopUpModel)
-				if ok && popUp.ShowingBlameInfo {
-					popUp.BlameViewport.ScrollLeft(1)
-				}
-			case constant.InteractiveRebaseFixupSquashSelectionPopUp:
-				popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseFixupSquashSelectionPopUpModel)
-				if ok && popUp.IsCommitFixupSquashViewportSelected {
-					popUp.CommitFixupSquashViewport.ScrollLeft(1)
-				}
-			case constant.InteractiveRebaseFixupSquashOutputPopUp:
-				popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseFixupSquashOutputPopUpModel)
-				if ok {
-					popUp.FixupSquashOutputViewport.ScrollLeft(1)
-				}
-			case constant.InteractiveRebaseRewordOutputPopUp:
-				popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseRewordOutputPopUpModel)
-				if ok {
-					popUp.RewordOutputViewport.ScrollLeft(1)
-				}
-			}
-		}
-
+		handleSidewaysWheel(m, mouse, -1)
 	case tea.MouseWheelRight:
-		if !m.ShowPopUp.Load() {
-			if m.CurrentSelectedComponent == constant.DetailComponentPanelTwo {
-				m.DetailPanelTwoViewport.ScrollRight(1)
-			} else {
-				m.DetailPanelViewport.ScrollRight(1)
-			}
-		} else {
-			switch m.PopUpType {
-			case constant.GitDiscardFileLineChangeConfirmPopUp:
-				popUp, ok := m.PopUpModel.(*filesPopUp.GitDiscardFileLineChangeConfirmPopUpModel)
-				if ok {
-					popUp.DiscardFileLineChangeViewport.ScrollRight(1)
-				}
-			case constant.KeybindingAndFeatureInstructionsPopUp:
-				popUp, ok := m.PopUpModel.(*keybindingPopUp.KeybindingAndFeatureInstructionsPopUpModel)
-				if ok {
-					scrollSpeed := 1
-					if strings.ToUpper(settings.GITTICONFIGSETTINGS.LanguageCode) != "EN" {
-						// other than en, all other i18n we support are both zh and jp which each rune takes up twice the width of en character
-						scrollSpeed = 2
-					}
-					popUp.GlobalKeyBindingViewport.ScrollRight(scrollSpeed)
-				}
-			case constant.BlamePopUp:
-				popUp, ok := m.PopUpModel.(*blamePopUp.BlamePopUpModel)
-				if ok && popUp.ShowingBlameInfo {
-					popUp.BlameViewport.ScrollRight(1)
-				}
-			case constant.InteractiveRebaseFixupSquashSelectionPopUp:
-				popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseFixupSquashSelectionPopUpModel)
-				if ok && popUp.IsCommitFixupSquashViewportSelected {
-					popUp.CommitFixupSquashViewport.ScrollRight(1)
-				}
-			case constant.InteractiveRebaseFixupSquashOutputPopUp:
-				popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseFixupSquashOutputPopUpModel)
-				if ok {
-					popUp.FixupSquashOutputViewport.ScrollRight(1)
-				}
-			case constant.InteractiveRebaseRewordOutputPopUp:
-				popUp, ok := m.PopUpModel.(*interactiverebasePopUp.InteractiveRebaseRewordOutputPopUpModel)
-				if ok {
-					popUp.RewordOutputViewport.ScrollRight(1)
-				}
-			}
-		}
-
-	case tea.MouseWheelUp, tea.MouseWheelDown:
-		if !m.ShowPopUp.Load() {
-			if !m.IsLineEditingState.Load() {
-				var vpToBeScrolled *viewport.Model
-				if m.CurrentSelectedComponent == constant.DetailComponentPanelTwo {
-					vpToBeScrolled = &m.DetailPanelTwoViewport
-				} else {
-					vpToBeScrolled = &m.DetailPanelViewport
-				}
-
-				switch msg.Mouse().Button {
-				case tea.MouseWheelUp:
-					vpToBeScrolled.ScrollUp(1)
-				case tea.MouseWheelDown:
-					vpToBeScrolled.ScrollDown(1)
-				}
-			}
-			return m, nil
-		} else {
-			return keyutil.UpDownMouseMsgUpdateForPopUp(msg, m)
+		handleSidewaysWheel(m, mouse, 1)
+	default:
+		if move, ok := movement.OfWheel(mouse.Button); ok {
+			handleVerticalWheel(m, mouse, move)
 		}
 	}
 	return m, nil
+}
+
+// ------------------------------------
+//
+//	Move the border between the left and the right panels along with the mouse while it is dragged,
+//	or mark the text up to the mouse
+//
+// ------------------------------------
+func drag(m *types.GittiModel, mouse tea.Mouse) (*types.GittiModel, tea.Cmd) {
+	if !m.Mouse.IsDividerDragged {
+		textview.Drag(m, mouse.X, mouse.Y)
+		return m, nil
+	}
+	return m, panel.SetLeftPanelRatio(m, layout.LeftPanelRatio(m, mouse.X+m.Mouse.DividerGrab))
+}
+
+// ------------------------------------
+//
+//	Move the selection of the list under the mouse, or scroll the text under it. A list stays as it
+//	is while lines of a file are edited or a filter is typed.
+//
+// ------------------------------------
+func handleVerticalWheel(m *types.GittiModel, mouse tea.Mouse, move movement.Move) {
+	if m.PopUp != nil {
+		movement.MovePopUp(m, move)
+		return
+	}
+	component, _ := layout.PanelAt(m, mouse.X, mouse.Y)
+	switch component {
+	case constant.DetailComponentPanel, constant.DetailComponentPanelTwo:
+		panel.Move(m, component, move)
+	case constant.LogComponentPanel:
+		movement.Scroll(&m.CurrentLogComponentViewport, move)
+	default:
+		if !m.IsLineEditingState.Load() && !m.IsPanelFiltering.Load() {
+			panel.Move(m, component, move)
+		}
+	}
+}
+
+func handleSidewaysWheel(m *types.GittiModel, mouse tea.Mouse, columns int) {
+	if m.PopUp != nil {
+		movement.ScrollPopUpSideways(m, columns)
+		return
+	}
+	if component, _ := layout.PanelAt(m, mouse.X, mouse.Y); component == constant.DetailComponentPanelTwo {
+		movement.ScrollSideways(&m.Details[1].Viewport, columns)
+	} else {
+		movement.ScrollSideways(&m.Details[0].Viewport, columns)
+	}
 }

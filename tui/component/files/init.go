@@ -2,9 +2,8 @@ package files
 
 import (
 	"charm.land/bubbles/v2/list"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/motion"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -24,8 +23,6 @@ func InitModifiedFilesList(m *types.GittiModel) bool {
 	previousSelectedFile := m.CurrentRepoModifiedFilesInfoList.SelectedItem()
 	selectedFilesPosition := -1
 
-	titleWidthLimit := m.WindowLeftPanelWidth - constant.ListItemOrTitleWidthPad - 2
-
 	for _, modifiedFile := range latestModifiedFilesArray {
 		items = append(items, GitModifiedFilesItem(modifiedFile))
 	}
@@ -40,22 +37,10 @@ func InitModifiedFilesList(m *types.GittiModel) bool {
 		}
 	}
 
+	glowChangedFiles(m, items)
 	previousModifiedFilesCount := len(m.CurrentRepoModifiedFilesInfoList.Items())
 
-	m.CurrentRepoModifiedFilesInfoList = list.New(items, GitModifiedFilesItemDelegate{}, m.WindowLeftPanelWidth, m.ModifiedFilesComponentPanelHeight)
-	m.CurrentRepoModifiedFilesInfoList.SetShowPagination(false)
-	m.CurrentRepoModifiedFilesInfoList.SetShowStatusBar(false)
-	m.CurrentRepoModifiedFilesInfoList.SetFilteringEnabled(false)
-	m.CurrentRepoModifiedFilesInfoList.SetShowFilter(false)
-	m.CurrentRepoModifiedFilesInfoList.Title = ansi.Truncate(ConstructModifiedFilesComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoModifiedFilesInfoList.Styles.Title = style.TitleStyle
-	m.CurrentRepoModifiedFilesInfoList.Styles.TitleBar = style.NewStyle
-	m.CurrentRepoModifiedFilesInfoList.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-
-	// Custom Help Model for Count Display
-	m.CurrentRepoModifiedFilesInfoList.SetShowHelp(true)
-	m.CurrentRepoModifiedFilesInfoList.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
-	m.CurrentRepoModifiedFilesInfoList.AdditionalShortHelpKeys = utils.ListCounterHelper(m, &m.CurrentRepoModifiedFilesInfoList, constant.ModifiedFilesComponentPanel)
+	m.CurrentRepoModifiedFilesInfoList = utils.NewPanelList(&m.CurrentRepoModifiedFilesInfoList, items, GitModifiedFilesItemDelegate{})
 
 	if len(items) < 1 {
 		return len(items) != previousModifiedFilesCount
@@ -77,4 +62,42 @@ func InitModifiedFilesList(m *types.GittiModel) bool {
 		return false
 	}
 	return true
+}
+
+// ------------------------------------
+//
+//	Let the files glow whose state is no longer the one before the user staged or unstaged them
+//
+// ------------------------------------
+func glowChangedFiles(m *types.GittiModel, items []list.Item) {
+	if !motion.IsStagingRecent(m) {
+		return
+	}
+	before := make(map[string]string, len(m.Motion.FilesBefore))
+	for _, item := range m.Motion.FilesBefore {
+		file := item.(GitModifiedFilesItem)
+		before[file.NewFilePathname] = file.IndexState + file.WorkTree
+	}
+	changed := map[string]bool{}
+	for _, item := range items {
+		file := item.(GitModifiedFilesItem)
+		if state, ok := before[file.NewFilePathname]; ok && state != file.IndexState+file.WorkTree {
+			changed[file.NewFilePathname] = isStaged(state, file)
+		}
+	}
+	if len(changed) > 0 {
+		motion.GlowFiles(m, changed)
+	}
+}
+
+// ------------------------------------
+//
+//	Return if a file, or some of its lines, went into the index. If not, they went out of it: nothing is
+//	left there, or the work tree has changes that it did not have. before is the state of both.
+//
+// ------------------------------------
+func isStaged(before string, after GitModifiedFilesItem) bool {
+	isNothingStaged := after.IndexState == " " || after.IndexState == "?"
+	hasNewChanges := before[1:] == " " && after.WorkTree != " "
+	return !isNothingStaged && !hasNewChanges
 }

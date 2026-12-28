@@ -2,22 +2,68 @@ package layout
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
+	"github.com/charmbracelet/x/ansi"
+	"github.com/gohyuhan/gitti/tui/motion"
+	"github.com/gohyuhan/gitti/tui/textview"
+
 	"charm.land/lipgloss/v2"
+	"github.com/gohyuhan/gitti/api/git"
 	gitticonst "github.com/gohyuhan/gitti/constant"
 	"github.com/gohyuhan/gitti/i18n"
 	branchComponent "github.com/gohyuhan/gitti/tui/component/branch"
 	filesComponent "github.com/gohyuhan/gitti/tui/component/files"
 	worktreeComponent "github.com/gohyuhan/gitti/tui/component/worktree"
 	"github.com/gohyuhan/gitti/tui/constant"
-	blamePopUp "github.com/gohyuhan/gitti/tui/popup/blame"
-	branchPopUp "github.com/gohyuhan/gitti/tui/popup/branch"
-	stashPopUp "github.com/gohyuhan/gitti/tui/popup/stash"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
+
+// ------------------------------------
+//
+//	Draw a frame around the content of a panel, or return the last result when nothing changed
+//
+// ------------------------------------
+func drawPanel(m *types.GittiModel, name string, frame style.Frame, content string) string {
+	input := types.DrawingInput{IsSelected: frame.IsSelected, Width: frame.Width, Height: frame.Height, Contents: [5]string{content, frame.Title, frame.Footer}}
+	return m.Drawing.Part(name, input, func() string { return frame.Render(content) })
+}
+
+// ------------------------------------
+//
+//	Put blocks of the same width below each other. Empty ones are left out.
+//
+// ------------------------------------
+func joinRows(blocks ...string) string {
+	return strings.Join(slices.DeleteFunc(blocks, func(block string) bool { return block == "" }), "\n")
+}
+
+// ------------------------------------
+//
+//	Put two blocks next to each other. The lines of left all have the same width.
+//
+// ------------------------------------
+func joinColumns(left string, right string) string {
+	if strings.Count(left, "\n") != strings.Count(right, "\n") {
+		return lipgloss.JoinHorizontal(lipgloss.Top, left, right)
+	}
+	var joined strings.Builder
+	joined.Grow(len(left) + len(right) + 1)
+	for leftLine := range strings.Lines(left) {
+		rightLine, rest, _ := strings.Cut(right, "\n")
+		right = rest
+		line, isCut := strings.CutSuffix(leftLine, "\n")
+		joined.WriteString(line)
+		joined.WriteString(rightLine)
+		if isCut {
+			joined.WriteByte('\n')
+		}
+	}
+	return joined.String()
+}
 
 // ------------------------------------
 //
@@ -27,274 +73,89 @@ import (
 //	instead.
 //
 // ------------------------------------
-func renderGitStatusComponentPanel(m *types.GittiModel) string {
-	borderStyle := style.PanelBorderStyle
-	if m.CurrentSelectedComponent == constant.GitStatusComponentPanel {
-		borderStyle = style.SelectedBorderStyle
-	}
-	if m.CurrentGitRepoStatus == "" {
-		var remoteSyncStateLineString string
-		additionalWidth := 0
-
-		if m.RemoteSyncLocalState == "" || m.RemoteSyncRemoteState == "" {
-			remoteSyncStateLineString = style.ErrorStyle.Render("\uf00d")
-			additionalWidth += 1
-		} else {
-			local := style.LocalStatusStyle.Render(fmt.Sprintf("%s↑", m.RemoteSyncLocalState))
-			remote := style.RemoteStatusStyle.Render(fmt.Sprintf("%s↓", m.RemoteSyncRemoteState))
-
-			remoteSyncStateLineString = local + " " + remote
-			additionalWidth += 3 + lipgloss.Width(m.RemoteSyncLocalState) + lipgloss.Width(m.RemoteSyncRemoteState)
-		}
-
-		trackedUpStreamOrBranchName := m.CheckOutBranch
-		if m.BranchUpStream != "" {
-			trackedUpStreamOrBranchName = m.BranchUpStream
-		}
-
-		repoTrackBranchName := fmt.Sprintf(" %s -> %s %s", m.RepoName, m.TrackedUpstreamOrBranchIcon, trackedUpStreamOrBranchName)
-
-		// the max width is the window width - padding - the length of RemoteSyncStateLineString
-		repoTrackBranchName = utils.TruncateString(repoTrackBranchName, m.WindowLeftPanelWidth-constant.ListItemOrTitleWidthPad-additionalWidth)
-
-		return borderStyle.
-			Width(m.WindowLeftPanelWidth).
-			Height(1).
-			Render(fmt.Sprintf("%s%s", remoteSyncStateLineString, repoTrackBranchName))
+func renderGitStatusComponentPanel(m *types.GittiModel, place types.Place) string {
+	const corners = 2
+	width := place.Width - borders - corners
+	var status string
+	if m.CurrentGitRepoStatus != "" {
+		text := fmt.Sprintf(i18n.LANGUAGEMAPPING.GitCertainStateStillInProgress, m.CurrentGitRepoStatus)
+		status = style.ErrorStyle.Render("!") + " " + utils.TruncateString(text, width-2)
 	} else {
-		var gitStateInProgress string
-
-		gitStateInProgress = utils.TruncateString(fmt.Sprintf(i18n.LANGUAGEMAPPING.GitCertainStateStillInProgress, m.CurrentGitRepoStatus), m.WindowLeftPanelWidth-constant.ListItemOrTitleWidthPad-2)
-
-		return borderStyle.
-			Width(m.WindowLeftPanelWidth).
-			Height(1).
-			Render(fmt.Sprintf("%s %s", lipgloss.NewStyle().Foreground(style.ColorError).Render("!"), gitStateInProgress))
+		sync := style.ErrorStyle.Render("\uf00d")
+		if m.RemoteSyncLocalState != "" && m.RemoteSyncRemoteState != "" {
+			sync = style.LocalStatusStyle.Render(m.RemoteSyncLocalState+"↑") + " " + style.RemoteStatusStyle.Render(m.RemoteSyncRemoteState+"↓")
+		}
+		branch := m.CheckOutBranch
+		if m.BranchUpStream != "" {
+			branch = m.BranchUpStream
+		}
+		text := fmt.Sprintf(" %s -> %s %s", m.RepoName, m.TrackedUpstreamOrBranchIcon, branch)
+		status = sync + utils.TruncateString(text, width-lipgloss.Width(sync))
 	}
+
+	frame := style.Frame{Width: place.Width, Height: place.Height, IsSelected: m.CurrentSelectedComponent == constant.GitStatusComponentPanel}
+	if place.Height == 1 {
+		frame.Title = status // the only line of the panel
+	}
+	return drawPanel(m, "status", frame, status)
 }
 
 // ------------------------------------
 //
-//	Render the left-column panel that switches between local branches, tags,
-//	remotes, and worktrees based on m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing.
+//	Render a left panel with a list
 //
 // ------------------------------------
-func renderLocalBranchesOrTagOrRemoteOrWorktreeComponentPanel(width int, height int, m *types.GittiModel) string {
-	borderStyle := style.PanelBorderStyle
-	if m.CurrentSelectedComponent == constant.LocalBranchOrTagOrRemoteOrWorktreeComponentPanel {
-		borderStyle = style.SelectedBorderStyle
+func renderListPanel(m *types.GittiModel, component string, place types.Place) string {
+	if place.Height == 0 {
+		return ""
 	}
-	var content string
-	switch m.CurrentLocalBranchOrTagOrRemoteOrWorktreeComponentShowing {
-	case constant.SHOW_LOCAL_BRANCH:
-		content = m.CurrentRepoBranchesInfoList.View()
-	case constant.SHOW_TAG:
-		content = m.CurrentRepoTagInfoList.View()
-	case constant.SHOW_REMOTE:
-		content = m.CurrentRepoRemoteInfoList.View()
-	case constant.SHOW_WORKTREE:
-		content = m.CurrentRepoWorktreeInfoList.View()
+	panelList, _ := PanelList(m, component)
+	width := titleWidth(place)
+	view := panelList.View()
+	if component == constant.ModifiedFilesComponentPanel {
+		view = withGlowingFiles(m, view, place.Width-borders)
 	}
-	return borderStyle.
-		Width(width).
-		Height(height).
-		Render(content)
+	return drawPanel(m, component, style.Frame{
+		Title:      panelTitle(m, component, width),
+		Footer:     panelFooter(m, component, width),
+		Width:      place.Width,
+		Height:     place.Height,
+		IsSelected: m.CurrentSelectedComponent == component,
+	}, view)
 }
 
 // ------------------------------------
 //
-//	Render the modified files panel showing the list of staged/unstaged/untracked
-//	and conflicted files in the working tree.
+//	Draw the glow over the files that were just staged or unstaged
 //
 // ------------------------------------
-func renderModifiedFilesComponentPanel(width int, height int, m *types.GittiModel) string {
-	borderStyle := style.PanelBorderStyle
-	if m.CurrentSelectedComponent == constant.ModifiedFilesComponentPanel {
-		borderStyle = style.SelectedBorderStyle
+func withGlowingFiles(m *types.GittiModel, view string, width int) string {
+	if m.Motion.GlowingFiles == nil {
+		return view
 	}
-	return borderStyle.
-		Width(width).
-		Height(height).
-		Render(m.CurrentRepoModifiedFilesInfoList.View())
+	lines := strings.Split(view, "\n")
+	files := &m.CurrentRepoModifiedFilesInfoList
+	first, last := files.Paginator.GetSliceBounds(len(files.Items()))
+	for i, item := range files.Items()[first:last] {
+		file := item.(filesComponent.GitModifiedFilesItem)
+		if i < len(lines) {
+			lines[i] = motion.GlowFile(m, file.NewFilePathname, lines[i], width)
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 // ------------------------------------
 //
-//	Render the commit log / reflog panel, switching between commit history and
-//	reflog views based on m.CurrentCommitLogOrRefLogComponentShowing.
+//	Return the commit panel, or the panel with the files of a commit that takes its place
 //
 // ------------------------------------
-func renderCommitLogOrRefLogComponentPanel(width int, height int, m *types.GittiModel) string {
-	borderStyle := style.PanelBorderStyle
-	if m.CurrentSelectedComponent == constant.CommitLogOrRefLogComponentPanel || m.CurrentSelectedComponent == constant.CommitFilesComponentPanel {
-		borderStyle = style.SelectedBorderStyle
-	}
-
-	var content string
+func commitPanel(m *types.GittiModel) string {
 	if m.CurrentSelectedComponent == constant.CommitFilesComponentPanel ||
 		(m.CurrentSelectedComponent == constant.DetailComponentPanel && m.DetailPanelParentComponent == constant.CommitFilesComponentPanel) {
-		content = m.CurrentRepoCommitFilesList.View()
-	} else {
-		switch m.CurrentCommitLogOrRefLogComponentShowing {
-		case constant.SHOW_COMMITLOG:
-			content = m.CurrentRepoCommitLogInfoList.View()
-		case constant.SHOW_REFLOG:
-			content = m.CurrentRepoRefLogInfoList.View()
-		}
+		return constant.CommitFilesComponentPanel
 	}
-
-	return borderStyle.
-		Width(width).
-		Height(height).
-		Render(content)
-}
-
-// ------------------------------------
-//
-//	Render the detail component panel (right side of the window).
-//	Content is dynamic based on the current selected component.
-//	Handles both normal mode and line-editing mode layout, including
-//	the split staged/unstaged view in line-editing mode.
-//
-// ------------------------------------
-func renderDetailComponentPanel(width int, height int, m *types.GittiModel) string {
-	detailComponentBorderStyle := style.PanelBorderStyle
-	detailComponentTwoBorderStyle := style.PanelBorderStyle
-
-	// determine the border style based on the current selected component
-	switch m.CurrentSelectedComponent {
-	case constant.DetailComponentPanel:
-		detailComponentBorderStyle = style.SelectedBorderStyle
-	case constant.DetailComponentPanelTwo:
-		detailComponentTwoBorderStyle = style.SelectedBorderStyle
-	}
-
-	var content string
-	ogHeight := height
-	ogWidth := width
-
-	// if it is in line editing mode, we need to minus 3 for the title
-	if m.IsLineEditingState.Load() {
-		ogHeight = height - 3
-	}
-
-	if m.IsLineEditingState.Load() {
-		// we first define the border height
-		borderHeight := 2
-		if m.ShowDetailPanelTwo.Load() {
-			detailPanelHeight := int(ogHeight / 2)
-			detailPanelWidth := int(ogWidth / 2)
-			if m.DetailComponentPanelLayout == constant.HORIZONTAL {
-				// Horizontal Split Layout for Line Editing
-				// Join Cursor Viewport + Content Viewport for Panel 1
-				detailPanelViewportContent := lipgloss.JoinHorizontal(
-					lipgloss.Top,
-					style.NewStyle.Width(3).Height(ogHeight-borderHeight).Render(m.LineEditingIndexCursorViewport.View()),
-					style.NewStyle.Width(detailPanelWidth-3).Height(ogHeight-borderHeight).Render(m.DetailPanelViewport.View()),
-				)
-				// Join Cursor Viewport + Content Viewport for Panel 2
-				detailPanelTwoViewportContent := lipgloss.JoinHorizontal(
-					lipgloss.Top,
-					style.NewStyle.Width(3).Height(ogHeight-borderHeight).Render(m.LineEditingIndexCursorTwoViewport.View()),
-					style.NewStyle.Width(detailPanelWidth-3).Height(ogHeight-borderHeight).Render(m.DetailPanelTwoViewport.View()),
-				)
-
-				// Combine both panels horizontally
-				content = lipgloss.JoinHorizontal(
-					lipgloss.Top,
-					detailComponentBorderStyle.Width(detailPanelWidth).Height(ogHeight).Render(detailPanelViewportContent),
-					detailComponentTwoBorderStyle.Width(width-detailPanelWidth).Height(ogHeight).Render(detailPanelTwoViewportContent),
-				)
-			} else {
-				// Vertical Split Layout for Line Editing
-				// Join Cursor + Content for Panel 1 (Top)
-				detailPanelViewportContent := lipgloss.JoinHorizontal(
-					lipgloss.Top,
-					style.NewStyle.Width(3).Height(detailPanelHeight-borderHeight).Render(m.LineEditingIndexCursorViewport.View()),
-					style.NewStyle.Width(ogWidth-3).Height(detailPanelHeight-borderHeight).Render(m.DetailPanelViewport.View()),
-				)
-				// Join Cursor + Content for Panel 2 (Bottom)
-				detailPanelTwoViewportContent := lipgloss.JoinHorizontal(
-					lipgloss.Top,
-					style.NewStyle.Width(3).Height(ogHeight-detailPanelHeight-borderHeight).Render(m.LineEditingIndexCursorTwoViewport.View()),
-					style.NewStyle.Width(ogWidth-3).Height(ogHeight-detailPanelHeight-borderHeight).Render(m.DetailPanelTwoViewport.View()),
-				)
-
-				// Combine both panels vertically
-				content = lipgloss.JoinVertical(
-					lipgloss.Left,
-					detailComponentBorderStyle.Width(ogWidth).Height(detailPanelHeight).Render(detailPanelViewportContent),
-					detailComponentTwoBorderStyle.Width(ogWidth).Height(ogHeight-detailPanelHeight).Render(detailPanelTwoViewportContent),
-				)
-			}
-		} else {
-			// Single Panel Layout for Line Editing
-			detailPanelViewportContent := lipgloss.JoinHorizontal(
-				lipgloss.Top,
-				style.NewStyle.Width(3).Height(ogHeight-borderHeight).Render(m.LineEditingIndexCursorViewport.View()),
-				style.NewStyle.Width(ogWidth-3).Height(ogHeight-borderHeight).Render(m.DetailPanelViewport.View()),
-			)
-			content = lipgloss.JoinHorizontal(
-				lipgloss.Top,
-				detailComponentBorderStyle.Width(ogWidth).Height(ogHeight).Render(detailPanelViewportContent),
-			)
-		}
-	} else {
-		// Standard Rendering (Not Line Editing Mode)
-		if m.ShowDetailPanelTwo.Load() {
-			detailPanelHeight := int(ogHeight / 2)
-			detailPanelWidth := int(ogWidth / 2)
-			if m.DetailComponentPanelLayout == constant.HORIZONTAL {
-				content = lipgloss.JoinHorizontal(
-					lipgloss.Top,
-					detailComponentBorderStyle.Width(detailPanelWidth).Height(ogHeight).Render(m.DetailPanelViewport.View()),
-					detailComponentTwoBorderStyle.Width(width-detailPanelWidth).Height(ogHeight).Render(m.DetailPanelTwoViewport.View()),
-				)
-			} else {
-				content = lipgloss.JoinVertical(
-					lipgloss.Left,
-					detailComponentBorderStyle.Width(ogWidth).Height(detailPanelHeight).Render(m.DetailPanelViewport.View()),
-					detailComponentTwoBorderStyle.Width(ogWidth).Height(ogHeight-detailPanelHeight).Render(m.DetailPanelTwoViewport.View()),
-				)
-			}
-		} else {
-			content = lipgloss.JoinHorizontal(
-				lipgloss.Top,
-				detailComponentBorderStyle.Width(ogWidth).Height(ogHeight).Render(m.DetailPanelViewport.View()),
-			)
-		}
-	}
-
-	// Add Title Block for Line Editing Mode
-	if m.IsLineEditingState.Load() {
-		inLineEditingModeNotifyBlock := style.PanelBorderStyle.Width(ogWidth).Render(utils.TruncateString(i18n.LANGUAGEMAPPING.LineEditingModeTitle, ogWidth-4))
-		content = lipgloss.JoinVertical(
-			lipgloss.Top,
-			inLineEditingModeNotifyBlock,
-			content,
-		)
-	}
-
-	return style.NewStyle.
-		Width(width).
-		Height(height).
-		Render(content)
-}
-
-// ------------------------------------
-//
-//	Render the stash panel showing the list of git stash entries.
-//
-// ------------------------------------
-func renderStashComponentPanel(width int, height int, m *types.GittiModel) string {
-	borderStyle := style.PanelBorderStyle
-	if m.CurrentSelectedComponent == constant.StashComponentPanel {
-		borderStyle = style.SelectedBorderStyle
-	}
-	return borderStyle.
-		Width(width).
-		Height(height).
-		Render(m.CurrentRepoStashInfoList.View())
+	return constant.CommitLogOrRefLogComponentPanel
 }
 
 // ------------------------------------
@@ -303,204 +164,48 @@ func renderStashComponentPanel(width int, height int, m *types.GittiModel) strin
 //	bottom of the right column.
 //
 // ------------------------------------
-func renderLogComponentPanel(width int, height int, m *types.GittiModel) string {
-	borderStyle := style.PanelBorderStyle
-	if m.CurrentSelectedComponent == constant.LogComponentPanel {
-		borderStyle = style.SelectedBorderStyle
+func renderLogComponentPanel(m *types.GittiModel) string {
+	isSelected := m.CurrentSelectedComponent == constant.LogComponentPanel
+	return drawPanel(m, "log", style.Frame{
+		Title:      style.TitleCurrentComponentStyle.Render("[/] " + i18n.LANGUAGEMAPPING.LogTitle),
+		Footer:     scrollPosition(&m.CurrentLogComponentViewport),
+		Width:      m.Places.Log.Width,
+		Height:     m.Places.Log.Height,
+		IsSelected: isSelected,
+	}, textview.View(m, &m.CurrentLogComponentViewport))
+}
+
+// ------------------------------------
+//
+//	Join the key hints into one line of at most width cells. Hints that do not fit are left
+//	out from the end, except the last one: it is the way to all keys, or out of a popup.
+//
+// ------------------------------------
+func fitKeyBindingLine(keys []string, width int) string {
+	const separator = " | "
+	line := strings.Join(keys, separator)
+	for shown := len(keys) - 2; lipgloss.Width(line) > width && shown >= 0; shown-- {
+		line = strings.Join(append(slices.Clone(keys[:shown]), keys[len(keys)-1]), separator)
 	}
-	return borderStyle.
-		Width(width).
-		Height(height).
-		Render(m.CurrentLogComponentViewport.View())
+	return utils.TruncateString(line, width)
 }
 
 // ------------------------------------
 //
 //	Render the keybinding help bar at the bottom of the screen. Shows
-//	context-sensitive key hints for the currently focused panel, with the
-//	app version right-aligned.
+//	context-sensitive key hints for the currently focused panel, the most
+//	useful first, with the app version right-aligned.
 //
 // ------------------------------------
 func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
-	keys := []string{""} // to prevent a misconfiguration on key binding will not crash the program
+	keys := i18n.LANGUAGEMAPPING.KeyBindingForGitStatusComponent // the hints that hold everywhere, for a panel without its own
 
-	if m.ShowPopUp.Load() {
-		//-----------------------------
-		//
-		// for popup keybinding render
-		//
-		//-----------------------------
-		switch m.PopUpType {
-		case constant.CommitPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForCommitPopUp
-		case constant.AmendCommitPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForAmendCommitPopUp
-		case constant.AddRemotePromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForAddRemotePromptPopUp
-		case constant.GitRemotePushPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitRemotePushPopUp
-		case constant.ChooseRemotePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseRemotePopUp
-		case constant.ChoosePushTypePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChoosePushTypePopUp
-		case constant.ChooseCopyValuePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseCopyValuePopUp
-		case constant.ChooseNewBranchTypePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseNewBranchTypePopUp
-		case constant.CreateNewBranchPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateNewBranchPopUp
-		case constant.WorktreeAddNewWorktreePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForWorktreeAddNewWorktreePopUp
-		case constant.WorktreeAddNewWorktreeOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForWorktreeAddNewWorktreeOutputPopUp
-		case constant.WorktreeLockReasonInputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForWorktreeLockReasonInputPopUp
-		case constant.WorktreeRemoveWorktreeConfirmationPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForWorktreeRemoveConfirmationPopUp
-		case constant.ChooseSwitchBranchTypePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseSwitchBranchTypePopUp
-		case constant.SwitchBranchOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseSwitchBranchTypePopUp
-			popUp, ok := m.PopUpModel.(*branchPopUp.SwitchBranchOutputPopUpModel)
-			if ok {
-				if popUp.IsProcessing.Load() {
-					keys = []string{"..."} // nothing can be done during switching, only force quit gitti is possible
-				}
-			}
-		case constant.ChooseGitPullTypePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseGitPullTypePopUp
-		case constant.GitPullOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitPullOutputPopUp
-		case constant.GitStashMessagePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitStashMessagePopUp
-		case constant.KeybindingAndFeatureInstructionsPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForKeybindingAndFeatureInstructionsPopUp
-		case constant.GitDiscardTypeOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardTypeOptionPopUp
-		case constant.GitResolveConflictOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitResolveConflictOptionPopUp
-		case constant.GitDiscardConfirmPromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardConfirmPromptPopUp
-		case constant.GitCheckoutCommitFileConfirmPromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitCheckoutCommitFileConfirmPromptPopUp
-		case constant.GitStashOperationOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitStashOperationOutputPopUp
-			popUp, ok := m.PopUpModel.(*stashPopUp.GitStashOperationOutputPopUpModel)
-			if ok {
-				if popUp.IsProcessing.Load() {
-					keys = []string{"..."} // nothing can be done during stash operation, only force quit gitti is possible
-				}
-			}
-		case constant.GitStashConfirmPromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitStashConfirmPromptPopUp
-		case constant.GitDeleteBranchConfirmPromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDeleteBranchConfirmPromptPopUp
-		case constant.GitDeleteBranchOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDeleteBranchOutputPopUp
-			popUp, ok := m.PopUpModel.(*branchPopUp.GitDeleteBranchOutputPopUpModel)
-			if ok {
-				if popUp.IsProcessing.Load() {
-					keys = []string{"..."} // nothing can be done during stash operation, only force quit gitti is possible
-				}
-			}
-		case constant.CreateBranchBasedOnRemotePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateBranchBasedOnRemotePopUp
-		case constant.ChooseRemoteBranchOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseRemoteBranchOptionPopUp
-		case constant.CreateBranchBasedOnRemoteOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateBranchBasedOnRemoteOutputPopUp
-			popUp, ok := m.PopUpModel.(*branchPopUp.CreateBranchBasedOnRemoteOutputPopUpModel)
-			if ok {
-				if popUp.IsProcessing.Load() {
-					keys = []string{"..."} // nothing can be done during stash operation, only force quit gitti is possible
-				}
-			}
-		case constant.GitResetLatestCommitTypeOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitResetLatestCommitTypeOptionPopUp
-		case constant.GitResetLatestCommitConfirmPromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitResetLatestCommitConfirmPromptPopUp
-		case constant.GitResetToSelectedCommitTypeOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitResetToSelectedCommitTypeOptionPopUp
-		case constant.GitResetToSelectedCommitConfirmPromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitResetToSelectedCommitConfirmPromptPopUp
-		case constant.GitCherryPickOptionSelectionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickOptionSelectionPopUp
-		case constant.GitCherryPickPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickPopUp
-		case constant.GitEditCherryPickPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitEditCherryPickPopUp
-		case constant.GitCherryPickApplyConfirmPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickApplyConfirmPopUp
-		case constant.GitDiscardFileLineChangeConfirmPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitDiscardFileLineChangeConfirmPopUp
-		case constant.CreateTagPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateTagPopUp
-		case constant.CreateTagConfirmationPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForCreateTagConfirmationPopUp
-		case constant.ChooseTagActionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseTagActionPopUp
-		case constant.ChooseDeleteTagOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseDeleteTagOptionPopUp
-		case constant.ChooseRemoteForDeleteRemoteTagPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseRemoteForDeleteRemoteTagPopUp
-		case constant.DeleteTagOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForDeleteTagOutputPopUp
-		case constant.ChoosePushTagOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChoosePushTagOptionPopUp
-		case constant.PushTagOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForPushTagOutputPopUp
-		case constant.ChooseFetchTagOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseFetchTagOptionPopUp
-		case constant.FetchTagOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForFetchTagOutputPopUp
-		case constant.RemoveRemoteConfirmationPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForRemoveRemoteConfirmationPopUp
-		case constant.RemoteAsTrackingUpstreamConfirmationPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForRemoteAsTrackingUpstreamConfirmationPopUp
-		case constant.EditRemotePromptPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForEditRemotePromptPopUp
-		case constant.GitRevertParentOptionSelectionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitRevertParentOptionSelectionPopUp
-		case constant.GitRevertConfirmationPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitRevertConfirmationPopUp
-		case constant.GitCherryPickFromRefLogApplyConfirmationPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitCherryPickFromRefLogApplyConfirmationPopUp
-		case constant.GitRebaseBranchInputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitRebaseBranchInputPopUp
-		case constant.GitRebaseOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForGitRebaseOutputPopUp
-		case constant.ChooseBranchOptionForMergePopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForChooseBranchOptionForMergePopUp
-		case constant.BranchMergeOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForBranchMergeOutputPopUp
-		case constant.BlamePopUp:
-			popUp, ok := m.PopUpModel.(*blamePopUp.BlamePopUpModel)
-			if ok {
-				if !popUp.ShowingBlameInfo {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingForBlamePopUpFilePathSelection
-				} else {
-					keys = i18n.LANGUAGEMAPPING.KeyBindingForBlamePopUpBlameView
-				}
-			}
-		case constant.InteractiveRebaseOptionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseOptionPopUp
-		case constant.InteractiveRebaseFixupSquashSelectionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseFixupSquashSelectionPopUp
-		case constant.InteractiveRebaseFixupSquashCommitPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseFixupSquashCommitPopUp
-		case constant.InteractiveRebaseFixupSquashOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseFixupSquashOutputPopUp
-		case constant.InteractiveRebaseRewordSelectionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseRewordSelectionPopUp
-		case constant.InteractiveRebaseRewordCommitPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseRewordCommitPopUp
-		case constant.InteractiveRebaseRewordOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseRewordOutputPopUp
-		case constant.InteractiveRebaseDropSelectionPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseDropSelectionPopUp
-		case constant.InteractiveRebaseDropOutputPopUp:
-			keys = i18n.LANGUAGEMAPPING.KeyBindingForInteractiveRebaseDropOutputPopUp
-		}
+	if textview.IsTypingSearch(m) {
+		keys = i18n.LANGUAGEMAPPING.KeyBindingForTypingSearch
+	} else if m.Selection.State == types.SelectionByKeys && textview.HasSelection(m) {
+		keys = i18n.LANGUAGEMAPPING.KeyBindingForSelection
+	} else if m.PopUp != nil {
+		keys = m.PopUp.Hints()
 	} else {
 		//-----------------------------
 		//
@@ -638,22 +343,34 @@ func renderKeyBindingComponentPanel(width int, m *types.GittiModel) string {
 		}
 	}
 
-	var keyBindingLine string
-	keyBindingLine = strings.Join(keys, "  |  ")
-	processedWidth := width - lipgloss.Width(gitticonst.APPVERSION) - 3
-	keyBindingLine = utils.TruncateString(keyBindingLine, processedWidth)
-	versionLine := style.NewStyle.Foreground(style.ColorYellowWarm).Render(gitticonst.APPVERSION)
-	parsedKeyBindingLine := style.NewStyle.Width(processedWidth).Align(lipgloss.Left).Render(keyBindingLine)
+	if m.CurrentGitRepoStatus != "" && m.PopUp == nil && !m.IsLineEditingState.Load() {
+		pausedOperationKeys := slices.Clone(i18n.LANGUAGEMAPPING.KeyBindingPausedOperationContinueAndAbort)
+		if git.CanSkipGitState(m.CurrentGitRepoStatus) {
+			pausedOperationKeys = append(pausedOperationKeys, i18n.LANGUAGEMAPPING.KeyBindingPausedOperationSkip)
+		}
+		keys = append(pausedOperationKeys, keys...)
+	}
 
-	content := lipgloss.JoinHorizontal(
-		lipgloss.Top,
-		parsedKeyBindingLine,
-		" ",
-		versionLine,
-	)
+	if m.IsZoomed && m.PopUp == nil {
+		keys = append([]string{i18n.LANGUAGEMAPPING.ShowAllPanelsHint}, keys...)
+	}
 
-	return style.BottomKeyBindingStyle.
-		Width(width).
-		Height(constant.MainPageKeyBindingLayoutPanelHeight).
-		Render(content)
+	search := ""
+	if text, _ := textview.Focused(m); text != nil && text == m.Search.Text && textview.HasSearch(m) {
+		if !m.Search.IsTyping {
+			keys = append(slices.Clone(i18n.LANGUAGEMAPPING.KeyBindingForSearch), keys...)
+		}
+		search = textview.SearchStatus(m, width) + "  "
+	}
+	right := ""
+	if notice := motion.Notice(m, width*2/3); notice != "" {
+		right = " " + notice
+	} else if width >= minColumnsWithVersion {
+		right = " " + style.NewStyle.Foreground(style.ColorYellowWarm).Render(gitticonst.APPVERSION)
+	}
+	return m.Drawing.Part("keys", types.DrawingInput{Width: width, Contents: [5]string{strings.Join(keys, "\x00"), search, right}}, func() string {
+		line := search + fitKeyBindingLine(keys, width-ansi.StringWidth(right+search))
+		return style.BottomKeyBindingStyle.Width(width).Height(hintRows).
+			Render(line + strings.Repeat(" ", max(0, width-ansi.StringWidth(line+right))) + right)
+	})
 }

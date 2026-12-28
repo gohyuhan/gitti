@@ -2,6 +2,7 @@ package git
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -173,23 +174,17 @@ func (gr *GitRemote) GitAddRemote(ctx context.Context, originName string, url st
 //	Related to delete Remote
 //
 // ------------------------------------
-func (gr *GitRemote) GitRemoveRemote(remoteName string) {
+func (gr *GitRemote) GitRemoveRemote(remoteName string) error {
 	if !gr.gitProcessLock.CanProceedWithGitOps() {
 		gr.logging.RegisterNewLog(logging.REMOVE_REMOTE_OPS, "", logging.WARN, fmt.Sprintf("[WARN]: %s", gr.gitProcessLock.OtherProcessRunningWarning()), false)
-		return
+		return ErrGitBusy
 	}
 	defer func() {
 		gr.gitProcessLock.ReleaseGitOpsLock()
 	}()
 
 	gitArgs := []string{"remote", "remove", remoteName}
-	cmd := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	gr.logging.RegisterNewLog(logging.REMOVE_REMOTE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-
-	err := cmd.Run()
-	if err != nil {
-		gr.logging.RegisterNewLog(logging.REMOVE_REMOTE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.REMOVE_REMOTE_OPS, err.Error()), true)
-	}
+	return runOperation(gr.logging, logging.REMOVE_REMOTE_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -200,10 +195,10 @@ func (gr *GitRemote) GitRemoveRemote(remoteName string) {
 //	   * when <remote>/<branch> does not exist yet, branch.<branch>.remote/merge are set directly
 //
 // ------------------------------------
-func (gr *GitRemote) GitSetRemoteAsTrackingUpstream(remoteName string, branchName string) {
+func (gr *GitRemote) GitSetRemoteAsTrackingUpstream(remoteName string, branchName string) error {
 	if !gr.gitProcessLock.CanProceedWithGitOps() {
 		gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, "", logging.WARN, fmt.Sprintf("[WARN]: %s", gr.gitProcessLock.OtherProcessRunningWarning()), false)
-		return
+		return ErrGitBusy
 	}
 	defer func() {
 		gr.gitProcessLock.ReleaseGitOpsLock()
@@ -221,15 +216,17 @@ func (gr *GitRemote) GitSetRemoteAsTrackingUpstream(remoteName string, branchNam
 	}
 	if !localBranchExists {
 		gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, "", logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, i18n.LANGUAGEMAPPING.SetUpstreamRequiresLocalBranch), true)
-		return
+		return errors.New(i18n.LANGUAGEMAPPING.SetUpstreamRequiresLocalBranch)
 	}
 
-	remoteBranchRef := fmt.Sprintf("refs/remotes/%s/%s", remoteName, branchName)
-	remoteBranchExists := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", remoteBranchRef}, false).Run() == nil
+	remoteBranchRef := trackingRef(remoteName, branchName)
+	// git can not track a copy that the fetch setting gives a short name, e.g. "remotes/origin/main"
+	remoteBranchExists := strings.HasPrefix(remoteBranchRef, "refs/") &&
+		executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "-q", "--verify", remoteBranchRef}, false).Run() == nil
 
 	var gitArgsList [][]string
 	if remoteBranchExists {
-		gitArgsList = [][]string{{"branch", fmt.Sprintf("--set-upstream-to=%s/%s", remoteName, branchName), branchName}}
+		gitArgsList = [][]string{{"branch", "--set-upstream-to=" + remoteBranchRef, branchName}}
 	} else {
 		// merge first: if it fails (e.g. several merge values) no half-written remote is left behind
 		gitArgsList = [][]string{
@@ -239,13 +236,11 @@ func (gr *GitRemote) GitSetRemoteAsTrackingUpstream(remoteName string, branchNam
 	}
 
 	for _, gitArgs := range gitArgsList {
-		gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-		output, err := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false).CombinedOutput()
-		if err != nil {
-			gr.logging.RegisterNewLog(logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s %s", logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, err.Error(), strings.TrimSpace(string(output))), true)
-			return
+		if err := runOperation(gr.logging, logging.SET_REMOTE_AS_TRACKING_UPSTREAM_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs); err != nil {
+			return err
 		}
 	}
+	return nil
 }
 
 // ------------------------------------
@@ -253,23 +248,17 @@ func (gr *GitRemote) GitSetRemoteAsTrackingUpstream(remoteName string, branchNam
 //	Related to change remote name
 //
 // ------------------------------------
-func (gr *GitRemote) GitChangeRemoteName(oldRemoteName string, newRemoteName string) {
+func (gr *GitRemote) GitChangeRemoteName(oldRemoteName string, newRemoteName string) error {
 	if !gr.gitProcessLock.CanProceedWithGitOps() {
 		gr.logging.RegisterNewLog(logging.CHANGE_REMOTE_NAME_OPS, "", logging.WARN, fmt.Sprintf("[WARN]: %s", gr.gitProcessLock.OtherProcessRunningWarning()), false)
-		return
+		return ErrGitBusy
 	}
 	defer func() {
 		gr.gitProcessLock.ReleaseGitOpsLock()
 	}()
 
 	gitArgs := []string{"remote", "rename", oldRemoteName, newRemoteName}
-	cmd := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	gr.logging.RegisterNewLog(logging.CHANGE_REMOTE_NAME_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-
-	err := cmd.Run()
-	if err != nil {
-		gr.logging.RegisterNewLog(logging.CHANGE_REMOTE_NAME_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.CHANGE_REMOTE_NAME_OPS, err.Error()), true)
-	}
+	return runOperation(gr.logging, logging.CHANGE_REMOTE_NAME_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -277,10 +266,10 @@ func (gr *GitRemote) GitChangeRemoteName(oldRemoteName string, newRemoteName str
 //	Related to change remote url
 //
 // ------------------------------------
-func (gr *GitRemote) GitChangeRemoteUrl(remoteName string, newRemoteUrl string) {
+func (gr *GitRemote) GitChangeRemoteUrl(remoteName string, newRemoteUrl string) error {
 	if !gr.gitProcessLock.CanProceedWithGitOps() {
 		gr.logging.RegisterNewLog(logging.CHANGE_REMOTE_URL_OPS, "", logging.WARN, fmt.Sprintf("[WARN]: %s", gr.gitProcessLock.OtherProcessRunningWarning()), false)
-		return
+		return ErrGitBusy
 	}
 	defer func() {
 		gr.gitProcessLock.ReleaseGitOpsLock()
@@ -294,17 +283,11 @@ func (gr *GitRemote) GitChangeRemoteUrl(remoteName string, newRemoteUrl string) 
 			errMsg = i18n.LANGUAGEMAPPING.AddRemotePopUpInvalidRemoteUrlFormat
 		}
 		gr.logging.RegisterNewLog(logging.CHANGE_REMOTE_URL_OPS, "", logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.CHANGE_REMOTE_URL_OPS, errMsg), false)
-		return
+		return errors.New(errMsg)
 	}
 
 	gitArgs := []string{"remote", "set-url", remoteName, newRemoteUrl}
-	cmd := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	gr.logging.RegisterNewLog(logging.CHANGE_REMOTE_URL_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-
-	err := cmd.Run()
-	if err != nil {
-		gr.logging.RegisterNewLog(logging.CHANGE_REMOTE_URL_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.CHANGE_REMOTE_URL_OPS, err.Error()), true)
-	}
+	return runOperation(gr.logging, logging.CHANGE_REMOTE_URL_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------

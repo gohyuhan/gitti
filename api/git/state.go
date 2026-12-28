@@ -1,7 +1,6 @@
 package git
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -141,12 +140,35 @@ func gitStateActionArgs(gitState string, action string) []string {
 
 // ------------------------------------
 //
+//	Report whether the paused operation, as returned by GetCurrentGitState, can be skipped
+//
+// ------------------------------------
+func CanSkipGitState(gitState string) bool {
+	return len(gitStateActionArgs(gitState, "skip")) > 0
+}
+
+// ------------------------------------
+//
+//	Return the git command of the paused operation without its action, e.g. "git rebase", or "" if
+//	no paused operation accepts the action ("continue", "abort" or "skip")
+//
+// ------------------------------------
+func (gSUU *GitStateUniversalUtils) PausedCommandFor(action string) string {
+	gitArgs := gitStateActionArgs(gSUU.detectGitState(), action)
+	if len(gitArgs) == 0 {
+		return ""
+	}
+	return "git " + strings.Join(gitArgs[:len(gitArgs)-1], " ")
+}
+
+// ------------------------------------
+//
 //	Run a continue / abort / skip command under the gitti lock, logging git's own message on failure
 //
 // ------------------------------------
-func (gSUU *GitStateUniversalUtils) runGitStateAction(action string, logType string) {
+func (gSUU *GitStateUniversalUtils) runGitStateAction(action string, logType string) error {
 	if !gSUU.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer func() {
 		gSUU.gitProcessLock.ReleaseGitOpsLock()
@@ -154,14 +176,9 @@ func (gSUU *GitStateUniversalUtils) runGitStateAction(action string, logType str
 
 	gitArgs := gitStateActionArgs(gSUU.detectGitState(), action)
 	if len(gitArgs) < 1 {
-		return
+		return nil
 	}
-
-	output, err := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false).CombinedOutput()
-	gSUU.logging.RegisterNewLog(logType, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gSUU.logging.RegisterNewLog(logType, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s %s", logType, err.Error(), strings.TrimSpace(string(output))), true)
-	}
+	return runOperation(gSUU.logging, logType, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -169,8 +186,8 @@ func (gSUU *GitStateUniversalUtils) runGitStateAction(action string, logType str
 //	Detect active git state and execute corresponding continue command
 //
 // ------------------------------------
-func (gSUU *GitStateUniversalUtils) GitUniversalContinue() {
-	gSUU.runGitStateAction("continue", logging.CONTINUE)
+func (gSUU *GitStateUniversalUtils) GitUniversalContinue() error {
+	return gSUU.runGitStateAction("continue", logging.CONTINUE)
 }
 
 // ------------------------------------
@@ -190,8 +207,8 @@ func (gSUU *GitStateUniversalUtils) GitUniversalContinueWithSigning() []string {
 //	Detect active git state and execute corresponding abort command
 //
 // ------------------------------------
-func (gSUU *GitStateUniversalUtils) GitUniversalAbort() {
-	gSUU.runGitStateAction("abort", logging.ABORT)
+func (gSUU *GitStateUniversalUtils) GitUniversalAbort() error {
+	return gSUU.runGitStateAction("abort", logging.ABORT)
 }
 
 // ------------------------------------
@@ -199,8 +216,8 @@ func (gSUU *GitStateUniversalUtils) GitUniversalAbort() {
 //	Detect active git state and execute corresponding skip command
 //
 // ------------------------------------
-func (gSUU *GitStateUniversalUtils) GitUniversalSkip() {
-	gSUU.runGitStateAction("skip", logging.SKIP)
+func (gSUU *GitStateUniversalUtils) GitUniversalSkip() error {
+	return gSUU.runGitStateAction("skip", logging.SKIP)
 }
 
 // ------------------------------------

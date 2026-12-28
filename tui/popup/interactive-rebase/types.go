@@ -1,14 +1,11 @@
 package interactiverebase
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"strings"
-	"sync/atomic"
 
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textarea"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
@@ -16,6 +13,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
+	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
 
@@ -30,22 +28,21 @@ type InteractiveRebaseOptionPopUpModel struct {
 	InteractiveRebaseOptionList list.Model
 }
 
+func (popUp *InteractiveRebaseOptionPopUpModel) FocusedList() *list.Model {
+	return &popUp.InteractiveRebaseOptionList
+}
+
 // ------------------------------------
 //
-//	InteractiveRebaseOptionDelegate renders each interactive rebase option row
-//	(name + info) in the operation type selection list.
 //	InteractiveRebaseOptionItem carries the display name, info string, and the
 //	interactive rebase type constant for a single operation choice.
 //
 // ------------------------------------
-type (
-	InteractiveRebaseOptionDelegate struct{}
-	InteractiveRebaseOptionItem     struct {
-		Name                  string
-		Info                  string
-		InteractiveRebaseType string
-	}
-)
+type InteractiveRebaseOptionItem struct {
+	Name                  string
+	Info                  string
+	InteractiveRebaseType string
+}
 
 // ------------------------------------
 //
@@ -61,58 +58,26 @@ func (i InteractiveRebaseOptionItem) FilterValue() string {
 //	Returns list delegate row height for interactive rebase option items
 //
 // ------------------------------------
-func (d InteractiveRebaseOptionDelegate) Height() int { return 2 }
 
 // ------------------------------------
 //
 //	Returns list delegate row spacing for interactive rebase option items
 //
 // ------------------------------------
-func (d InteractiveRebaseOptionDelegate) Spacing() int { return 0 }
 
 // ------------------------------------
 //
 //	No-op update hook for interactive rebase option list delegate
 //
 // ------------------------------------
-func (d InteractiveRebaseOptionDelegate) Update(_ tea.Msg, _ *list.Model) tea.Cmd { return nil }
 
 // ------------------------------------
 //
 //	Renders one interactive rebase option row with truncation and selected styling
 //
 // ------------------------------------
-func (d InteractiveRebaseOptionDelegate) Render(w io.Writer, m list.Model, index int, listItem list.Item) {
-	i, ok := listItem.(InteractiveRebaseOptionItem)
-	if !ok {
-		return
-	}
-
-	nameStr := fmt.Sprintf("   %s", i.Name)
-	infoStr := fmt.Sprintf("    %s", i.Info)
-
-	componentWidth := m.Width() - constant.ListItemOrTitleWidthPad - 2
-
-	nameStr = utils.TruncateString(nameStr, componentWidth)
-	infoStr = utils.TruncateString(infoStr, componentWidth)
-
-	nameRendered := style.ItemStyle.Render(nameStr)
-	infoRendered := style.ItemStyle.Faint(true).Render(infoStr)
-	fullStr := nameRendered + "\n" + "  " + infoRendered
-
-	var fn func(...string) string
-	if index == m.Index() {
-		fn = func(s ...string) string {
-			return style.SelectedItemStyle.Render("❯ " + strings.Join(s, " "))
-		}
-	} else {
-		fn = func(s ...string) string {
-			return style.ItemStyle.Render("  " + strings.Join(s, " "))
-		}
-	}
-
-	fmt.Fprint(w, fn(fullStr))
-}
+func (i InteractiveRebaseOptionItem) OptionName() string        { return i.Name }
+func (i InteractiveRebaseOptionItem) OptionDescription() string { return i.Info }
 
 // *************************************************************************************
 //                        INTERACTIVE REBASE - FIXUP / SQUASH
@@ -135,6 +100,20 @@ type InteractiveRebaseFixupSquashSelectionPopUpModel struct {
 	IsCommitFixupSquashViewportSelected bool                      // to track if user was in the viewport section or not
 	SortedSelectedCommits               []git.CommitInfo
 	SelectionError                      error
+}
+
+func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) FocusedList() *list.Model {
+	if popUp.IsCommitListSelected {
+		return &popUp.CommitList
+	}
+	return nil
+}
+
+func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) FocusedViewport() *viewport.Model {
+	if popUp.IsCommitFixupSquashViewportSelected {
+		return &popUp.CommitFixupSquashViewport
+	}
+	return nil
 }
 
 // ------------------------------------
@@ -252,29 +231,8 @@ func (d InteractiveRebaseFixupSquashSelectionDelegate) Render(w io.Writer, m lis
 type InteractiveRebaseFixupSquashCommitPopUpModel struct {
 	MessageTextInput            textinput.Model // input index 1
 	DescriptionTextAreaInput    textarea.Model  // input index 2
-	TotalInputCount             int             // to tell us how many input were there
-	CurrentActiveInputIndex     int             // to tell us which input should be shown as highlighted/focus and be updated
 	SortedSelectedCommits       []git.CommitInfo
 	OriginalRetrievedCommitList []git.CommitInfo
-}
-
-// ------------------------------------
-//
-//	InteractiveRebaseFixupSquashOutputPopUpModel holds the output viewport,
-//	spinner, and atomic state flags (IsProcessing, HasError, ProcessSuccess,
-//	IsCancelled) for the fixup/squash rebase output popup. CancelFunc allows
-//	the in-progress git rebase operation to be cancelled by the user.
-//
-// ------------------------------------
-type InteractiveRebaseFixupSquashOutputPopUpModel struct {
-	FixupSquashOutputViewport viewport.Model // to log out the output from git operation
-	Spinner                   spinner.Model  // spinner for showing processing state
-	IsProcessing              atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError                  atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess            atomic.Bool    // has the process sucessfuly executed
-	IsCancelled               atomic.Bool    // flag to indicate if the operation was cancelled by user
-	// CancelFunc is used to cancel the git rebase operation
-	CancelFunc context.CancelFunc
 }
 
 // *************************************************************************************
@@ -294,6 +252,10 @@ type InteractiveRebaseRewordSelectionPopUpModel struct {
 	CommitList                  list.Model
 	OriginalRetrievedCommitList []git.CommitInfo
 	SelectionError              error
+}
+
+func (popUp *InteractiveRebaseRewordSelectionPopUpModel) FocusedList() *list.Model {
+	return &popUp.CommitList
 }
 
 // ------------------------------------
@@ -403,29 +365,8 @@ func (d InteractiveRebaseRewordSelectionDelegate) Render(w io.Writer, m list.Mod
 type InteractiveRebaseRewordCommitPopUpModel struct {
 	MessageTextInput            textinput.Model // input index 1
 	DescriptionTextAreaInput    textarea.Model  // input index 2
-	TotalInputCount             int             // to tell us how many input were there
-	CurrentActiveInputIndex     int             // to tell us which input should be shown as highlighted/focus and be updated
 	SelectedCommit              git.CommitInfo
 	OriginalRetrievedCommitList []git.CommitInfo
-}
-
-// ------------------------------------
-//
-//	InteractiveRebaseRewordOutputPopUpModel holds the output viewport, spinner,
-//	and atomic state flags (IsProcessing, IsCancelled, HasError, ProcessSuccess)
-//	for the reword rebase output popup. CancelFunc allows the in-progress git
-//	rebase operation to be cancelled by the user.
-//
-// ------------------------------------
-type InteractiveRebaseRewordOutputPopUpModel struct {
-	RewordOutputViewport viewport.Model // to log out the output from git operation
-	Spinner              spinner.Model  // spinner for showing processing state
-	IsProcessing         atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError             atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess       atomic.Bool    // has the process sucessfuly executed
-	IsCancelled          atomic.Bool    // flag to indicate if the operation was cancelled by user
-	// CancelFunc is used to cancel the git rebase operation
-	CancelFunc context.CancelFunc
 }
 
 // *************************************************************************************
@@ -445,6 +386,10 @@ type InteractiveRebaseDropSelectionPopUpModel struct {
 	SelectedCommitHashMap       map[string]git.CommitInfo // key is commit hash
 	SortedSelectedCommits       []git.CommitInfo
 	SelectionError              error
+}
+
+func (popUp *InteractiveRebaseDropSelectionPopUpModel) FocusedList() *list.Model {
+	return &popUp.CommitList
 }
 
 // ------------------------------------
@@ -551,21 +496,22 @@ func (d InteractiveRebaseDropSelectionDelegate) Render(w io.Writer, m list.Model
 	fmt.Fprint(w, fn(str))
 }
 
-// ------------------------------------
-//
-//	InteractiveRebaseDropOutputPopUpModel holds the output viewport, spinner,
-//	and atomic state flags (IsProcessing, IsCancelled, HasError, ProcessSuccess)
-//	for the drop rebase output popup. CancelFunc allows the in-progress git
-//	rebase operation to be cancelled by the user.
-//
-// ------------------------------------
-type InteractiveRebaseDropOutputPopUpModel struct {
-	DropOutputViewport viewport.Model // to log out the output from git operation
-	Spinner            spinner.Model  // spinner for showing processing state
-	IsProcessing       atomic.Bool    // indicator to prevent multiple thread spawning reacting to the key binding trigger
-	HasError           atomic.Bool    // indicate if git commit exitcode is not 0 (meaning have error)
-	ProcessSuccess     atomic.Bool    // has the process sucessfuly executed
-	IsCancelled        atomic.Bool    // flag to indicate if the operation was cancelled by user
-	// CancelFunc is used to cancel the git rebase operation
-	CancelFunc context.CancelFunc
+// Inputs returns the inputs in the order of the tab key
+func (popUp *InteractiveRebaseFixupSquashCommitPopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.MessageTextInput, &popUp.DescriptionTextAreaInput}
 }
+
+// Inputs returns the inputs in the order of the tab key
+func (popUp *InteractiveRebaseRewordCommitPopUpModel) Inputs() []types.Input {
+	return []types.Input{&popUp.MessageTextInput, &popUp.DescriptionTextAreaInput}
+}
+
+// FocusPart moves the focus to the list or to the text
+func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) FocusPart(part types.PopUpPartView) {
+	popUp.IsCommitListSelected = part == &popUp.CommitList
+	popUp.IsCommitFixupSquashViewportSelected = part == &popUp.CommitFixupSquashViewport
+}
+
+func (popUp *InteractiveRebaseFixupSquashSelectionPopUpModel) PicksSeveral() {}
+
+func (popUp *InteractiveRebaseDropSelectionPopUpModel) PicksSeveral() {}

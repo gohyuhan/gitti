@@ -15,34 +15,25 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/logging"
 	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/types"
+	coreutils "github.com/gohyuhan/gitti/utils"
 	"golang.org/x/text/width"
 )
 
 // ------------------------------------
 //
-//	ExpandTabs replaces tabs with 4 spaces before content goes into a viewport. The
-//	viewport cuts lines to its width counting a tab as 0 columns, then lipgloss renders
-//	each tab as 4 spaces, so a long line with tabs wraps and the viewport grows by a
-//	line while it is visible. Keep the raw text (e.g. diff lines for line staging) as is.
-//
-// ------------------------------------
-func ExpandTabs(content string) string {
-	return strings.ReplaceAll(content, "\t", "    ")
-}
-
-// ------------------------------------
-//
 //	TruncateString trims string s to fit within given display width,
-//	accounting for wide CJK characters, and appends "…" if truncated.
+//	accounting for wide CJK characters, and appends "…" if truncated. s is plain text: control
+//	characters are shown as git shows them, e.g. \033, so a name can not move or color other text.
 //
 // ------------------------------------
 func TruncateString(s string, maxWidth int) string {
 	displayWidth := 0
-	runes := []rune(s)
+	runes := []rune(coreutils.EscapeControlCharacters(s))
 	var result []rune
 
 	for _, r := range runes {
@@ -70,6 +61,44 @@ func TruncateString(s string, maxWidth int) string {
 	}
 
 	return string(result)
+}
+
+// ------------------------------------
+//
+//	Like TruncateString, but cut s from the left, for paths, where the end tells them apart
+//
+// ------------------------------------
+func TruncateStringLeft(s string, maxWidth int) string {
+	s = coreutils.EscapeControlCharacters(s)
+	width := ansi.StringWidth(s)
+	if width <= maxWidth {
+		return s
+	}
+	if maxWidth < 1 {
+		return ""
+	}
+	// a wide character at the cut stays whole, so one more column can be needed
+	for cut := width - maxWidth + 1; cut < width; cut++ {
+		if truncated := ansi.TruncateLeft(s, cut, "…"); ansi.StringWidth(truncated) <= maxWidth {
+			return truncated
+		}
+	}
+	return "…"
+}
+
+// ------------------------------------
+//
+//	Return the detail panel that component names, nil when it is another panel
+//
+// ------------------------------------
+func DetailPanel(m *types.GittiModel, component string) *types.DetailPanel {
+	switch component {
+	case constant.DetailComponentPanel:
+		return &m.Details[0]
+	case constant.DetailComponentPanelTwo:
+		return &m.Details[1]
+	}
+	return nil
 }
 
 // ------------------------------------
@@ -124,35 +153,20 @@ func FilterListItems(items []list.Item, query string, previousSelected list.Item
 
 // ------------------------------------
 //
-//	ListCounterHelper returns a function that generates a counter display e.g. ("3/10")
-//	showing the current item position in the list for the main left panel. When a panel
-//	filter query is set for filterKey, it is appended as "/query". While the query is
-//	being typed, the panel filter text input is shown beside the counter instead.
+//	NewPanelList returns the list of a left panel, as large as the one it replaces. The title and
+//	the position are in the border of the panel.
 //
 // ------------------------------------
-func ListCounterHelper(m *types.GittiModel, list *list.Model, filterKey string) func() []key.Binding {
-	return func() []key.Binding {
-		currentIndex := list.Index() + 1
-		totalCount := len(list.Items())
-		countStr := fmt.Sprintf("%d/%d", currentIndex, totalCount)
-		if totalCount == 0 {
-			countStr = "0/0"
-		}
-		if m.IsPanelFiltering.Load() && CurrentPanelFilterKey(m) == filterKey {
-			countStr = ListCounterWithFilterInput(list, &m.PanelFilterInput, m.WindowLeftPanelWidth)
-		} else {
-			if query := m.PanelFilterQuery[filterKey]; query != "" {
-				countStr = fmt.Sprintf("%s /%s", countStr, query)
-			}
-			countStr = TruncateString(countStr, m.WindowLeftPanelWidth-constant.ListItemOrTitleWidthPad-2)
-		}
-		return []key.Binding{
-			key.NewBinding(
-				key.WithKeys(countStr),
-				key.WithHelp(countStr, ""),
-			),
-		}
-	}
+func NewPanelList(previous *list.Model, items []list.Item, delegate list.ItemDelegate) list.Model {
+	panelList := list.New(items, delegate, previous.Width(), previous.Height())
+	panelList.SetShowTitle(false)
+	panelList.SetShowFilter(false)
+	panelList.SetFilteringEnabled(false)
+	panelList.SetShowStatusBar(false)
+	panelList.SetShowPagination(false)
+	panelList.SetShowHelp(false)
+	panelList.KeyMap = list.KeyMap{}
+	return panelList
 }
 
 // ------------------------------------
@@ -184,13 +198,12 @@ func ListCounterWithFilterInput(list *list.Model, filterInput *textinput.Model, 
 //	showing the current item position in the list for pop-up dialogs.
 //
 // ------------------------------------
-func PopUpListCounterHelper(m *types.GittiModel, list *list.Model, maxWidth int) func() []key.Binding {
+func PopUpListCounterHelper(m *types.GittiModel, list *list.Model) func() []key.Binding {
 	return func() []key.Binding {
 		currentIndex := list.Index() + 1
 		totalCount := len(list.Items())
 		countStr := fmt.Sprintf("%d/%d", currentIndex, totalCount)
-		width := (min(maxWidth, int(float64(m.Width)*0.8)) - 4)
-		countStr = TruncateString(countStr, width-constant.ListItemOrTitleWidthPad-2)
+		countStr = TruncateString(countStr, PopUpWidth(m)-4-constant.ListItemOrTitleWidthPad-2)
 		if totalCount == 0 {
 			countStr = "0/0"
 		}
@@ -270,13 +283,13 @@ func ReinitCherryPickedCommitInfo(m *types.GittiModel) {
 //	returns a GitOperationRequiredSigningFinishedMsg with the cleaned error output.
 //
 // ------------------------------------
-func SuspendGittiUIForGitOperationRequireSigning(m *types.GittiModel, gitCommand []string, GitOperationOpsTypeForLogging string) (*types.GittiModel, tea.Cmd) {
+func SuspendGittiUIForGitOperationRequireSigning(m *types.GittiModel, gitCommand []string, GitOperationOpsTypeForLogging string) tea.Cmd {
 	cmd := exec.Command("git", gitCommand...)
 	var stderr bytes.Buffer
 	cmd.Stderr = io.MultiWriter(os.Stderr, &stderr)
 
 	m.GittiLogger.RegisterNewLog(GitOperationOpsTypeForLogging, strings.Join(gitCommand, " "), logging.INFO, "", true)
-	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
+	return tea.ExecProcess(cmd, func(err error) tea.Msg {
 		return buildSigningFinishedMsg(GitOperationOpsTypeForLogging, err, sanitizeGitSigningStderr(strings.TrimSpace(stderr.String())))
 	})
 }
@@ -289,12 +302,12 @@ func SuspendGittiUIForGitOperationRequireSigning(m *types.GittiModel, gitCommand
 //	returns a GitOperationRequiredSigningFinishedMsg with the cleaned error output.
 //
 // ------------------------------------
-func SuspendGittiUIForGitOperationRequireSigningWithExecAndCleanUp(m *types.GittiModel, executor *exec.Cmd, cleanUpFunc func(), GitOperationOpsTypeForLogging string) (*types.GittiModel, tea.Cmd) {
+func SuspendGittiUIForGitOperationRequireSigningWithExecAndCleanUp(m *types.GittiModel, executor *exec.Cmd, cleanUpFunc func(), GitOperationOpsTypeForLogging string) tea.Cmd {
 	var stderr bytes.Buffer
 	executor.Stderr = io.MultiWriter(os.Stderr, &stderr)
 
 	m.GittiLogger.RegisterNewLog(GitOperationOpsTypeForLogging, strings.Join(executor.Args, " "), logging.INFO, "", true)
-	return m, tea.ExecProcess(executor, func(err error) tea.Msg {
+	return tea.ExecProcess(executor, func(err error) tea.Msg {
 		cleanUpFunc()
 		return buildSigningFinishedMsg(GitOperationOpsTypeForLogging, err, sanitizeGitSigningStderr(strings.TrimSpace(stderr.String())))
 	})
@@ -367,18 +380,4 @@ func buildSigningFinishedMsg(opsType string, err error, stderrStr string) types.
 		GitOperationOpsTypeForLogging: opsType,
 		Err:                           err,
 	}
-}
-
-// ------------------------------------
-//
-//	Clear the active popup after a GPG-signing operation completes. Hides the
-//	popup, exits typing mode, and resets PopUpModel and PopUpType to their
-//	no-popup defaults.
-//
-// ------------------------------------
-func ResetPopUpModelStateForGitSigningOps(m *types.GittiModel) {
-	m.ShowPopUp.Store(false)
-	m.IsTyping.Store(false)
-	m.PopUpModel = nil
-	m.PopUpType = constant.NoPopUp
 }

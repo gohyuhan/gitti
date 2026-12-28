@@ -3,6 +3,7 @@ package types
 import (
 	"context"
 	"sync/atomic"
+	"time"
 
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/textinput"
@@ -10,9 +11,11 @@ import (
 	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/logging"
+	"github.com/gohyuhan/gitti/tui/constant"
 )
 
 type GittiModel struct {
+	Drawing                                                   Drawing
 	GittiLogger                                               *logging.GittiLogging
 	DaemonUpdateChannel                                       chan string // this is use to signal some trigger that will be handle by the daemon but we want it to be trigger manually also by user intention
 	GitUpdateChannel                                          chan string // this is for git api to send signal to the main thread, we store it here so it can be reuse (like when worktree swtiching)
@@ -34,20 +37,10 @@ type GittiModel struct {
 	TrackedUpstreamOrBranchIcon                               string
 	Width                                                     int
 	Height                                                    int
-	WindowLeftPanelWidth                                      int // this is the left part of the window
 	WindowLeftPanelRatio                                      float64
-	DetailComponentPanelWidth                                 int // this is the right part of the window, will always be for detail component panel only
-	WindowCoreContentHeight                                   int // this is the height of the part where key binding panel is not included
-	DetailComponentPanelHeight                                int
-	LocalBranchesComponentPanelHeight                         int
-	TagsComponentPanelHeight                                  int
-	RemoteComponentPanelHeight                                int
-	WorktreeComponentPanelHeight                              int
-	ModifiedFilesComponentPanelHeight                         int
-	CommitLogComponentPanelHeight                             int
-	RefLogComponentPanelHeight                                int
-	StashComponentPanelHeight                                 int
-	LogComponentPanelHeight                                   int
+	IsZoomed                                                  bool        // only the panel with the focus is shown
+	Arrangement                                               Arrangement // what Places was worked out from
+	Places                                                    Places
 	CurrentRepoBranchesInfoList                               list.Model
 	CurrentRepoTagInfoList                                    list.Model
 	CurrentRepoModifiedFilesInfoList                          list.Model
@@ -59,48 +52,38 @@ type GittiModel struct {
 	CurrentRepoCommitFilesList                                list.Model
 	CommitFilesCache                                          []list.Item
 	CommitFilesCommitHash                                     string
-	DetailPanelParentComponent                                string // this is to store the parent component that cause a move into the detail panel component, so that we can return back to the correct one
-	DetailPanelViewport                                       viewport.Model
-	DetailPanelViewportOffset                                 int
-	DetailPanelTwoViewport                                    viewport.Model
-	DetailPanelTwoViewportOffset                              int
+	DetailPanelParentComponent                                string         // this is to store the parent component that cause a move into the detail panel component, so that we can return back to the correct one
+	Details                                                   [2]DetailPanel // the second one shows the unstaged changes of a file that has staged ones too
 	ShowDetailPanelTwo                                        atomic.Bool
-	DetailComponentPanelLayout                                string
 	CurrentLogComponentViewport                               viewport.Model
 	ListNavigationIndexPosition                               GittiComponentsCurrentListNavigationIndexPosition
-	ShowPopUp                                                 atomic.Bool
-	PopUpType                                                 string
-	PopUpModel                                                interface{}
+	PopUp                                                     PopUp // the open popup, nil when there is none
+	CommitDraft                                               PopUp // the closed commit popup, with the text that was not committed
+	AddRemoteDraft                                            PopUp // the closed popup of a remote that was not added
+	Motion                                                    Motion
+	Search                                                    Search
+	Selection                                                 Selection
+	Mouse                                                     Mouse
+	PopUpFit                                                  PopUpFit
+	PopUpParts                                                []PopUpPart
+	PopUpPlace                                                Place
 	CopyPopupSequence                                         uint64
+	WorktreeSwitchSequence                                    uint64 // counts the requests to switch, only the last one counts
 	CopyInProgress                                            bool
 	IgnoreInProgress                                          bool
-	IsTyping                                                  atomic.Bool
 	GitOperations                                             *api.GitOperations
-	GlobalKeyBindingKeyMapLargestLen                          int                // this was use for global key binding pop up styling, we save it once so we don't have to recompute
-	LocalBranchComponentKeyBindingKeyMapLargestLen            int                // this was use for local branch component key binding pop up styling, we save it once so we don't have to recompute
-	TagComponentKeyBindingKeyMapLargestLen                    int                // this was use for tag component key binding pop up styling, we save it once so we don't have to recompute
-	RemoteComponentKeyBindingKeyMapLargestLen                 int                // this was use for remote component key binding pop up styling, we save it once so we don't have to recompute
-	WorktreeComponentKeyBindingKeyMapLargestLen               int                // this was use for worktree component key binding pop up styling, we save it once so we don't have to recompute
-	ModifiedFilesComponentKeyBindingKeyMapLargestLen          int                // this was use for modified files component key binding pop up styling, we save it once so we don't have to recompute
-	CommitLogComponentKeyBindingKeyMapLargestLen              int                // this was use for commit log component key binding pop up styling, we save it once so we don't have to recompute
-	RefLogComponentKeyBindingKeyMapLargestLen                 int                // this was use for ref log component key binding pop up styling, we save it once so we don't have to recompute
-	StashComponentKeyBindingKeyMapLargestLen                  int                // this was use for stash component key binding pop up styling, we save it once so we don't have to recompute
-	LogComponentKeyBindingKeyMapLargestLen                    int                // this was use for log component key binding pop up styling, we save it once so we don't have to recompute
-	DetailComponentKeyBindingKeyMapLargestLen                 int                // this was use for detail component key binding pop up styling, we save it once so we don't have to recompute
-	CommitFilesComponentKeyBindingKeyMapLargestLen            int                // this was use for commit files component key binding pop up styling, we save it once so we don't have to recompute
 	DetailComponentPanelInfoFetchCancelFunc                   context.CancelFunc // this was to cancel the fetch detail oepration
 	IsDetailComponentPanelInfoFetchProcessing                 atomic.Bool
 	IsLineEditingState                                        atomic.Bool
-	LineEditingIndexPositionAndInfo                           GittiLineEditingIndexPositionAndInfo
-	LineEditingIndexCursorViewport                            viewport.Model
-	LineEditingIndexCursorTwoViewport                         viewport.Model
-	DetailPanelViewportOGStringArray                          []string
-	DetailPanelTwoViewportOGStringArray                       []string
+	LastDetailPanelReinit                                     time.Time      // when the detail panel last changed to another item
+	IsShownDiffSourceOutdated                                 bool           // a refresh was skipped while the detail panel was being fetched
+	ShownDiffSource                                           git.DiffSource // of the diff in the detail panel, zero when it shows anything else
 	CherryPickedCommitInfo                                    CherryPickedCommitInfo
 	PendingBranchRename                                       RenamedBranchInfo
-	PanelFilterQuery                                          map[string]string // per panel list filter query, keyed by the showing component constant (e.g. SHOW_LOCAL_BRANCH, C2)
-	IsPanelFiltering                                          atomic.Bool       // to indicate the user is currently typing a panel list filter query
-	PanelFilterInput                                          textinput.Model   // shared text input for typing a panel list filter query, loaded with the focused panel's query on 'F'
+	UnseenGitOperationFailures                                []GitOperationFailure // shown one by one, never over an open popup
+	PanelFilterQuery                                          map[string]string     // per panel list filter query, keyed by the showing component constant (e.g. SHOW_LOCAL_BRANCH, C2)
+	IsPanelFiltering                                          atomic.Bool           // to indicate the user is currently typing a panel list filter query
+	PanelFilterInput                                          textinput.Model       // shared text input for typing a panel list filter query, loaded with the focused panel's query on 'F'
 	GitCommitRequireSigning                                   bool
 	GitTagRequireSigning                                      bool
 	GitPushRequireSigning                                     bool
@@ -145,20 +128,65 @@ type GittiComponentsCurrentListNavigationIndexPosition struct {
 	CommitFilesComponent   int
 }
 
-// ---------------------------------
+// DetailPanel shows the item that is selected in a left panel
+type DetailPanel struct {
+	DetailContent
+	Viewport viewport.Model
+	Line     int // the line of the diff that the keys act on while lines are edited
+}
+
+// DetailContent is what a detail panel shows
+type DetailContent struct {
+	Label     string // in front of the title
+	Title     string // the name of the item
+	Text      string
+	Diff      []string // the lines of Text as git printed them, when they are the changes of a file
+	StageType string   // which changes Diff has: constant.STAGE, constant.UNSTAGE, or "" when its lines cannot be edited
+}
+
+// Arrangement is everything that decides where the panels are
+type Arrangement struct {
+	Width, Height int
+	LeftRatio     float64
+	IsZoomed      bool
+	Focus         string // the selected component
+	FocusedList   string // the left panel that gets the most room
+}
+
+// Places has the place of every panel, borders included. A panel with the height 0 is not shown.
+type Places struct {
+	Left         [constant.LeftPanelCount]Place // in the order of constant.ComponentPanelNavigationList
+	Details, Log Place
+}
+
+// ------------------------------------
 //
-// to record the current navigation on detail component for line editing purpose
+//	Return a place that is as wide as the left panels
 //
-// ---------------------------------
-type GittiLineEditingIndexPositionAndInfo struct {
-	DetailPanelViewportIndexPosition         int    // for staged or unstaged panel (depends if there are both staged and unstaged changes)
-	DetailPanelTwoViewportIndexPosition      int    // for unstaged panel
-	DetailPanelViewportStageType             string // to tell it was currently showing staged or unstaged changes
-	DetailPanelTwoViewportStageType          string // to tell it was currently showing staged or unstaged changes
-	DetailPanelViewportActualCurrentIndex    int    // this is the actual current index of the viewport (including overflow)
-	DetailPanelTwoViewportActualCurrentIndex int    // this is the actual current index of the viewport (including overflow)
-	DetailPanelViewportOverflowIndexCount    int    // we need to record this as well as to calculate the actual current index due to we have added extra info at the top of the viewport that we added ourselves which is not from git
-	DetailPanelTwoViewportOverflowIndexCount int    // we need to record this as well as to calculate the actual current index due to we have added extra info at the top of the viewport that we added ourselves which is not from git
+// ------------------------------------
+func (places *Places) Lists() Place {
+	for _, place := range places.Left {
+		if place.Height > 0 {
+			return place
+		}
+	}
+	return Place{}
+}
+
+// Place is where something is on the screen
+type Place struct {
+	X, Y, Width, Height int
+}
+
+// Point is a cell of the screen
+type Point struct{ X, Y int }
+
+func (place Place) Center() Point {
+	return Point{X: place.X + place.Width/2, Y: place.Y + place.Height/2}
+}
+
+func (place Place) Contains(x int, y int) bool {
+	return x >= place.X && x < place.X+place.Width && y >= place.Y && y < place.Y+place.Height
 }
 
 // ---------------------------------
@@ -170,17 +198,39 @@ type EditorFinishedMsg struct {
 	Err error
 }
 
+// SaveLeftPanelRatioMsg asks to save the width of the left panels, unless it changed again
+type SaveLeftPanelRatioMsg struct {
+	Ratio float64
+}
+
 // sent when a background branch rename ends; IsRenamed comes from the branch refs, not git's exit code
 type BranchRenameFinishedMsg struct {
 	OldBranchName string
 	NewBranchName string
 	IsRenamed     bool
+	Err           error
+	PopUp         PopUp // the rename popup, to open again after a failure
+}
+
+// GitOperationFailure is a failed git operation that the user has not seen yet. PopUp is the
+// input popup that started it, opened again after the message so nothing has to be typed twice.
+type GitOperationFailure struct {
+	Err   error
+	PopUp PopUp
 }
 
 type CopyValueResolvedMsg struct {
 	PopupID uint64
 	Kind    string
 	Value   string
+	Err     error
+}
+
+// ClipboardReadMsg is the text of the system clipboard for the inputs of a popup
+type ClipboardReadMsg struct {
+	PopUp   any
+	Input   Input // the input that had the focus
+	Content string
 	Err     error
 }
 

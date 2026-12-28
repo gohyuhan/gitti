@@ -25,7 +25,7 @@ type Option struct {
 	Failed bool
 }
 
-func (o Option) FilterValue() string { return o.Label }
+func (option Option) FilterValue() string { return option.Label }
 
 type optionDelegate struct{}
 
@@ -56,6 +56,8 @@ type Model struct {
 	ID      uint64
 	Options list.Model
 }
+
+func (popUp *Model) FocusedList() *list.Model { return &popUp.Options }
 
 func (m *Model) Resolve(kind, value string, err error) {
 	index := 1 // Both deferred values occupy the second row.

@@ -10,6 +10,7 @@ import (
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -19,7 +20,7 @@ import (
 //
 //	Initialize the git commit popup model with empty message/description text
 //	inputs, a soft-wrap output viewport, a dot spinner, and all atomic state
-//	flags (IsProcessing, IsCancelled, HasError, ProcessSuccess) set to false.
+//	flags (IsProcessing, HasError, ProcessSuccess) set to false.
 //
 // ------------------------------------
 func InitGitCommitPopUpModel(m *types.GittiModel) {
@@ -49,18 +50,15 @@ func InitGitCommitPopUpModel(m *types.GittiModel) {
 	vp.MouseWheelEnabled = true
 	vp.MouseWheelDelta = 1
 	vp.SetHeight(constant.PopUpGitCommitOutputViewPortHeight)
-	vp.SetWidth(min(constant.MaxCommitPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	vp.SetWidth(utils.PopUpWidth(m) - 4)
 
 	s := spinner.New()
 	s.Spinner = spinner.Dot
 	s.Style = style.SpinnerStyle
 
 	popUpModel := &GitCommitPopUpModel{
-		IsAmendCommit:            false,
 		MessageTextInput:         CommitMessageTextInput,
 		DescriptionTextAreaInput: CommitDescriptionTextAreaInput,
-		TotalInputCount:          2,
-		CurrentActiveInputIndex:  1,
 		GitCommitOutputViewport:  vp,
 		Spinner:                  s,
 	}
@@ -68,21 +66,39 @@ func InitGitCommitPopUpModel(m *types.GittiModel) {
 	popUpModel.IsProcessing.Store(false)
 	popUpModel.HasError.Store(false)
 	popUpModel.ProcessSuccess.Store(false)
-	popUpModel.IsCancelled.Store(false)
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
 //
-//	Initialize the git amend-commit popup model, pre-filling the message and
-//	description inputs from the latest commit. All atomic state flags are reset
-//	to false. The description cursor is moved to the end of the existing text.
+//	Read the message of the latest commit in the background, for ShowAmendCommit
 //
 // ------------------------------------
-func InitGitAmendCommitPopUpModel(m *types.GittiModel) {
-	commitMsgAndDesc := m.GitOperations.GitCommit.GetLatestCommitMsgAndDesc()
-	commitMsg := commitMsgAndDesc.Message
-	commitDesc := commitMsgAndDesc.Description
+func OpenAmendCommit(m *types.GittiModel) {
+	gitCommit := m.GitOperations.GitCommit
+	go func() {
+		m.TuiUpdateChannel <- types.GittiTuiUpdateMsg{
+			Event: constant.LATEST_COMMIT_MESSAGE_READ_EVENT,
+			Data: types.LatestCommitReadEventDataStructure{
+				GitCommit: gitCommit, LatestCommitMsgAndDesc: gitCommit.GetLatestCommitMsgAndDesc(),
+			},
+		}
+	}()
+}
+
+// ------------------------------------
+//
+//	Open the popup to amend the latest commit with its message in the inputs, unless another popup
+//	was opened or the worktree was switched in the meantime
+//
+// ------------------------------------
+func ShowAmendCommit(m *types.GittiModel, latest types.LatestCommitReadEventDataStructure) {
+	if m.PopUp != nil || m.GitOperations.GitCommit != latest.GitCommit {
+		return
+	}
+	m.GitOperations.GitCommit.ClearGitCommitOutput()
+	commitMsg := latest.Message
+	commitDesc := latest.Description
 	commitMsgPlaceholder := i18n.LANGUAGEMAPPING.CommitPopUpMessageInputPlaceHolderAmendVersion
 	commitDescPlaceholder := i18n.LANGUAGEMAPPING.CommitPopUpCommitDescriptionInputPlaceHolderAmendVersion
 
@@ -108,18 +124,15 @@ func InitGitAmendCommitPopUpModel(m *types.GittiModel) {
 	vp.MouseWheelEnabled = true
 	vp.MouseWheelDelta = 1
 	vp.SetHeight(constant.PopUpGitAmendCommitOutputViewPortHeight)
-	vp.SetWidth(min(constant.MaxAmendCommitPopUpWidth, int(float64(m.Width)*0.8)) - 4)
+	vp.SetWidth(utils.PopUpWidth(m) - 4)
 
 	s := spinner.New()
 	s.Spinner = spinner.Dot
 	s.Style = style.SpinnerStyle
 
 	popUpModel := &GitAmendCommitPopUpModel{
-		IsAmendCommit:                true,
 		MessageTextInput:             CommitMessageTextInput,
 		DescriptionTextAreaInput:     CommitDescriptionTextAreaInput,
-		TotalInputCount:              2,
-		CurrentActiveInputIndex:      1,
 		GitAmendCommitOutputViewport: vp,
 		Spinner:                      s,
 	}
@@ -127,8 +140,7 @@ func InitGitAmendCommitPopUpModel(m *types.GittiModel) {
 	popUpModel.IsProcessing.Store(false)
 	popUpModel.HasError.Store(false)
 	popUpModel.ProcessSuccess.Store(false)
-	popUpModel.IsCancelled.Store(false)
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -162,8 +174,8 @@ func InitGitResetLatestCommitTypeOptionPopUpModel(m *types.GittiModel) {
 		items = append(items, GitResetLatestCommitTypeOptionItem(resetOption))
 	}
 
-	width := (min(constant.MaxGitResetLatestCommitTypeOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	gRLCTOL := list.New(items, GitResetLatestCommitTypeOptionDelegate{}, width, constant.PopUpGitResetLatestCommitTypeOptionHeight)
+	width := utils.PopUpWidth(m) - 4
+	gRLCTOL := list.New(items, option.Delegate{}, width, 0)
 	gRLCTOL.SetShowPagination(false)
 	gRLCTOL.SetShowStatusBar(false)
 	gRLCTOL.SetFilteringEnabled(false)
@@ -173,13 +185,13 @@ func InitGitResetLatestCommitTypeOptionPopUpModel(m *types.GittiModel) {
 	gRLCTOL.SetShowHelp(true)
 	gRLCTOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	gRLCTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	gRLCTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gRLCTOL, constant.MaxGitResetLatestCommitTypeOptionPopUpWidth)
+	gRLCTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gRLCTOL)
 
 	popUpModel := &GitResetLatestCommitTypeOptionPopUpModel{
 		ResetLatestCommitTypeOptionList: gRLCTOL,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -193,7 +205,7 @@ func InitGitResetLatestCommitConfirmPromptPopUpModel(m *types.GittiModel, resetT
 	popUpModel := &GitResetLatestCommitConfirmPromptPopUpModel{
 		GitResetLatestCommitType: resetType,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -227,8 +239,8 @@ func InitGitResetToSelectedCommitTypeOptionPopUpModel(m *types.GittiModel, selec
 		items = append(items, GitResetToSelectedCommitTypeOptionItem(resetOption))
 	}
 
-	width := (min(constant.MaxGitResetToSelectedCommitTypeOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	gRSCTOL := list.New(items, GitResetToSelectedCommitTypeOptionDelegate{}, width, constant.PopUpGitResetToSelectedCommitTypeOptionHeight)
+	width := utils.PopUpWidth(m) - 4
+	gRSCTOL := list.New(items, option.Delegate{}, width, 0)
 	gRSCTOL.SetShowPagination(false)
 	gRSCTOL.SetShowStatusBar(false)
 	gRSCTOL.SetFilteringEnabled(false)
@@ -238,7 +250,7 @@ func InitGitResetToSelectedCommitTypeOptionPopUpModel(m *types.GittiModel, selec
 	gRSCTOL.SetShowHelp(true)
 	gRSCTOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	gRSCTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	gRSCTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gRSCTOL, constant.MaxGitResetToSelectedCommitTypeOptionPopUpWidth)
+	gRSCTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &gRSCTOL)
 
 	popUpModel := &GitResetToSelectedCommitTypeOptionPopUpModel{
 		ResetToSelectedCommitTypeOptionList: gRSCTOL,
@@ -247,7 +259,7 @@ func InitGitResetToSelectedCommitTypeOptionPopUpModel(m *types.GittiModel, selec
 		CommitInfoAuthor:                    commitInfoAuthor,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -264,5 +276,5 @@ func InitGitResetToSelectedCommitConfirmPromptPopUpModel(m *types.GittiModel, re
 		CommitInfoMessage:            commitInfoMessage,
 		CommitInfoAuthor:             commitInfoAuthor,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

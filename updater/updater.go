@@ -118,7 +118,8 @@ func LoadLastFetchTime() time.Time {
 //
 // ------------------------------------
 func SaveUpdateInfo() {
-	settings.UpdateLastFetchTime()
+	// without the time the next start only checks for an update again
+	_ = settings.Update(func(s *settings.GittiConfigSettings) { s.LastUpdateCheckTime = time.Now().UTC() })
 }
 
 // ------------------------------------

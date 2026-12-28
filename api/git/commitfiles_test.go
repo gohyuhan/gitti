@@ -15,6 +15,8 @@ import (
 
 func setupTestGitRepo(t *testing.T) (string, *GitCommitLog) {
 	t.Helper()
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	dir := t.TempDir()
 
 	run := func(args ...string) string {

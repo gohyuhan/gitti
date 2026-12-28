@@ -17,5 +17,5 @@ func InitGitCherryPickFromRefLogApplyConfirmationPopUpModel(m *types.GittiModel,
 		ActionInfo: actionInfo,
 	}
 
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

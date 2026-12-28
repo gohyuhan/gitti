@@ -2,11 +2,9 @@ package pull
 
 import (
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/spinner"
-	"charm.land/bubbles/v2/viewport"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -43,8 +41,8 @@ func InitChooseGitPullTypePopUpModel(m *types.GittiModel) {
 		items = append(items, GitPullTypeOptionItem(pullOption))
 	}
 
-	width := (min(constant.MaxChooseGitPullTypePopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	cGPOL := list.New(items, GitPullTypeOptionDelegate{}, width, constant.PopUpChooseGitPullTypeHeight)
+	width := utils.PopUpWidth(m) - 4
+	cGPOL := list.New(items, option.Delegate{}, width, 0)
 	cGPOL.SetShowPagination(false)
 	cGPOL.SetShowStatusBar(false)
 	cGPOL.SetFilteringEnabled(false)
@@ -54,43 +52,11 @@ func InitChooseGitPullTypePopUpModel(m *types.GittiModel) {
 	cGPOL.SetShowHelp(true)
 	cGPOL.KeyMap = list.KeyMap{}
 	cGPOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	cGPOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cGPOL, constant.MaxChooseGitPullTypePopUpWidth)
+	cGPOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cGPOL)
 
 	popUpModel := &ChooseGitPullTypePopUpModel{
 		PullTypeOptionList: cGPOL,
 	}
 
-	m.PopUpModel = popUpModel
-}
-
-// ------------------------------------
-//
-//	Initialize the git pull output popup. Creates a soft-wrap viewport sized to
-//	a fixed height and 80% of terminal width (minus padding), and a dot spinner.
-//	All atomic state flags (IsProcessing, HasError, ProcessSuccess, IsCancelled)
-//	are reset to false.
-//
-// ------------------------------------
-func InitGitPullOutputPopUpModel(m *types.GittiModel) {
-	// for git pull output viewport
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpSwitchBranchOutputViewPortHeight)
-	vp.SetWidth(min(constant.MaxSwitchBranchOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &GitPullOutputPopUpModel{
-		GitPullOutputViewport: vp,
-		Spinner:               s,
-	}
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-	popUpModel.IsCancelled.Store(false)
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }

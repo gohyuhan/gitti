@@ -58,7 +58,7 @@ func (gs *GitStash) AllStash() []StashInfo {
 //
 // ------------------------------------
 func (gs *GitStash) GetLatestStashInfo() {
-	gitArgs := []string{"stash", "list", "--format=%gd %s"}
+	gitArgs := []string{"stash", "list", "--no-show-signature", "--format=%gd %s"}
 	stashInfoCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	stashInfoOutput, stashInfoErr := stashInfoCmdExecutor.Output()
 	if stashInfoErr != nil {
@@ -123,23 +123,38 @@ func (gs *GitStash) GitStashAll(message string) ([]string, int) {
 //
 // # Stash File changes
 //
+//	filePathName is the current path of the file. renamedFrom is the path it had before a rename,
+//	or "" (see GitFiles.RenamedFrom); both paths of a renamed file go into the stash.
+//
 // ------------------------------------
-func (gs *GitStash) GitStashFile(filePathName string, message string) ([]string, int) {
+func (gs *GitStash) GitStashFile(filePathName string, renamedFrom string, message string) ([]string, int) {
 	if !gs.gitProcessLock.CanProceedWithGitOps() {
 		return []string{gs.gitProcessLock.OtherProcessRunningWarning()}, -1
 	}
 	defer gs.gitProcessLock.ReleaseGitOpsLock()
 
-	// filePathName is the exact path (NewFilePathname for a renamed/copied file)
-	var gitArgs []string
-	if message == "" {
-		gitArgs = []string{"stash", "push", "-u", "--", literalPathspec(filePathName)}
-	} else {
-		gitArgs = []string{"stash", "push", "-u", "-m", message, "--", literalPathspec(filePathName)}
+	gitArgs := []string{"stash", "push", "-u"}
+	if message != "" {
+		gitArgs = append(gitArgs, "-m", message)
+	}
+	gitArgs = append(gitArgs, "--", literalPathspec(filePathName))
+	if renamedFrom != "" {
+		// git stash accepts the old path only while it is in the index
+		resetArgs := []string{"reset", "--quiet", "--", literalPathspec(renamedFrom)}
+		resetOutput, resetErr := executor.GittiCmdExecutor.RunGitCmd(resetArgs, false).CombinedOutput()
+		if resetErr != nil {
+			gs.logging.RegisterNewLog(logging.STASH_FILE, strings.Join(resetArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.STASH_FILE, resetErr.Error()), true)
+			return processGeneralGitOpsOutputIntoStringArray(resetOutput), -1
+		}
+		gitArgs = append(gitArgs, literalPathspec(renamedFrom))
 	}
 
 	stashCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	stashOutput, stashErr := stashCmdExecutor.CombinedOutput()
+	if stashErr != nil && renamedFrom != "" {
+		// nothing was stashed, so stage the rename again
+		_ = executor.GittiCmdExecutor.RunGitCmd([]string{"rm", "--cached", "--quiet", "--", literalPathspec(renamedFrom)}, false).Run()
+	}
 	gs.logging.RegisterNewLog(logging.STASH_FILE, strings.Join(gitArgs, " "), logging.INFO, "", true)
 
 	// parse before the error check so git's reason (e.g. CONFLICT ... stash entry is kept) reaches the result popup

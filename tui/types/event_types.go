@@ -2,6 +2,7 @@ package types
 
 import (
 	"charm.land/bubbles/v2/list"
+	"github.com/gohyuhan/gitti/api"
 	"github.com/gohyuhan/gitti/api/git"
 )
 
@@ -16,103 +17,64 @@ type GittiTuiUpdateMsg struct {
 }
 
 type DetailPanelStateAndLayoutUpdateEventDataStructure struct {
-	ContentLine              string
-	ContentLine2             string
-	OgLineDiff1              []string
-	OgLineDiff2              []string
-	SetForDetailComponentTwo bool
+	Contents   [2]DetailContent
+	IsSplit    bool           // whether the second panel is shown
+	DiffSource git.DiffSource // zero when the content is not the diff of a changed file
 }
 
-type MergeResultEventDataStructure struct {
-	Result  []string
-	Success bool
+// CommitsOnlyOnBranchEventDataStructure is the count for the delete confirmation PopUp
+type CommitsOnlyOnBranchEventDataStructure struct {
+	PopUp PopUp
+	Count int
+	Err   error
 }
 
-type GitSwitchBranchResultEventDataStructure struct {
-	Result  []string
-	Success bool
-}
-
-type GitDeleteBranchResultEventDataStructure struct {
-	Result  []string
-	Success bool
-}
-
-type GitCreateNewBranchBasedOnRemoteResultEventDataStructure struct {
-	Result  []string
-	Success bool
-}
-
-type GitCreateNewBranchBasedOnRemoteInvalidEventDataStructure struct {
-	RemoteName string
-	BranchName string
-}
-
-type GitDeleteTagResultEventDataStructure struct {
-	Result  []string
-	Success bool
-}
-
-type GitPushTagResultEventDataStructure struct {
-	Success bool
-}
-
-type GitFetchTagResultEventDataStructure struct {
-	Success bool
-}
-
-type GitStashOperationResultEventDataStructure struct {
-	Result  []string
-	Success bool
+// PopUpRun is one run of the operation of a popup that can start it several times. The popup counts
+// its runs, and a cancelled run is over.
+type PopUpRun struct {
+	PopUp PopUp
+	Run   int
 }
 
 type GitAddRemoteResultEventDataStructure struct {
+	PopUpRun
 	Result  []string
-	Success bool
-}
-
-type GitRebaseResultEventDataStructure struct {
-	Success bool
-}
-
-type GitPushResultEventDataStructure struct {
 	Success bool
 }
 
 type GitCommitResultEventDataStructure struct {
+	PopUpRun
 	Success bool
 }
 
 type GitAmendCommitResultEventDataStructure struct {
-	Success bool
-}
-
-type GitPullResultEventDataStructure struct {
-	Success bool
-}
-
-type InteractiveRebaseFixupSquashResultEventDataStructure struct {
-	Result  []string
-	Success bool
-}
-
-type InteractiveRebaseRewordResultEventDataStructure struct {
-	Result  []string
-	Success bool
-}
-
-type InteractiveRebaseDropResultEventDataStructure struct {
-	Result  []string
+	PopUpRun
 	Success bool
 }
 
 type InteractiveRebaseFetchCommitInfoListEventDataStructure struct {
-	PopUpModel  string
+	PopUp       PopUp // the one that asked for the commits
 	CommitInfos []git.CommitInfo
 	ListItems   []list.Item
 }
 
-type WorktreeNewWorktreeResultEventDataStructure struct {
-	Result  []string
-	Success bool
+// LatestCommitReadEventDataStructure is the message of the latest commit, for the amend popup
+type LatestCommitReadEventDataStructure struct {
+	GitCommit *git.GitCommit // of the worktree that was asked
+	git.LatestCommitMsgAndDesc
+}
+
+type CommitFilesReadEventDataStructure struct {
+	CommitHash string
+	Files      []list.Item
+}
+
+// WorktreeReadEventDataStructure is what git says about the worktree to switch to
+type WorktreeReadEventDataStructure struct {
+	Sequence             uint64 // WorktreeSwitchSequence of the request
+	Paths                api.GitRepoPath
+	CommitRequireSigning bool
+	TagRequireSigning    bool
+	PushRequireSigning   bool
+	Err                  error
 }

@@ -5,7 +5,9 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -52,8 +54,8 @@ func TestGitCommitStreamedOutputIsComplete(t *testing.T) {
 func TestGitStashDetailLargeStashDoesNotHang(t *testing.T) {
 	r := newTestRepo(t)
 	r.commit("a.txt", "a\n", "A")
-	long := strings.Repeat("x", 200)
-	for i := 0; i < 1500; i++ {
+	long := strings.Repeat("x", 100) // the whole path must stay below the 260 characters of Windows
+	for i := 0; i < 3000; i++ {
 		r.write(fmt.Sprintf("%s-%04d.txt", long, i), "u\n")
 	}
 	r.git("stash", "push", "-q", "-u", "-m", "big")
@@ -71,6 +73,32 @@ func TestGitStashDetailLargeStashDoesNotHang(t *testing.T) {
 	}
 }
 
+// gitWaitsForHookJobs reports whether git itself, without gitti, waits for the background
+// processes of a hook. Git 2.36 does.
+func gitWaitsForHookJobs(t *testing.T) bool {
+	t.Helper()
+	dir := t.TempDir()
+	git := func(args ...string) {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		if err := cmd.Run(); err != nil {
+			t.Fatalf("git %v: %v", args, err)
+		}
+	}
+	git("init", "-q")
+	if err := os.WriteFile(filepath.Join(dir, ".git", "hooks", "post-commit"), []byte("#!/bin/sh\nsleep 2 &\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	git("commit", "-q", "--allow-empty", "-m", "x")
+	isWaiting := time.Since(start) > 1500*time.Millisecond
+	if runtime.GOOS == "windows" && !isWaiting {
+		// Windows cannot delete the folder that the job runs in
+		time.Sleep(2 * time.Second)
+	}
+	return isWaiting
+}
+
 // A hook that leaves a background process holding git's stderr must not keep the
 // streamed command (and the git ops lock) waiting until that process exits.
 func TestGitCommitReturnsWhenHookLeavesBackgroundProcess(t *testing.T) {
@@ -85,7 +113,7 @@ func TestGitCommitReturnsWhenHookLeavesBackgroundProcess(t *testing.T) {
 
 	start := time.Now()
 	status := gitCommit.GitCommit(context.Background(), "with hook", "", false)
-	if elapsed := time.Since(start); elapsed > 3*time.Second {
+	if elapsed := time.Since(start); elapsed > 3*time.Second && !gitWaitsForHookJobs(t) {
 		t.Fatalf("GitCommit waited %s for the hook's background process", elapsed)
 	}
 	if status != 0 {
@@ -102,8 +130,12 @@ func TestGitCommitReturnsWhenHookLeavesBackgroundProcess(t *testing.T) {
 func TestGitCommitCancelReturnsPromptlyWhileHookRuns(t *testing.T) {
 	r := newTestRepo(t)
 	hook := filepath.Join(r.dir, ".git", "hooks", "pre-commit")
-	if err := os.WriteFile(hook, []byte("#!/bin/sh\necho checking\nsleep 30\n"), 0o755); err != nil {
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\necho checking\nsleep 5\n"), 0o755); err != nil {
 		t.Fatal(err)
+	}
+	if runtime.GOOS == "windows" {
+		// the hook outlives git, and Windows cannot delete the folder it runs in
+		t.Cleanup(func() { time.Sleep(5 * time.Second) })
 	}
 	r.write("a.txt", "a\n")
 	r.git("add", "a.txt")
@@ -143,7 +175,7 @@ func TestGitCommitLeavesHookBackgroundJobRunning(t *testing.T) {
 	if status := gitCommit.GitCommit(context.Background(), "bg job", "", false); status != 0 {
 		t.Fatalf("expected the commit to succeed, got %d", status)
 	}
-	if elapsed := time.Since(start); elapsed > 1200*time.Millisecond {
+	if elapsed := time.Since(start); elapsed > 1200*time.Millisecond && !gitWaitsForHookJobs(t) {
 		t.Fatalf("GitCommit waited %s for the hook's background job", elapsed)
 	}
 	deadline := time.Now().Add(5 * time.Second)

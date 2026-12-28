@@ -4,13 +4,12 @@ import (
 	"fmt"
 
 	"charm.land/bubbles/v2/list"
-	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textarea"
 	"charm.land/bubbles/v2/textinput"
-	"charm.land/bubbles/v2/viewport"
 	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/i18n"
 	"github.com/gohyuhan/gitti/tui/constant"
+	"github.com/gohyuhan/gitti/tui/popup/option"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
@@ -20,7 +19,6 @@ import (
 //
 //	Initialize the create tag popup. Creates a focused tag-name text input and an
 //	unfocused dynamic-height message textarea, both with localized placeholders.
-//	CurrentActiveInputIndex is set to 1 (name field focused first).
 //
 // ------------------------------------
 func InitCreateTagPopUpModel(m *types.GittiModel, commitHash string, commitMessage string) {
@@ -50,10 +48,8 @@ func InitCreateTagPopUpModel(m *types.GittiModel, commitHash string, commitMessa
 		TagMessageTextAreaInput: TagMessageTextAreaInput,
 		CommitHash:              commitHash,
 		CommitMessage:           commitMessage,
-		CurrentActiveInputIndex: 1,
-		TotalInputCount:         2,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -63,14 +59,15 @@ func InitCreateTagPopUpModel(m *types.GittiModel, commitHash string, commitMessa
 //	these fields to build the localized confirmation string.
 //
 // ------------------------------------
-func InitCreateTagConfirmationPopUpModel(m *types.GittiModel, tagName string, tagMessage string, commitHash string, commitMessage string) {
+func InitCreateTagConfirmationPopUpModel(m *types.GittiModel, input types.PopUp, tagName string, tagMessage string, commitHash string, commitMessage string) {
 	popUpModel := &CreateTagConfirmationPopUpModel{
+		Input:         input,
 		TagName:       tagName,
 		TagMessage:    tagMessage,
 		CommitHash:    commitHash,
 		CommitMessage: commitMessage,
 	}
-	m.PopUpModel = popUpModel
+	m.PopUp = popUpModel
 }
 
 // ------------------------------------
@@ -92,8 +89,8 @@ func InitChooseDeleteTagOptionPopUpModel(m *types.GittiModel, tagName string) {
 		Info:          fmt.Sprintf(i18n.LANGUAGEMAPPING.DeleteTagPopUpDeleteRemoteTagOptionInfo, tagName),
 		DeleteTagType: git.TAGDELETEREMOTE,
 	})
-	width := (min(constant.MaxChooseDeleteTagOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	dL := list.New(items, DeleteTagOptionDelegate{}, width, constant.PopUpChooseDeleteTagOptionHeight)
+	width := utils.PopUpWidth(m) - 4
+	dL := list.New(items, option.Delegate{}, width, 0)
 	dL.SetShowPagination(false)
 	dL.SetShowStatusBar(false)
 	dL.SetFilteringEnabled(false)
@@ -103,79 +100,12 @@ func InitChooseDeleteTagOptionPopUpModel(m *types.GittiModel, tagName string) {
 	dL.SetShowHelp(true)
 	dL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	dL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	dL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &dL, constant.MaxChooseDeleteTagOptionPopUpWidth)
+	dL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &dL)
 
-	m.PopUpModel = &ChooseDeleteTagOptionPopUpModel{
+	m.PopUp = &ChooseDeleteTagOptionPopUpModel{
 		TagName:          tagName,
 		DeleteOptionList: dL,
 	}
-}
-
-// ------------------------------------
-//
-//	Initialize the remote selection popup for remote tag deletion. Builds a list
-//	from the provided remotes (each showing name and URL). Filtering and
-//	pagination are hidden; an item-count help key is attached.
-//
-// ------------------------------------
-func InitChooseRemoteForDeleteRemoteTagPopUpModel(m *types.GittiModel, remoteList []git.GitRemoteInfo, tagName string, deleteOptionType string) {
-	items := make([]list.Item, 0, len(remoteList))
-	for _, remote := range remoteList {
-		items = append(items, GitRemoteForDeleteRemoteTagItem(remote))
-	}
-	width := (min(constant.MaxChooseRemoteForDeleteRemoteTagPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	rL := list.New(items, GitRemoteForDeleteRemoteTagItemDelegate{}, width, constant.PopUpChooseRemoteHeight)
-	rL.SetShowPagination(false)
-	rL.SetShowStatusBar(false)
-	rL.SetFilteringEnabled(false)
-	rL.SetShowTitle(false)
-
-	// Custom Help Model for Count Display
-	rL.SetShowHelp(true)
-	rL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
-	rL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	rL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &rL, constant.MaxChooseRemoteForDeleteRemoteTagPopUpWidth)
-
-	m.PopUpModel = &ChooseRemoteForDeleteRemoteTagPopUpModel{
-		RemoteList:       rL,
-		TagName:          tagName,
-		DeleteOptionType: deleteOptionType,
-	}
-}
-
-// ------------------------------------
-//
-//	Initialize the delete tag output popup. Creates a soft-wrap viewport sized
-//	to a fixed height and 80% of terminal width (minus padding), and a dot
-//	spinner. All atomic state flags (IsProcessing, HasError, ProcessSuccess,
-//	IsCancelled) are reset to false.
-//
-// ------------------------------------
-func InitDeleteTagOutputPopUpModel(m *types.GittiModel, tagName string) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpDeleteTagOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxDeleteTagOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &DeleteTagOutputPopUpModel{
-		TagName:                 tagName,
-		DeleteTagOutputViewport: vp,
-		Spinner:                 s,
-		CancelFunc:              nil,
-	}
-
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-	popUpModel.IsCancelled.Store(false)
-
-	m.PopUpModel = popUpModel
 }
 
 // ------------------------------------
@@ -207,8 +137,8 @@ func InitChoosePushTagOptionPopUpModel(m *types.GittiModel, remoteName string, t
 		Info:        i18n.LANGUAGEMAPPING.PushTagPopUpPushAllForceTagOptionInfo,
 		PushTagType: git.TAGPUSHALLFORCE,
 	})
-	width := (min(constant.MaxChoosePushTagOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	cPTOL := list.New(items, PushTagOptionDelegate{}, width, constant.PopUpChoosePushTagOptionHeight)
+	width := utils.PopUpWidth(m) - 4
+	cPTOL := list.New(items, option.Delegate{}, width, 0)
 	cPTOL.SetShowPagination(false)
 	cPTOL.SetShowStatusBar(false)
 	cPTOL.SetFilteringEnabled(false)
@@ -218,47 +148,13 @@ func InitChoosePushTagOptionPopUpModel(m *types.GittiModel, remoteName string, t
 	cPTOL.SetShowHelp(true)
 	cPTOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	cPTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	cPTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cPTOL, constant.MaxChoosePushTagOptionPopUpWidth)
+	cPTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cPTOL)
 
-	m.PopUpModel = &ChoosePushTagOptionPopUpModel{
+	m.PopUp = &ChoosePushTagOptionPopUpModel{
 		TagName:        tagName,
 		RemoteName:     remoteName,
 		PushOptionList: cPTOL,
 	}
-}
-
-// ------------------------------------
-//
-//	Initialize the push tag output popup. Creates a soft-wrap viewport sized to
-//	a fixed height and 80% of terminal width (minus padding), and a dot spinner.
-//	All atomic state flags (IsProcessing, HasError, ProcessSuccess, IsCancelled)
-//	are reset to false.
-//
-// ------------------------------------
-func InitPushTagOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpPushTagOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxPushTagOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &PushTagOutputPopUpModel{
-		PushTagOutputViewport: vp,
-		Spinner:               s,
-		CancelFunc:            nil,
-	}
-
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-	popUpModel.IsCancelled.Store(false)
-
-	m.PopUpModel = popUpModel
 }
 
 // ------------------------------------
@@ -291,8 +187,8 @@ func InitChooseFetchTagOptionPopUpModel(m *types.GittiModel, remoteName string) 
 		Info:         i18n.LANGUAGEMAPPING.FetchTagPopUpFetchMirrorTagOptionInfo,
 		FetchTagType: git.TAGFETCHMIRROR,
 	})
-	width := (min(constant.MaxChooseFetchTagOptionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	cFTOL := list.New(items, FetchTagOptionDelegate{}, width, constant.PopUpChooseFetchTagOptionHeight)
+	width := utils.PopUpWidth(m) - 4
+	cFTOL := list.New(items, option.Delegate{}, width, 0)
 	cFTOL.SetShowPagination(false)
 	cFTOL.SetShowStatusBar(false)
 	cFTOL.SetFilteringEnabled(false)
@@ -302,46 +198,12 @@ func InitChooseFetchTagOptionPopUpModel(m *types.GittiModel, remoteName string) 
 	cFTOL.SetShowHelp(true)
 	cFTOL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	cFTOL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	cFTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cFTOL, constant.MaxChooseFetchTagOptionPopUpWidth)
+	cFTOL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &cFTOL)
 
-	m.PopUpModel = &ChooseFetchTagOptionPopUpModel{
+	m.PopUp = &ChooseFetchTagOptionPopUpModel{
 		RemoteName:      remoteName,
 		FetchOptionList: cFTOL,
 	}
-}
-
-// ------------------------------------
-//
-//	Initialize the fetch tag output popup. Creates a soft-wrap viewport sized to
-//	a fixed height and 80% of terminal width (minus padding), and a dot spinner.
-//	All atomic state flags (IsProcessing, HasError, ProcessSuccess, IsCancelled)
-//	are reset to false.
-//
-// ------------------------------------
-func InitFetchTagOutputPopUpModel(m *types.GittiModel) {
-	vp := viewport.New()
-	vp.SoftWrap = true
-	vp.MouseWheelEnabled = true
-	vp.MouseWheelDelta = 1
-	vp.SetHeight(constant.PopUpFetchTagOutputViewportHeight)
-	vp.SetWidth(min(constant.MaxFetchTagOutputPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-
-	s := spinner.New()
-	s.Spinner = spinner.Dot
-	s.Style = style.SpinnerStyle
-
-	popUpModel := &FetchTagOutputPopUpModel{
-		FetchTagOutputViewport: vp,
-		Spinner:                s,
-		CancelFunc:             nil,
-	}
-
-	popUpModel.IsProcessing.Store(false)
-	popUpModel.HasError.Store(false)
-	popUpModel.ProcessSuccess.Store(false)
-	popUpModel.IsCancelled.Store(false)
-
-	m.PopUpModel = popUpModel
 }
 
 // ------------------------------------
@@ -361,8 +223,8 @@ func InitChooseTagActionPopUpModel(m *types.GittiModel, tagName string) {
 		Info:          fmt.Sprintf(i18n.LANGUAGEMAPPING.ChooseTagActionCreateBranchOptionInfo, tagName),
 		TagActionType: git.TAGACTIONCREATEBRANCH,
 	})
-	width := (min(constant.MaxChooseTagActionPopUpWidth, int(float64(m.Width)*0.8)) - 4)
-	tL := list.New(items, TagActionOptionDelegate{}, width, constant.PopUpChooseTagActionHeight)
+	width := utils.PopUpWidth(m) - 4
+	tL := list.New(items, option.Delegate{}, width, 0)
 	tL.SetShowPagination(false)
 	tL.SetShowStatusBar(false)
 	tL.SetFilteringEnabled(false)
@@ -372,9 +234,9 @@ func InitChooseTagActionPopUpModel(m *types.GittiModel, tagName string) {
 	tL.SetShowHelp(true)
 	tL.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
 	tL.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-	tL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &tL, constant.MaxChooseTagActionPopUpWidth)
+	tL.AdditionalShortHelpKeys = utils.PopUpListCounterHelper(m, &tL)
 
-	m.PopUpModel = &ChooseTagActionPopUpModel{
+	m.PopUp = &ChooseTagActionPopUpModel{
 		TagName:       tagName,
 		TagActionList: tL,
 	}

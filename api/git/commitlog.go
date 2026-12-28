@@ -95,6 +95,7 @@ func (gCL *GitCommitLog) GetCommitLogs() {
 	// 1. Prepare git command
 	gitArgs := []string{
 		"log",
+		"--no-show-signature",
 		"--topo-order",
 		"--no-decorate",
 		"--no-notes",
@@ -138,8 +139,7 @@ func (gCL *GitCommitLog) GetCommitLogs() {
 			cL.Parents = strings.Fields(parts[1])
 		}
 
-		// 3. Render
-		// The renderer returns the commit lane string
+		// 3. Draw its row of the graph
 		laneCharInfo, colorID := renderer.RenderCommit(cL)
 
 		cL.LaneCharInfo = laneCharInfo
@@ -157,314 +157,6 @@ func (gCL *GitCommitLog) GetCommitLogs() {
 	gCL.gitCommitLogOutputMu.Lock()
 	gCL.gitCommitLogOutput = gitCommitLogOutput
 	gCL.gitCommitLogOutputMu.Unlock()
-}
-
-// ------------------------------------
-//
-//	Render one commit graph line using stable-color dense-packing lane logic
-//
-// ------------------------------------
-//
-// Algorithm Overview: "Stable-Color Dense-Packing"
-// ------------------------------------------------
-//  1. One Line Per Commit: We draw exactly one line of text for this commit.
-//  2. Dense Packing: We do not leave holes in the lane list. If a branch dies (merges),
-//     branches to its right "snap" to the left immediately on the next line.
-//  3. Stable Colors: To make this "snap" less confusing, branches keep their assigned
-//     color even if they move to a different column index.
-
-// --- Graph Renderer ---
-
-// Cell represents a single character in the terminal output grid.
-type Cell struct {
-	Char    rune
-	ColorID int
-}
-
-// Lane represents a persistent branch in the graph.
-// Important: The ColorID serves as the unique identifier for visual continuity.
-type Lane struct {
-	Hash    string
-	ColorID int
-}
-
-type GraphRenderer struct {
-	// currentLanes tracks the state of branches at the CURRENT print line.
-	// It is "Dense", meaning there are no empty gaps/nil entries.
-	currentLanes []Lane
-}
-
-// ------------------------------------
-//
-//	Create a new GraphRenderer for rendering commit lane visualization
-//
-// ------------------------------------
-func NewGraphRenderer() *GraphRenderer {
-	return &GraphRenderer{
-		currentLanes: make([]Lane, 0),
-	}
-}
-
-// ------------------------------------
-//
-//	Render the Commit Lane graph line
-//
-// ------------------------------------
-func (g *GraphRenderer) RenderCommit(cL CommitLog) ([]Cell, int) {
-	// -- Step 1: Identify the Commit's Lane --
-	// Find which existing lane this commit belongs to.
-
-	commitLaneIdx := -1
-	var commitLane Lane
-
-	for i, l := range g.currentLanes {
-		if l.Hash == cL.Hash {
-			commitLaneIdx = i
-			commitLane = l
-			break
-		}
-	}
-
-	// Case: New Tip (Root or independent branch start)
-	// If the commit isn't in our tracked lanes, it's a new starting point.
-	if commitLaneIdx == -1 {
-		// Create a new Lane identity.
-		commitLane = Lane{
-			Hash:    cL.Hash,
-			ColorID: len(g.currentLanes),
-		}
-
-		// Append to the rightmost side (Visual preference).
-		commitLaneIdx = len(g.currentLanes)
-		g.currentLanes = append(g.currentLanes, commitLane)
-	}
-
-	// -- Step 2: Plan the Next State (Evolution) --
-	// We determine what the lanes will look like for the NEXT commit.
-	// This involves:
-	// 1. Removing lanes that merge into this commit (they die here). (branching out)
-	// 2. Updating the current lane to point to its First Parent.
-	// 3. Creating NEW lanes for any additional parents (Forks). (merging in)
-
-	// Identify "Incoming Merges"
-	// These are OTHER lanes that point to THIS commit. They will be drawn joining in.
-	var incomingMergeIndices []int
-	for i, l := range g.currentLanes {
-		if i != commitLaneIdx && l.Hash == cL.Hash {
-			incomingMergeIndices = append(incomingMergeIndices, i)
-		}
-	}
-
-	// Build 'nextLanes' (The state for the next iteration).
-	// We rebuild this list from scratch to ensure it remains Dense (no gaps).
-	var nextLanes []Lane
-
-	// Track where forks need to connect to.
-	// Map: ParentIndex (0, 1..) -> Destination Column Index in nextLanes
-	forkDestinations := make(map[int]int)
-
-	parents := cL.Parents
-
-	// Iterate through CURRENT lanes to decide their fate.
-	for i, l := range g.currentLanes {
-		if i == commitLaneIdx {
-			// This is the Active Lane for the current commit.
-			if len(parents) > 0 {
-				// Continuation: The lane continues to Parent 0.
-				// It keeps the same ColorID.
-				p0Lane := Lane{
-					Hash:    parents[0],
-					ColorID: commitLane.ColorID,
-				}
-
-				// Add to next state
-				newIdx := len(nextLanes)
-				nextLanes = append(nextLanes, p0Lane)
-
-				// Parent 0 is the "Straight" continuation
-				forkDestinations[0] = newIdx
-			} else {
-				// No parents (Root Commit of repo).
-				// The lane ends here. We do NOT add it to nextLanes.
-			}
-		} else {
-			// Check if this lane is merging INTO us.
-			isMerge := false
-			if slices.Contains(incomingMergeIndices, i) {
-				isMerge = true
-			}
-
-			if isMerge {
-				// It merges here. It dies.
-				// clearly visually indicated by a '┘' or '└' connector later.
-				// Do NOT add to nextLanes.
-			} else {
-				// Independent lane (Pass-Through).
-				// It just carries over to the next state, keeping its ColorID.
-				nextLanes = append(nextLanes, l)
-			}
-		}
-	}
-
-	// Handle Forks (Parents 1..N)
-	// These are new branches splitting off from this commit.
-	if len(parents) > 1 {
-		for pIn := 1; pIn < len(parents); pIn++ {
-			pHash := parents[pIn]
-
-			// Start a NEW Lane with a NEW ColorID
-			newLane := Lane{
-				Hash:    pHash,
-				ColorID: len(nextLanes),
-			}
-
-			// Append to the list
-			newIdx := len(nextLanes)
-			nextLanes = append(nextLanes, newLane)
-			forkDestinations[pIn] = newIdx
-		}
-	}
-
-	// -- Step 3: Draw the Current Line --
-	// We render the visual connections based on the CURRENT state indices.
-	// Use 2 characters per lane width: "| " or "* " etc.
-
-	// Calculate Grid Width
-	// We need enough space to draw the current lanes AND any connectors to new forks.
-	// Since we only simply append forks, the max width is determined by `nextLanes`.
-	maxWidth := max(len(nextLanes), len(g.currentLanes))
-
-	lineLen := maxWidth * 2
-	cells := make([]Cell, lineLen+1) // +1 buffer
-	// Initialize with empty
-	for k := range cells {
-		cells[k] = Cell{Char: ' ', ColorID: -1}
-	}
-
-	// Helper to set a character at a specific visual index
-	setChar := func(idx int, r rune, colorID int) {
-		if idx >= 0 && idx < len(cells) {
-			cells[idx] = Cell{Char: r, ColorID: colorID}
-		}
-	}
-
-	// Helper to draw horizontal lines '─'
-	drawHorizontal := func(srcIdx, destIdx int, colorID int) {
-		// Convert logical indices directly to visual indices (x2)
-		start := srcIdx * 2
-		end := destIdx * 2
-
-		// Ensure Start < End for loop
-		if start > end {
-			start, end = end, start
-			start += 1 // Adjust bounds to not overwrite the corner characters
-			end -= 1
-		} else {
-			start += 1
-			end -= 1
-		}
-
-		for k := start; k <= end; k++ {
-			// Protection: Don't overwrite any existing character (Pipes, Diagonals, Nodes)
-			if cells[k].Char != ' ' {
-				continue
-			}
-			cells[k] = Cell{Char: '─', ColorID: colorID}
-		}
-	}
-
-	// Drawing Layer 1: Vertical Pipes (Pass-Throughs)
-	// These are lanes that are NOT the current commit and NOT merging in.
-	checkedNextLanesIndices := make(map[int]bool)
-	for i := range g.currentLanes {
-		if i == commitLaneIdx {
-			continue
-		} // Skip active lane (it gets a Node *)
-
-		// Check if it's a merge source
-		isMerge := false
-		if slices.Contains(incomingMergeIndices, i) {
-			isMerge = true
-		}
-
-		if isMerge {
-			continue
-		} // Handled in Layer 2
-
-		// It is a Pass-Through lane.
-		// Determine which character to draw based on its Next Position.
-		lane := g.currentLanes[i]
-
-		// Find where this lane goes in nextLanes
-		nextIdx := -1
-		for j, nl := range nextLanes {
-			if nl.ColorID == lane.ColorID && !checkedNextLanesIndices[j] {
-				checkedNextLanesIndices[j] = true
-				nextIdx = j
-				break
-			}
-		}
-
-		if nextIdx == -1 {
-			// Should not happen for a pass-through (unless it dies unexpectedly),
-			// but fallback to straight pipe.
-			setChar(i*2, '│', lane.ColorID)
-		} else if nextIdx < i {
-			// Shifting Left: ↙
-			// Visually points to the column it will occupy on the next line.
-			setChar(i*2, '↙', lane.ColorID)
-		} else if nextIdx > i {
-			// Shifting Right: ↘
-			setChar(i*2, '↘', lane.ColorID)
-		} else {
-			// Straight: │
-			setChar(i*2, '│', lane.ColorID)
-		}
-	}
-
-	// Drawing Layer 2: Incoming Merges (Other lanes joining THIS commit)
-	for _, srcIdx := range incomingMergeIndices {
-		// Draw Horizontal connection to the Commit Node
-		drawHorizontal(srcIdx, commitLaneIdx, g.currentLanes[srcIdx].ColorID)
-
-		// Draw the Corner
-		cornerChar := '┘'
-		if srcIdx < commitLaneIdx {
-			cornerChar = '└'
-		}
-		setChar(srcIdx*2, cornerChar, g.currentLanes[srcIdx].ColorID)
-	}
-
-	// Drawing Layer 3: Forks (Commit splitting to new Parents)
-	// We only draw explicit connectors for Parent 1..N.
-	// Parent 0 is implicit (vertical flow).
-	if len(parents) > 1 {
-		for i := 1; i < len(parents); i++ {
-			destIdx := forkDestinations[i] // Where this parent lands in nextLanes
-
-			// Draw Horizontal connection
-			drawHorizontal(commitLaneIdx, destIdx, commitLaneIdx)
-
-			// Draw Corner at Destination
-			cornerChar := '┐'
-			if destIdx < commitLaneIdx {
-				cornerChar = '┌'
-			}
-			setChar(destIdx*2, cornerChar, commitLaneIdx)
-		}
-	}
-
-	// Drawing Layer 4: The Commit Node
-	commitNodeIndicator := '●'
-	if len(parents) > 1 {
-		commitNodeIndicator = '◎' // Bullseye for merges
-	}
-	setChar(commitLaneIdx*2, commitNodeIndicator, commitLaneIdx)
-
-	// Update State for next iteration ("Snap" happens here implicitly)
-	g.currentLanes = nextLanes
-
-	return cells, commitLaneIdx
 }
 
 // ------------------------------------
@@ -498,10 +190,9 @@ func (gCL *GitCommitLog) GitCommitLogDetail(ctx context.Context, commitHash stri
 // # Commit cherry pick
 //
 // ------------------------------------
-// GitCherryPick reports false when it did not run because another git operation holds the lock
-func (gCL *GitCommitLog) GitCherryPick(cherryPickedCommitHashes []string) bool {
+func (gCL *GitCommitLog) GitCherryPick(cherryPickedCommitHashes []string) error {
 	if !gCL.gitProcessLock.CanProceedWithGitOps() {
-		return false
+		return ErrGitBusy
 	}
 	defer gCL.gitProcessLock.ReleaseGitOpsLock()
 
@@ -509,13 +200,7 @@ func (gCL *GitCommitLog) GitCherryPick(cherryPickedCommitHashes []string) bool {
 	gitArgs := []string{"cherry-pick"}
 	gitArgs = append(gitArgs, topoOrderedCherryPickedCommitHashes...)
 
-	cherryPickCmdExec := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	output, err := cherryPickCmdExec.CombinedOutput()
-	gCL.logging.RegisterNewLog(logging.CHERRY_PICK_COMMIT_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gCL.logging.RegisterNewLog(logging.CHERRY_PICK_COMMIT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s %s", logging.CHERRY_PICK_COMMIT_OPS, err.Error(), strings.TrimSpace(string(output))), true)
-	}
-	return true
+	return runOperation(gCL.logging, logging.CHERRY_PICK_COMMIT_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -626,9 +311,9 @@ func (gCL *GitCommitLog) WriteCommitGraph() {
 // # Git Revert for commit
 //
 // ------------------------------------
-func (gCL *GitCommitLog) GitRevertCommit(commitHash string, parentOrder int) {
+func (gCL *GitCommitLog) GitRevertCommit(commitHash string, parentOrder int) error {
 	if !gCL.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gCL.gitProcessLock.ReleaseGitOpsLock()
 
@@ -641,13 +326,7 @@ func (gCL *GitCommitLog) GitRevertCommit(commitHash string, parentOrder int) {
 		gitArgs = []string{"revert", "--no-edit", commitHash}
 	}
 
-	revertCommitCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	gCL.logging.RegisterNewLog(logging.REVERT_COMMIT_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-
-	err := revertCommitCmdExecutor.Run()
-	if err != nil {
-		gCL.logging.RegisterNewLog(logging.REVERT_COMMIT_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.REVERT_COMMIT_OPS, err.Error()), true)
-	}
+	return runOperation(gCL.logging, logging.REVERT_COMMIT_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -658,7 +337,7 @@ func (gCL *GitCommitLog) GitRevertCommit(commitHash string, parentOrder int) {
 func (gCL *GitCommitLog) GetCommitHashParentInfo(commitHash string) []CommitHashParentInfo {
 	parentTarget := commitHash + "^@"
 
-	gitArgs := []string{"show", "-s", "--format=%H%x00%s", parentTarget}
+	gitArgs := []string{"show", "-s", "--no-show-signature", "--format=%H%x00%s", parentTarget}
 	commitHashParentInfoCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
 	output, err := commitHashParentInfoCmdExecutor.Output()
 	if err != nil {
@@ -712,7 +391,7 @@ func (gCL *GitCommitLog) GetCommitTouchedFiles(ctx context.Context, commitHash s
 	// a root commit lists all its files
 	// --root: list a root commit's files even with log.showRoot=false;
 	// log.diffMerges=first-parent keeps -m on the first parent when the user configured another mode
-	gitArgs := []string{"-c", "log.diffMerges=first-parent", "show", "--no-color", "--format=", "--name-status", "-M", "-m", "--first-parent", "--root", "-z", commitHash}
+	gitArgs := []string{"-c", "log.diffMerges=first-parent", "show", "--no-show-signature", "--no-color", "--format=", "--name-status", "-M", "-m", "--first-parent", "--root", "-z", commitHash}
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
 	output, err := cmdExecutor.Output()
 	if err != nil {
@@ -784,20 +463,12 @@ func (gCL *GitCommitLog) GetCommitFileDiff(ctx context.Context, commitHash, file
 // ------------------------------------
 func (gCL *GitCommitLog) CheckoutFileFromCommit(ctx context.Context, commitHash, filePath string) error {
 	if !gCL.gitProcessLock.CanProceedWithGitOps() {
-		return fmt.Errorf("%s", gCL.gitProcessLock.OtherProcessRunningWarning())
+		return ErrGitBusy
 	}
 	defer gCL.gitProcessLock.ReleaseGitOpsLock()
 
 	gitArgs := []string{"checkout", commitHash, "--", literalPathspec(filePath)}
-	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
-	gCL.logging.RegisterNewLog(logging.CHECKOUT_COMMIT_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-
-	output, err := cmdExecutor.CombinedOutput()
-	if err != nil {
-		gCL.logging.RegisterNewLog(logging.CHECKOUT_COMMIT_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s (%s)", logging.CHECKOUT_COMMIT_FILE_OPS, err.Error(), strings.TrimSpace(string(output))), true)
-		return err
-	}
-	return nil
+	return runOperation(gCL.logging, logging.CHECKOUT_COMMIT_FILE_OPS, executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -807,7 +478,7 @@ func (gCL *GitCommitLog) CheckoutFileFromCommit(ctx context.Context, commitHash,
 // ------------------------------------
 func (gCL *GitCommitLog) DiscardFileFromCommit(ctx context.Context, commitHash, filePath, oldPath string) error {
 	if !gCL.gitProcessLock.CanProceedWithGitOps() {
-		return fmt.Errorf("%s", gCL.gitProcessLock.OtherProcessRunningWarning())
+		return ErrGitBusy
 	}
 	defer gCL.gitProcessLock.ReleaseGitOpsLock()
 
@@ -815,21 +486,12 @@ func (gCL *GitCommitLog) DiscardFileFromCommit(ctx context.Context, commitHash, 
 	if oldPath != "" && len(parents) > 0 {
 		parentTarget := commitHash + "~1"
 		checkoutArgs := []string{"checkout", parentTarget, "--", literalPathspec(oldPath)}
-		checkoutExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, checkoutArgs, false)
-		gCL.logging.RegisterNewLog(logging.DISCARD_COMMIT_FILE_OPS, strings.Join(checkoutArgs, " "), logging.INFO, "", true)
-		if output, err := checkoutExecutor.CombinedOutput(); err != nil {
-			gCL.logging.RegisterNewLog(logging.DISCARD_COMMIT_FILE_OPS, strings.Join(checkoutArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s (%s)", logging.DISCARD_COMMIT_FILE_OPS, err.Error(), strings.TrimSpace(string(output))), true)
+		if err := runOperation(gCL.logging, logging.DISCARD_COMMIT_FILE_OPS, executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, checkoutArgs, false), checkoutArgs); err != nil {
 			return err
 		}
 
 		rmArgs := []string{"rm", "-f", "--", literalPathspec(filePath)}
-		rmExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, rmArgs, false)
-		gCL.logging.RegisterNewLog(logging.DISCARD_COMMIT_FILE_OPS, strings.Join(rmArgs, " "), logging.INFO, "", true)
-		if output, err := rmExecutor.CombinedOutput(); err != nil {
-			gCL.logging.RegisterNewLog(logging.DISCARD_COMMIT_FILE_OPS, strings.Join(rmArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s (%s)", logging.DISCARD_COMMIT_FILE_OPS, err.Error(), strings.TrimSpace(string(output))), true)
-			return err
-		}
-		return nil
+		return runOperation(gCL.logging, logging.DISCARD_COMMIT_FILE_OPS, executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, rmArgs, false), rmArgs)
 	}
 
 	var gitArgs []string
@@ -845,13 +507,36 @@ func (gCL *GitCommitLog) DiscardFileFromCommit(ctx context.Context, commitHash, 
 		}
 	}
 
-	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
-	gCL.logging.RegisterNewLog(logging.DISCARD_COMMIT_FILE_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
+	return runOperation(gCL.logging, logging.DISCARD_COMMIT_FILE_OPS, executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false), gitArgs)
+}
 
-	output, err := cmdExecutor.CombinedOutput()
+// CommitSummary is one line of a branch's history. Refs is empty, or names the branches and tags
+// that point at the commit, separated by ", ".
+type CommitSummary struct {
+	Hash    string
+	Subject string
+	Author  string
+	Age     string
+	Refs    string
+}
+
+// ------------------------------------
+//
+//	Return the latest commits of a revision, newest first, or none if it has no commits yet
+//
+// ------------------------------------
+func (gCL *GitCommitLog) LatestCommits(ctx context.Context, revision string, count int) []CommitSummary {
+	gitArgs := []string{"log", "-n", strconv.Itoa(count), "--no-show-signature", "--no-notes", "--format=%h%x00%s%x00%an%x00%ar%x00%D", revision, "--"}
+	output, err := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false).Output()
 	if err != nil {
-		gCL.logging.RegisterNewLog(logging.DISCARD_COMMIT_FILE_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s (%s)", logging.DISCARD_COMMIT_FILE_OPS, err.Error(), strings.TrimSpace(string(output))), true)
-		return err
+		return nil
 	}
-	return nil
+	var commits []CommitSummary
+	for line := range strings.Lines(string(output)) {
+		fields := strings.Split(strings.TrimSuffix(line, "\n"), SEPARATOR)
+		if len(fields) == 5 {
+			commits = append(commits, CommitSummary{Hash: fields[0], Subject: fields[1], Author: fields[2], Age: fields[3], Refs: fields[4]})
+		}
+	}
+	return commits
 }

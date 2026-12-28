@@ -26,17 +26,8 @@ func TestInitGittiModelCommitFilesListInitialized(t *testing.T) {
 		t.Fatal("expected InitGittiModel to return non-nil model")
 	}
 
-	m.WindowLeftPanelWidth = 50
-	m.CommitLogComponentPanelHeight = 20
-
-	// Must not panic on LeftPanelDynamicResize
-	defer func() {
-		if r := recover(); r != nil {
-			t.Fatalf("unexpected panic during LeftPanelDynamicResize: %v", r)
-		}
-	}()
-
-	layout.LeftPanelDynamicResize(m)
+	m.Width, m.Height = 140, 45
+	layout.Arrange(m)
 
 	// Set cache values to verify ReinitGittiModel clears them
 	m.CommitFilesCache = make([]list.Item, 1)
@@ -50,5 +41,8 @@ func TestInitGittiModelCommitFilesListInitialized(t *testing.T) {
 	if m.CommitFilesCommitHash != "" {
 		t.Errorf("expected CommitFilesCommitHash to be empty after ReinitGittiModel, got %q", m.CommitFilesCommitHash)
 	}
-	layout.LeftPanelDynamicResize(m)
+	layout.Arrange(m)
+	if m.CurrentRepoCommitLogInfoList.Width() == 0 {
+		t.Error("the new lists have no size")
+	}
 }

@@ -1,20 +1,26 @@
 package settings
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
-	"strings"
 	"time"
 
-	"github.com/gohyuhan/gitti/api/git"
 	"github.com/gohyuhan/gitti/constant"
 )
 
 const (
 	MAXFILEWATCHERDEBOUNCEMS           = 1000
 	MAXGITFILESACTIVEREFRESHDURATIONMS = 5000
+
+	// lower values (negative ones included) would run git without a pause
+	MINFILEWATCHERDEBOUNCEMS           = 50
+	MINGITFILESACTIVEREFRESHDURATIONMS = 500
+	MINGITREMOTESYNCSTATUSDURATIONMS   = 10000
 
 	MAXLEFTPANELWIDTHRATIO = 0.65
 	MINLEFTPANELWIDTHRATIO = 0.3
@@ -40,6 +46,8 @@ type GittiConfigSettings struct {
 	ShowXLog                        int       `json:"show_x_log"`
 	OverrideSigningUISuspend        bool      `json:"override_signing_ui_suspend"`
 	FfMerge                         bool      `json:"ff_merge"`
+	Animation                       bool      `json:"animation"`
+	AnimationsOff                   []string  `json:"animations_off"`
 }
 
 var GittiDefaultConfigSettings = GittiConfigSettings{
@@ -60,6 +68,8 @@ var GittiDefaultConfigSettings = GittiConfigSettings{
 	ShowXLog:                        3,
 	OverrideSigningUISuspend:        false,
 	FfMerge:                         false,
+	Animation:                       true,
+	AnimationsOff:                   []string{},
 }
 
 // ------------------------------------
@@ -81,34 +91,35 @@ func getConfigPath() (string, error) {
 
 // ------------------------------------
 //
-//	Initialize or read the configuration from file, with schema validation
+//	Initialize or read the configuration from file, with schema validation.
+//	A file that cannot be read or parsed is left untouched and returned as an error.
 //
 // ------------------------------------
-func InitOrReadConfig() {
-	GITTICONFIGSETTINGS = &GittiDefaultConfigSettings
+func InitOrReadConfig() error {
+	// a copy, so updating a setting never changes the defaults
+	defaultSettings := GittiDefaultConfigSettings
+	GITTICONFIGSETTINGS = &defaultSettings
 
 	cfgPath, err := getConfigPath()
 	if err != nil {
-		return
-	}
-
-	// If config doesn't exist, create a default one
-	if _, err := os.Stat(cfgPath); os.IsNotExist(err) {
-		writeDefaultConfig(cfgPath)
-		return
+		return nil
 	}
 
 	data, err := os.ReadFile(cfgPath)
-	if err != nil {
+	if err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("cannot read the settings file %s: %w", cfgPath, err)
+	}
+	// a missing or empty file holds no setting that could be lost
+	if len(bytes.TrimSpace(data)) == 0 {
 		writeDefaultConfig(cfgPath)
-		return
+		return nil
 	}
 
-	var cfg GittiConfigSettings
+	// start from the defaults, so a field missing from the file keeps its default and a field
+	// set to false stays false
+	cfg := GittiDefaultConfigSettings
 	if err := json.Unmarshal(data, &cfg); err != nil {
-		// Bad JSON → reset
-		writeDefaultConfig(cfgPath)
-		return
+		return fmt.Errorf("cannot read the settings file %s (line %d): %w\nFix that line, or delete the file to start with the default settings", cfgPath, jsonErrorLine(data, err), err)
 	}
 
 	// Validate and fix missing or invalid fields
@@ -117,7 +128,7 @@ func InitOrReadConfig() {
 		saveConfig(cfgPath, cfg)
 	}
 
-	// limit to be wihtin the defined maximum
+	// limit to be within the defined range
 	// this is to ensure that the left panel ratio is within the set area
 	if cfg.LeftPanelWidthRatio > MAXLEFTPANELWIDTHRATIO || cfg.LeftPanelWidthRatio < MINLEFTPANELWIDTHRATIO {
 		cfg.LeftPanelWidthRatio = 0.3
@@ -130,8 +141,9 @@ func InitOrReadConfig() {
 			saveConfig(cfgPath, cfg)
 		}
 	}
-	cfg.FileWatcherDebounceMS = min(cfg.FileWatcherDebounceMS, MAXFILEWATCHERDEBOUNCEMS)
-	cfg.GitFilesActiveRefreshDurationMS = min(cfg.GitFilesActiveRefreshDurationMS, MAXGITFILESACTIVEREFRESHDURATIONMS)
+	cfg.FileWatcherDebounceMS = max(MINFILEWATCHERDEBOUNCEMS, min(cfg.FileWatcherDebounceMS, MAXFILEWATCHERDEBOUNCEMS))
+	cfg.GitFilesActiveRefreshDurationMS = max(MINGITFILESACTIVEREFRESHDURATIONMS, min(cfg.GitFilesActiveRefreshDurationMS, MAXGITFILESACTIVEREFRESHDURATIONMS))
+	cfg.GitRemoteSyncStatusDurationMS = max(MINGITREMOTESYNCSTATUSDURATIONMS, cfg.GitRemoteSyncStatusDurationMS)
 
 	// max log count should always be equal or larger than show x log
 	if cfg.MaxLogCount < cfg.ShowXLog {
@@ -140,11 +152,30 @@ func InitOrReadConfig() {
 	}
 
 	GITTICONFIGSETTINGS = &cfg
+	return nil
 }
 
 // ------------------------------------
 //
-//	Check every field against the default and assign default values if zero
+//	Return the line of data (starting at 1) a JSON decoding error points at
+//
+// ------------------------------------
+func jsonErrorLine(data []byte, err error) int {
+	offset := int64(0)
+	var syntaxErr *json.SyntaxError
+	var typeErr *json.UnmarshalTypeError
+	if errors.As(err, &syntaxErr) {
+		offset = syntaxErr.Offset
+	} else if errors.As(err, &typeErr) {
+		offset = typeErr.Offset
+	}
+	return 1 + bytes.Count(data[:min(int(offset), len(data))], []byte("\n"))
+}
+
+// ------------------------------------
+//
+//	Check every field against the default and assign default values if zero.
+//	A false bool is a valid choice, so bools are left as they are.
 //
 // ------------------------------------
 func ensureConfigIntegrity(cfg *GittiConfigSettings, def *GittiConfigSettings) bool {
@@ -157,6 +188,8 @@ func ensureConfigIntegrity(cfg *GittiConfigSettings, def *GittiConfigSettings) b
 		defaultField := defVal.Field(i)
 
 		switch field.Kind() {
+		case reflect.Bool:
+			continue
 		case reflect.String:
 			if field.String() == "" {
 				field.SetString(defaultField.String())
@@ -194,176 +227,60 @@ func writeDefaultConfig(cfgPath string) {
 
 // ------------------------------------
 //
-//	Persist the given config settings to disk as JSON
+//	Persist the given config settings to disk as JSON. The file is replaced in one step, so a
+//	crash while saving never leaves a half-written file.
 //
 // ------------------------------------
-func saveConfig(cfgPath string, cfg GittiConfigSettings) {
-	file, err := os.Create(cfgPath)
+func saveConfig(cfgPath string, cfg GittiConfigSettings) error {
+	// write through a symlink (e.g. into a dotfiles folder) instead of replacing it
+	if target, err := filepath.EvalSymlinks(cfgPath); err == nil {
+		cfgPath = target
+	}
+	mode := os.FileMode(0o644)
+	if info, err := os.Stat(cfgPath); err == nil {
+		mode = info.Mode().Perm()
+	}
+
+	data, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
-		return
+		return err
 	}
-	defer file.Close()
-
-	enc := json.NewEncoder(file)
-	enc.SetIndent("", "  ")
-	_ = enc.Encode(cfg)
+	tempFile, err := os.CreateTemp(filepath.Dir(cfgPath), ".config-*.json")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tempFile.Name())
+	_, writeErr := tempFile.Write(append(data, '\n'))
+	if err := errors.Join(writeErr, tempFile.Close(), os.Chmod(tempFile.Name(), mode)); err != nil {
+		return err
+	}
+	return os.Rename(tempFile.Name(), cfgPath)
 }
 
 // ------------------------------------
 //
-//	Update and persist the language code setting
+//	Change a setting now and in the settings file. The file is read again first, so a value that
+//	another gitti saved in the meantime stays.
 //
 // ------------------------------------
-func UpdateLanguageCode(languageCode string) {
-	GITTICONFIGSETTINGS.LanguageCode = strings.ToUpper(languageCode)
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
+func Update(change func(settings *GittiConfigSettings)) error {
+	change(GITTICONFIGSETTINGS)
 
-// ------------------------------------
-//
-//	Update and persist the default branch name, optionally applying it to git global config
-//
-// ------------------------------------
-func UpdateDefaultBranch(branchName string, applyToGit bool, cwd string) {
-	GITTICONFIGSETTINGS.GitInitDefaultBranch = branchName
 	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-		if applyToGit {
-			git.SetGitInitDefaultBranch(branchName, cwd)
+	if err != nil {
+		return err
+	}
+	saved := *GITTICONFIGSETTINGS
+	data, err := os.ReadFile(cfgPath)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if len(bytes.TrimSpace(data)) > 0 {
+		saved = GittiDefaultConfigSettings
+		if err := json.Unmarshal(data, &saved); err != nil {
+			return fmt.Errorf("%s (line %d): %w", cfgPath, jsonErrorLine(data, err), err)
 		}
 	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the last update check time to current UTC time
-//
-// ------------------------------------
-func UpdateLastFetchTime() {
-	GITTICONFIGSETTINGS.LastUpdateCheckTime = time.Now().UTC()
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the auto update setting
-//
-// ------------------------------------
-func UpdateAutoUpdate(autoUpdate bool) {
-	GITTICONFIGSETTINGS.AutoUpdate = autoUpdate
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the editor preference
-//
-// ------------------------------------
-func UpdateEditor(editor string) {
-	GITTICONFIGSETTINGS.Editor = editor
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the maximum commit log count
-//
-// ------------------------------------
-func UpdateMaxCommitLogCount(maxCount int) {
-	GITTICONFIGSETTINGS.MaxCommitLogCount = maxCount
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the maximum reflog count
-//
-// ------------------------------------
-func UpdateMaxRefLogCount(maxCount int) {
-	GITTICONFIGSETTINGS.MaxRefLogCount = maxCount
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the commit graph write permission setting
-//
-// ------------------------------------
-func UpdateAllowCommitGraphWrite(allow bool) {
-	GITTICONFIGSETTINGS.AllowCommitGraphWrite = allow
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the maximum log count
-//
-// ------------------------------------
-func UpdateMaxLogCount(maxLog int) {
-	GITTICONFIGSETTINGS.MaxLogCount = maxLog
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the number of latest logs to display
-//
-// ------------------------------------
-func UpdateShowXLog(x int) {
-	GITTICONFIGSETTINGS.ShowXLog = x
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the signing UI suspend override setting
-//
-// ------------------------------------
-func UpdateOverrideSigningUISuspend(override bool) {
-	GITTICONFIGSETTINGS.OverrideSigningUISuspend = override
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
-}
-
-// ------------------------------------
-//
-//	Update and persist the merge setting (fast forward or non fast forward)
-//
-// ------------------------------------
-func UpdateFfMerge(ffMerge bool) {
-	GITTICONFIGSETTINGS.FfMerge = ffMerge
-	cfgPath, err := getConfigPath()
-	if err == nil {
-		saveConfig(cfgPath, *GITTICONFIGSETTINGS)
-	}
+	change(&saved)
+	return saveConfig(cfgPath, saved)
 }

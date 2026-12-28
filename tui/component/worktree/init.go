@@ -2,9 +2,7 @@ package worktree
 
 import (
 	"charm.land/bubbles/v2/list"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/gohyuhan/gitti/tui/constant"
-	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
 	"github.com/gohyuhan/gitti/tui/utils"
 )
@@ -21,8 +19,6 @@ func InitWorktreeList(m *types.GittiModel) bool {
 
 	previousSelectedWorktree := m.CurrentRepoWorktreeInfoList.SelectedItem()
 	selectedWorktreePosition := -1
-
-	titleWidthLimit := m.WindowLeftPanelWidth - constant.ListItemOrTitleWidthPad - 2
 
 	if previousSelectedWorktree != nil {
 		previousSelectedWorktreeInfo := previousSelectedWorktree.(GitWorktreeItem)
@@ -42,21 +38,7 @@ func InitWorktreeList(m *types.GittiModel) bool {
 
 	previousWorktreeCount := len(m.CurrentRepoWorktreeInfoList.Items())
 
-	m.CurrentRepoWorktreeInfoList = list.New(latestWorktreeArray, GitWorktreeItemDelegate{}, m.WindowLeftPanelWidth, m.LocalBranchesComponentPanelHeight)
-	m.CurrentRepoWorktreeInfoList.SetShowPagination(false)
-	m.CurrentRepoWorktreeInfoList.SetShowStatusBar(false)
-	m.CurrentRepoWorktreeInfoList.SetFilteringEnabled(false)
-	m.CurrentRepoWorktreeInfoList.SetShowFilter(false)
-	m.CurrentRepoWorktreeInfoList.Title = ansi.Truncate(ConstructWorktreeComponentTitle(titleWidthLimit), titleWidthLimit, "...")
-	m.CurrentRepoWorktreeInfoList.Styles.Title = style.TitleStyle
-	m.CurrentRepoWorktreeInfoList.Styles.PaginationStyle = style.PaginationStyle
-	m.CurrentRepoWorktreeInfoList.Styles.TitleBar = style.NewStyle
-	m.CurrentRepoWorktreeInfoList.Styles.HelpStyle = style.NewStyle.MarginTop(0).MarginBottom(0).PaddingTop(0).PaddingBottom(0)
-
-	// Custom Help Model for Count Display
-	m.CurrentRepoWorktreeInfoList.SetShowHelp(true)
-	m.CurrentRepoWorktreeInfoList.KeyMap = list.KeyMap{} // Clear default keybindings to hide them
-	m.CurrentRepoWorktreeInfoList.AdditionalShortHelpKeys = utils.ListCounterHelper(m, &m.CurrentRepoWorktreeInfoList, constant.SHOW_WORKTREE)
+	m.CurrentRepoWorktreeInfoList = utils.NewPanelList(&m.CurrentRepoWorktreeInfoList, latestWorktreeArray, GitWorktreeItemDelegate{})
 
 	if len(latestWorktreeArray) < 1 {
 		return len(latestWorktreeArray) != previousWorktreeCount

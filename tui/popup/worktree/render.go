@@ -5,9 +5,9 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/gohyuhan/gitti/i18n"
-	"github.com/gohyuhan/gitti/tui/constant"
 	"github.com/gohyuhan/gitti/tui/style"
 	"github.com/gohyuhan/gitti/tui/types"
+	"github.com/gohyuhan/gitti/tui/utils"
 )
 
 // ------------------------------------
@@ -16,70 +16,18 @@ import (
 //	by a titled optional branch-name input, both resized to the current popup width.
 //
 // ------------------------------------
-func RenderWorktreeAddNewWorktreePopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*WorktreeAddNewWorktreePopUpModel)
-	if ok {
-		popUpWidth := min(constant.MaxWorktreeAddNewWorktreePopUpWidth, int(float64(m.Width)*0.8))
-		popUp.WorktreeNameTextInput.SetWidth(popUpWidth - 6)
-		popUp.WorktreeBranchNameTextInput.SetWidth(popUpWidth - 6)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			style.TitleStyle.Render(i18n.LANGUAGEMAPPING.AddNewWorktreeTitle),
-			popUp.WorktreeNameTextInput.View(),
-			style.TitleStyle.Render(i18n.LANGUAGEMAPPING.NewWorktreeBranchTitle),
-			popUp.WorktreeBranchNameTextInput.View(),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
-}
-
-// ------------------------------------
-//
-//	Render the add-new-worktree output popup: shows the command output viewport
-//	with a spinner and processing label while running, and colors the viewport
-//	border red on error or green on success once finished.
-//
-// ------------------------------------
-func RenderWorktreeAddNewWorktreeOutputPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*WorktreeAddNewWorktreeOutputPopUpModel)
-	if ok {
-		popUpWidth := min(constant.MaxWorktreeAddNewWorktreeOutputPopUpWidth, int(float64(m.Width)*0.8))
-
-		outputViewPortStyle := style.PanelBorderStyle.
-			Width(popUpWidth - 2).
-			Height(constant.PopUpWorktreeAddNewWorktreeOutputViewportHeight + 2)
-		if popUp.HasError.Load() {
-			outputViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorError)
-		} else if popUp.ProcessSuccess.Load() {
-			outputViewPortStyle = style.PanelBorderStyle.
-				BorderForeground(style.ColorGreenSoft)
-		}
-		popUp.AddNewWorktreeOutputViewport.SetWidth(popUpWidth - 4)
-		popUp.AddNewWorktreeOutputViewport.SetYOffset(popUp.AddNewWorktreeOutputViewport.YOffset())
-		outputViewPort := outputViewPortStyle.Render(popUp.AddNewWorktreeOutputViewport.View())
-
-		var content string
-		if popUp.IsProcessing.Load() {
-			processingText := popUp.Spinner.View() + " " + i18n.LANGUAGEMAPPING.AddingNewWorktree
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				i18n.LANGUAGEMAPPING.NewWorktreeTitle,
-				processingText,
-				outputViewPort,
-			)
-
-		} else {
-			content = lipgloss.JoinVertical(
-				lipgloss.Left,
-				i18n.LANGUAGEMAPPING.NewWorktreeTitle,
-				outputViewPort,
-			)
-		}
-		return style.PopUpBorderStyle.Render(content)
-	}
-	return ""
+func (popUp *WorktreeAddNewWorktreePopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	popUp.WorktreeNameTextInput.SetWidth(popUpWidth - 6)
+	popUp.WorktreeBranchNameTextInput.SetWidth(popUpWidth - 6)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		style.TitleStyle.Render(i18n.LANGUAGEMAPPING.AddNewWorktreeTitle),
+		utils.PopUpPart(m, &popUp.WorktreeNameTextInput),
+		style.TitleStyle.Render(i18n.LANGUAGEMAPPING.NewWorktreeBranchTitle),
+		utils.PopUpPart(m, &popUp.WorktreeBranchNameTextInput),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -88,19 +36,15 @@ func RenderWorktreeAddNewWorktreeOutputPopUp(m *types.GittiModel) string {
 //	followed by the optional lock-reason input, resized to the current popup width.
 //
 // ------------------------------------
-func RenderWorktreeLockReasonInputPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*WorktreeLockReasonInputPopUpModel)
-	if ok {
-		popUpWidth := min(constant.MaxWorktreeLockReasonInputPopUpWidth, int(float64(m.Width)*0.8))
-		popUp.WorktreeLockReasonTextInput.SetWidth(popUpWidth - 6)
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.WorktreeLockReasonTitle, popUp.WorktreePath)),
-			popUp.WorktreeLockReasonTextInput.View(),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *WorktreeLockReasonInputPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	popUp.WorktreeLockReasonTextInput.SetWidth(popUpWidth - 6)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		style.TitleStyle.Render(fmt.Sprintf(i18n.LANGUAGEMAPPING.WorktreeLockReasonTitle, popUp.WorktreePath)),
+		utils.PopUpPart(m, &popUp.WorktreeLockReasonTextInput),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
 }
 
 // ------------------------------------
@@ -109,16 +53,24 @@ func RenderWorktreeLockReasonInputPopUp(m *types.GittiModel) string {
 //	by the target worktree path, resized to the current popup width.
 //
 // ------------------------------------
-func RenderWorktreeRemoveWorktreeConfirmationPopUp(m *types.GittiModel) string {
-	popUp, ok := m.PopUpModel.(*WorktreeRemoveWorktreeConfirmationPopUpModel)
-	if ok {
-		popUpWidth := min(constant.MaxWorktreeRemoveWorktreeConfirmationPopUpWdith, int(float64(m.Width)*0.8))
-		content := lipgloss.JoinVertical(
-			lipgloss.Left,
-			style.TitleStyle.Render(i18n.LANGUAGEMAPPING.WorktreeRemoveConfirmation),
-			style.NewStyle.Foreground(style.ColorPurpleVibrant).Render(fmt.Sprintf("[%s]", popUp.WorktreePath)),
-		)
-		return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
-	}
-	return ""
+func (popUp *WorktreeRemoveWorktreeConfirmationPopUpModel) Render(m *types.GittiModel) string {
+	popUpWidth := utils.PopUpWidth(m)
+	content := lipgloss.JoinVertical(
+		lipgloss.Left,
+		style.TitleStyle.Render(i18n.LANGUAGEMAPPING.WorktreeRemoveConfirmation),
+		style.NewStyle.Foreground(style.ColorPurpleVibrant).Render(fmt.Sprintf("[%s]", popUp.WorktreePath)),
+	)
+	return style.PopUpBorderStyle.Width(popUpWidth).Render(content)
+}
+
+func (popUp *WorktreeAddNewWorktreePopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForWorktreeAddNewWorktreePopUp
+}
+
+func (popUp *WorktreeLockReasonInputPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForWorktreeLockReasonInputPopUp
+}
+
+func (popUp *WorktreeRemoveWorktreeConfirmationPopUpModel) Hints() []string {
+	return i18n.LANGUAGEMAPPING.KeyBindingForWorktreeRemoveConfirmationPopUp
 }

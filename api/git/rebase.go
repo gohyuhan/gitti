@@ -68,12 +68,7 @@ func (gr *GitRebase) GitRebase(ctx context.Context, remote string, branchName st
 
 	gr.ClearGitRebaseOutput()
 
-	var gitArgs []string
-	if remote == "" {
-		gitArgs = []string{"rebase", branchName, "--autostash"}
-	} else {
-		gitArgs = []string{"pull", remote, branchName, "--progress", "--rebase", "--autostash", "--no-edit"}
-	}
+	gitArgs := gr.GitRebaseWithSigning(remote, branchName)
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, true)
 
 	// Combine stderr into stdout
@@ -148,17 +143,18 @@ func (gr *GitRebase) GitRebase(ctx context.Context, remote string, branchName st
 
 // ------------------------------------
 //
-//	Build git rebase args for signing-required terminal execution path
+//	Build the git rebase arguments, also used for the signing-required terminal execution path
 //
 // ------------------------------------
 func (gr *GitRebase) GitRebaseWithSigning(remote string, branchName string) []string {
-	var gitArgs []string
 	if remote == "" {
-		gitArgs = []string{"rebase", branchName, "--autostash"}
-	} else {
-		gitArgs = []string{"pull", remote, branchName, "--progress", "--rebase", "--autostash", "--no-edit"}
+		return []string{"rebase", branchRevision(branchName), "--autostash"}
 	}
-	return gitArgs
+	if !strings.HasPrefix(branchName, "refs/") {
+		// a plain name would fetch a tag of that name first
+		branchName = "refs/heads/" + branchName
+	}
+	return []string{"pull", remote, branchName, "--progress", "--rebase", "--autostash", "--no-edit"}
 }
 
 // ------------------------------------

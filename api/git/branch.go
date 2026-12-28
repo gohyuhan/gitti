@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -99,7 +100,8 @@ func (gb *GitBranch) IsRepoUnborn() bool {
 //
 // ------------------------------------
 func (gb *GitBranch) GetLatestBranchesInfo() {
-	gitArgs := []string{"branch", "--format=%(HEAD)%(refname)"}
+	// --no-column: column.ui or column.branch could put several branches on one line
+	gitArgs := []string{"branch", "--no-column", "--format=%(HEAD)%(refname)"}
 	allBranches := []BranchInfo{}
 	var currentCheckOut BranchInfo
 	isRepoUnborn := false
@@ -168,11 +170,14 @@ func (gb *GitBranch) GetLatestBranchesInfo() {
 //	Set The Global Default Branch Name when git init
 //
 // ------------------------------------
-func SetGitInitDefaultBranch(branchName string, cwd string) {
+func SetGitInitDefaultBranch(branchName string, cwd string) error {
 	gitArgs := []string{"config", "--global", "init.defaultBranch", branchName}
 
 	cmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	_ = cmdExecutor.Run()
+	if output, err := cmdExecutor.CombinedOutput(); err != nil {
+		return fmt.Errorf("git %s: %w\n%s", strings.Join(gitArgs, " "), err, output)
+	}
+	return nil
 }
 
 // ------------------------------------
@@ -180,9 +185,9 @@ func SetGitInitDefaultBranch(branchName string, cwd string) {
 //	Related to Create New Branch ( only create, remain at current branch )
 //
 // ------------------------------------
-func (gb *GitBranch) GitCreateNewBranch(branchName string) {
+func (gb *GitBranch) GitCreateNewBranch(branchName string) error {
 	if !gb.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gb.gitProcessLock.ReleaseGitOpsLock()
 
@@ -194,13 +199,7 @@ func (gb *GitBranch) GitCreateNewBranch(branchName string) {
 		gitArgs = []string{"branch", "-m", branchName}
 	}
 
-	cmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	err := cmdExecutor.Run()
-	gb.logging.RegisterNewLog(logging.CREATE_NEW_BRANCH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gb.logging.RegisterNewLog(logging.CREATE_NEW_BRANCH_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.CREATE_NEW_BRANCH_OPS, err.Error()), true)
-		return
-	}
+	return runOperation(gb.logging, logging.CREATE_NEW_BRANCH_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -208,20 +207,14 @@ func (gb *GitBranch) GitCreateNewBranch(branchName string) {
 //	Related to Create New Branch and Move All Changes to new Branch ( create, then switch to new branch )
 //
 // ------------------------------------
-func (gb *GitBranch) GitCreateNewBranchAndSwitch(branchName string) {
+func (gb *GitBranch) GitCreateNewBranchAndSwitch(branchName string) error {
 	if !gb.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gb.gitProcessLock.ReleaseGitOpsLock()
 
 	createAndSwitchBranchGitArgs := []string{"checkout", "-b", branchName}
-	createAndSwitchBranchCmdExecutor := executor.GittiCmdExecutor.RunGitCmd(createAndSwitchBranchGitArgs, false)
-	createAndSwitchBranchErr := createAndSwitchBranchCmdExecutor.Run()
-	gb.logging.RegisterNewLog(logging.CREATE_NEW_BRANCH_AND_SWITCH_OPS, strings.Join(createAndSwitchBranchGitArgs, " "), logging.INFO, "", true)
-	if createAndSwitchBranchErr != nil {
-		gb.logging.RegisterNewLog(logging.CREATE_NEW_BRANCH_AND_SWITCH_OPS, strings.Join(createAndSwitchBranchGitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.CREATE_NEW_BRANCH_AND_SWITCH_OPS, createAndSwitchBranchErr.Error()), true)
-		return
-	}
+	return runOperation(gb.logging, logging.CREATE_NEW_BRANCH_AND_SWITCH_OPS, executor.GittiCmdExecutor.RunGitCmd(createAndSwitchBranchGitArgs, false), createAndSwitchBranchGitArgs)
 }
 
 // ------------------------------------
@@ -326,7 +319,7 @@ func (gb *GitBranch) restoreSwitchStash() []string {
 //
 // ------------------------------------
 func newestStashMessage() string {
-	output, err := executor.GittiCmdExecutor.RunGitCmd([]string{"log", "-g", "-1", "--format=%gs", "refs/stash", "--"}, false).Output()
+	output, err := executor.GittiCmdExecutor.RunGitCmd([]string{"log", "-g", "-1", "--no-show-signature", "--format=%gs", "refs/stash", "--"}, false).Output()
 	if err != nil {
 		return ""
 	}
@@ -381,21 +374,15 @@ func checkoutArgs(name string, detach bool) []string {
 //	 * used to create branch based on commit hash on reflog
 //
 // ------------------------------------
-func (gb *GitBranch) GitCreateNewBranchBasedOnCommitHash(branchName string, commitHash string) {
+func (gb *GitBranch) GitCreateNewBranchBasedOnCommitHash(branchName string, commitHash string) error {
 	if !gb.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gb.gitProcessLock.ReleaseGitOpsLock()
 
 	gitArgs := []string{"branch", branchName, commitHash}
 
-	cmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	err := cmdExecutor.Run()
-	gb.logging.RegisterNewLog(logging.CREATE_NEW_BRANCH_BASED_ON_COMMIT_HASH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gb.logging.RegisterNewLog(logging.CREATE_NEW_BRANCH_BASED_ON_COMMIT_HASH_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.CREATE_NEW_BRANCH_BASED_ON_COMMIT_HASH_OPS, err.Error()), true)
-		return
-	}
+	return runOperation(gb.logging, logging.CREATE_NEW_BRANCH_BASED_ON_COMMIT_HASH_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
 
 // ------------------------------------
@@ -426,6 +413,30 @@ func (gb *GitBranch) GitSwitchBranchWithChanges(branchName string, detach bool) 
 
 // ------------------------------------
 //
+//	Count the commits that only this local branch leads to: no other branch, remote branch or tag,
+//	and not HEAD. They are lost when the branch is deleted.
+//
+// ------------------------------------
+func (gb *GitBranch) CountCommitsOnlyOnBranch(branchName string) (int, error) {
+	gitArgs := []string{"rev-list", "--count", "refs/heads/" + branchName, "--not", "--exclude=" + escapeGlob(branchName), "--branches", "--remotes", "--tags", "HEAD", "--"}
+	output, err := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false).Output()
+	if err != nil {
+		return 0, err
+	}
+	return strconv.Atoi(strings.TrimSpace(string(output)))
+}
+
+// ------------------------------------
+//
+//	Escape the glob characters of a ref name ("*", "?" and "\\" cannot be in one)
+//
+// ------------------------------------
+func escapeGlob(name string) string {
+	return strings.ReplaceAll(name, "[", "\\[")
+}
+
+// ------------------------------------
+//
 //	Related to delete branch in local
 //
 // ------------------------------------
@@ -452,22 +463,19 @@ func (gb *GitBranch) DeleteLocalBranch(branchName string) ([]string, bool) {
 //
 //	Related to rename local branch. Return true when the branch refs show the rename (old
 //	name gone, new name present), whatever git's exit code: some failures, such as "Branch is
-//	renamed, but update of config-file failed", still rename the branch.
+//	renamed, but update of config-file failed", still rename the branch. The error is git's.
 //
 // ------------------------------------
-func (gb *GitBranch) GitRenameBranch(oldBranchName string, newBranchName string) bool {
+func (gb *GitBranch) GitRenameBranch(oldBranchName string, newBranchName string) (bool, error) {
 	if !gb.gitProcessLock.CanProceedWithGitOps() {
-		return false
+		return false, ErrGitBusy
 	}
 	defer gb.gitProcessLock.ReleaseGitOpsLock()
 
 	// -m (not -M) so git refuses when a branch named newBranchName already exists
 	gitArgs := []string{"branch", "-m", oldBranchName, newBranchName}
-	renameOutput, renameErr := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false).CombinedOutput()
-	gb.logging.RegisterNewLog(logging.RENAME_LOCAL_BRANCH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if renameErr != nil {
-		gb.logging.RegisterNewLog(logging.RENAME_LOCAL_BRANCH_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.RENAME_LOCAL_BRANCH_OPS, strings.TrimSpace(string(renameOutput))), true)
-	} else {
+	renameErr := runOperation(gb.logging, logging.RENAME_LOCAL_BRANCH_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
+	if renameErr == nil {
 		// the rename is local only, so tell the user the branch still tracks the old remote branch
 		// (an INFO log shows only its command text, so the note goes there)
 		upstreamGitArgs := []string{"rev-parse", "--abbrev-ref", newBranchName + "@{u}"}
@@ -483,19 +491,19 @@ func (gb *GitBranch) GitRenameBranch(oldBranchName string, newBranchName string)
 	refOutput, refErr := executor.GittiCmdExecutor.RunGitCmd(refGitArgs, false).Output()
 	if refErr != nil {
 		gb.logging.RegisterNewLog(logging.RENAME_LOCAL_BRANCH_OPS, strings.Join(refGitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s", logging.RENAME_LOCAL_BRANCH_OPS, refErr.Error()), true)
-		return false
+		return false, refErr
 	}
 	// for-each-ref also lists refs below a pattern (refs/heads/a/b for refs/heads/a), so compare whole names
 	existingBranchRefs := strings.Split(strings.TrimSpace(string(refOutput)), "\n")
 	if slices.Contains(existingBranchRefs, oldBranchRef) {
-		return false
+		return false, renameErr
 	}
 	if slices.Contains(existingBranchRefs, newBranchRef) {
-		return true
+		return true, renameErr
 	}
 	// an unborn branch has no ref until its first commit; it was renamed if HEAD now points at the new name
 	headOutput, headErr := executor.GittiCmdExecutor.RunGitCmd([]string{"symbolic-ref", "-q", "HEAD"}, false).Output()
-	return renameErr == nil && headErr == nil && strings.TrimSpace(string(headOutput)) == newBranchRef
+	return renameErr == nil && headErr == nil && strings.TrimSpace(string(headOutput)) == newBranchRef, renameErr
 }
 
 // ------------------------------------
@@ -546,13 +554,7 @@ func (gb *GitBranch) GitMerge(ctx context.Context, branchesName []string) ([]str
 		return []string{gb.gitProcessLock.OtherProcessRunningWarning()}, false
 	}
 	defer gb.gitProcessLock.ReleaseGitOpsLock()
-	var gitArgs []string
-	if gb.FfMerge {
-		gitArgs = []string{"merge", "--ff"}
-	} else {
-		gitArgs = []string{"merge", "--no-ff"}
-	}
-	gitArgs = append(gitArgs, branchesName...)
+	gitArgs := gb.mergeArgs(branchesName)
 
 	mergeExecutor := executor.GittiCmdExecutor.RunGitCmdWithContext(ctx, gitArgs, false)
 	gb.logging.RegisterNewLog(logging.MERGE_BRANCH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
@@ -575,15 +577,63 @@ func (gb *GitBranch) GitMerge(ctx context.Context, branchesName []string) ([]str
 //
 // ------------------------------------
 func (gb *GitBranch) GitMergeWithSigning(branchesName []string) []string {
-	var gitArgs []string
+	return gb.mergeArgs(branchesName)
+}
+
+// ------------------------------------
+//
+//	Build the git merge arguments for the given branches
+//
+// ------------------------------------
+func (gb *GitBranch) mergeArgs(branchesName []string) []string {
+	gitArgs := []string{"merge", "--no-ff"}
 	if gb.FfMerge {
 		gitArgs = []string{"merge", "--ff"}
-	} else {
-		gitArgs = []string{"merge", "--no-ff"}
 	}
-	gitArgs = append(gitArgs, branchesName...)
 
-	return gitArgs
+	branches := make([]string, 0, len(branchesName))
+	isAnyAmbiguous := false
+	for _, branchName := range branchesName {
+		branch := branchRevision(branchName)
+		isAnyAmbiguous = isAnyAmbiguous || branch != branchName
+		branches = append(branches, branch)
+	}
+	if isAnyAmbiguous {
+		// git would write the full ref name into the merge message
+		if message := mergeMessage(branches, branchesName); message != "" {
+			gitArgs = append(gitArgs, "-m", message)
+		}
+	}
+	return append(gitArgs, branches...)
+}
+
+// ------------------------------------
+//
+//	Return the message git writes for a merge of branches, with the names of branchesName;
+//	empty when git cannot tell
+//
+// ------------------------------------
+func mergeMessage(branches []string, branchesName []string) string {
+	var mergeHeads strings.Builder
+	for index, branch := range branches {
+		hash, err := executor.GittiCmdExecutor.RunGitCmd([]string{"rev-parse", "--verify", "--quiet", branch + "^{commit}"}, false).Output()
+		if err != nil {
+			return ""
+		}
+		// the format of .git/FETCH_HEAD, which git fmt-merge-msg reads
+		kind := "branch"
+		if strings.HasPrefix(branch, "refs/remotes/") {
+			kind = "remote-tracking branch"
+		}
+		fmt.Fprintf(&mergeHeads, "%s\t\t%s '%s' of .\n", strings.TrimSpace(string(hash)), kind, branchesName[index])
+	}
+	messageCmd := executor.GittiCmdExecutor.RunGitCmd([]string{"fmt-merge-msg"}, false)
+	messageCmd.Stdin = strings.NewReader(mergeHeads.String())
+	message, err := messageCmd.Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(message))
 }
 
 // ------------------------------------
@@ -591,18 +641,12 @@ func (gb *GitBranch) GitMergeWithSigning(branchesName []string) []string {
 //	Create a new branch based on a tag and switch to it
 //
 // ------------------------------------
-func (gb *GitBranch) GitCreateNewBranchBasedOnTagAndSwitch(branchName string, tagName string) {
+func (gb *GitBranch) GitCreateNewBranchBasedOnTagAndSwitch(branchName string, tagName string) error {
 	if !gb.gitProcessLock.CanProceedWithGitOps() {
-		return
+		return ErrGitBusy
 	}
 	defer gb.gitProcessLock.ReleaseGitOpsLock()
 
 	gitArgs := []string{"checkout", "-b", branchName, "refs/tags/" + tagName}
-	cmdExecutor := executor.GittiCmdExecutor.RunGitCmd(gitArgs, false)
-	output, err := cmdExecutor.CombinedOutput()
-	gb.logging.RegisterNewLog(logging.CREATE_NEW_BRANCH_AND_SWITCH_OPS, strings.Join(gitArgs, " "), logging.INFO, "", true)
-	if err != nil {
-		gb.logging.RegisterNewLog(logging.CREATE_NEW_BRANCH_AND_SWITCH_OPS, strings.Join(gitArgs, " "), logging.ERROR, fmt.Sprintf("[%s ERROR]: %s (%s)", logging.CREATE_NEW_BRANCH_AND_SWITCH_OPS, err.Error(), strings.TrimSpace(string(output))), true)
-		return
-	}
+	return runOperation(gb.logging, logging.CREATE_NEW_BRANCH_AND_SWITCH_OPS, executor.GittiCmdExecutor.RunGitCmd(gitArgs, false), gitArgs)
 }
